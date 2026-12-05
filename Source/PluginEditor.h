@@ -1,17 +1,167 @@
 #pragma once
 
 #include <juce_gui_basics/juce_gui_basics.h>
+#include <juce_dsp/juce_dsp.h>
+#include <array>
+#include <functional>
 #include "PluginProcessor.h"
 
 class CalibreLookAndFeel : public juce::LookAndFeel_V4
 {
 public:
     CalibreLookAndFeel();
+
     void drawRotarySlider(juce::Graphics&, int x, int y, int width, int height,
                           float sliderPos, float rotaryStartAngle, float rotaryEndAngle,
                           juce::Slider&) override;
+
+    void drawButtonBackground(juce::Graphics&, juce::Button&, const juce::Colour& backgroundColour,
+                              bool shouldDrawButtonAsHighlighted, bool shouldDrawButtonAsDown) override;
+
+    void drawComboBox(juce::Graphics&, int width, int height, bool isButtonDown,
+                      int buttonX, int buttonY, int buttonW, int buttonH,
+                      juce::ComboBox&) override;
 };
 
+//==============================================================================
+// Interactive 20Hz - 20kHz FFT Spectrum Analyzer & Draggable Parametric EQ
+//==============================================================================
+class SpectrumEqComponent : public juce::Component
+{
+public:
+    explicit SpectrumEqComponent(CalibreMasterAudioProcessor& proc);
+
+    void updateFromAudio();
+    void setShowPreSpectrum(bool shouldShow) { showPreSpectrum = shouldShow; repaint(); }
+    bool getShowPreSpectrum() const { return showPreSpectrum; }
+
+    void setSelectedBand(int bandIdx) { selectedBand = bandIdx; repaint(); } // 0=HP, 1..4=Bands
+    int  getSelectedBand() const { return selectedBand; }
+
+    std::function<void(int)> onBandSelected;
+
+    const std::array<float, 6>& getSixBandEnergyDb() const { return sixBandDb; }
+
+    void paint(juce::Graphics&) override;
+    void mouseDown(const juce::MouseEvent&) override;
+    void mouseDrag(const juce::MouseEvent&) override;
+    void mouseUp(const juce::MouseEvent&) override;
+    void mouseMove(const juce::MouseEvent&) override;
+    void mouseExit(const juce::MouseEvent&) override;
+    void mouseDoubleClick(const juce::MouseEvent&) override;
+    void mouseWheelMove(const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
+
+private:
+    float freqToX(float freq) const;
+    float xToFreq(float x) const;
+    float dbToY(float db) const;
+    float yToDb(float y) const;
+    float specDbToY(float db) const;
+
+    int hitTestNode(juce::Point<float> pos) const;
+    void setParamPlain(const juce::String& id, float plainVal);
+
+    CalibreMasterAudioProcessor& processor;
+    juce::dsp::FFT fft { CalibreMasterAudioProcessor::kFftOrder };
+    juce::dsp::WindowingFunction<float> window {
+        CalibreMasterAudioProcessor::kFftSize,
+        juce::dsp::WindowingFunction<float>::hann
+    };
+
+    std::array<float, CalibreMasterAudioProcessor::kFftSize>     preTime  {};
+    std::array<float, CalibreMasterAudioProcessor::kFftSize>     postTime {};
+    std::array<float, CalibreMasterAudioProcessor::kFftSize * 2> preFft   {};
+    std::array<float, CalibreMasterAudioProcessor::kFftSize * 2> postFft  {};
+
+    static constexpr int kSpecPoints = 180;
+    std::array<float, kSpecPoints> smoothPreDb  {};
+    std::array<float, kSpecPoints> smoothPostDb {};
+    std::array<float, kSpecPoints> peakHoldDb   {};
+    std::array<float, 6>           sixBandDb    {};
+
+    bool  showPreSpectrum = true;
+    int   selectedBand    = 1; // 0 = HPF, 1 = Low, 2 = LowMid, 3 = Presence, 4 = Air
+    int   draggingBand    = -1;
+    bool  hasHover        = false;
+    float hoverFreq       = 1000.0f;
+    float hoverDb         = 0.0f;
+
+    const float padLeft   = 40.0f;
+    const float padRight  = 16.0f;
+    const float padTop    = 16.0f;
+    const float padBottom = 24.0f;
+};
+
+//==============================================================================
+// Stereo Vectorscope (Lissajous Goniometer) & Phase Correlation Meter
+//==============================================================================
+class VectorscopeComponent : public juce::Component
+{
+public:
+    explicit VectorscopeComponent(CalibreMasterAudioProcessor& proc);
+
+    void updateFromAudio();
+    void paint(juce::Graphics&) override;
+    void resized() override;
+
+private:
+    CalibreMasterAudioProcessor& processor;
+    juce::Image phosphorImage;
+    std::array<float, 1024> leftBuf  {};
+    std::array<float, 1024> rightBuf {};
+    float phaseCorrelation = 1.0f;
+};
+
+//==============================================================================
+// Broadcast Vertical Peak / RMS / GR Meters & BS.1770 LUFS Telemetry Card
+//==============================================================================
+class StereoMetersComponent : public juce::Component
+{
+public:
+    explicit StereoMetersComponent(CalibreMasterAudioProcessor& proc);
+
+    void updateFromAudio();
+    void paint(juce::Graphics&) override;
+    void resized() override;
+
+private:
+    CalibreMasterAudioProcessor& processor;
+    juce::TextButton resetButton { "Reset Peak & LUFS" };
+
+    float peakL = -96.0f, peakR = -96.0f;
+    float rmsL  = -96.0f, rmsR  = -96.0f;
+    float truePeakMax = -96.0f;
+    float momentaryLufs = -70.0f, shortTermLufs = -70.0f, integratedLufs = -70.0f;
+    float dynamicRange = 0.0f;
+    float compGr = 0.0f, limGr = 0.0f;
+};
+
+//==============================================================================
+// Expanded Loudness Compliance & 6-Band Spectral Energy Panel
+//==============================================================================
+class LoudnessScopePanel : public juce::Component
+{
+public:
+    LoudnessScopePanel(CalibreMasterAudioProcessor& proc, SpectrumEqComponent& specSource);
+
+    void updateFromAudio();
+    void paint(juce::Graphics&) override;
+    void resized() override;
+    void mouseDown(const juce::MouseEvent&) override;
+
+    std::function<void(int)> onTargetSelected;
+
+private:
+    CalibreMasterAudioProcessor& processor;
+    SpectrumEqComponent& spectrumSource;
+    VectorscopeComponent bigVectorscope;
+    StereoMetersComponent sideMeters;
+    juce::Rectangle<int> complianceCardBounds;
+};
+
+//==============================================================================
+// Main Calibre Master Plugin Editor
+//==============================================================================
 class CalibreMasterAudioProcessorEditor : public juce::AudioProcessorEditor,
                                           private juce::Timer
 {
@@ -24,6 +174,11 @@ public:
 
 private:
     void timerCallback() override;
+    void switchView(int viewIdx); // 0 = Mastering Rack, 1 = Loudness & Scope
+    void selectEqInspectorBand(int bandIdx);
+    void refreshButtonStates();
+    void updateActiveEqInspectorVisibility();
+    void setPlainParam(const juce::String& id, float plainVal);
 
     struct KnobControl
     {
@@ -32,38 +187,85 @@ private:
         std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> attachment;
     };
 
-    void setupKnob(KnobControl& k, const juce::String& paramId, const juce::String& title);
+    void setupKnob(KnobControl& k, const juce::String& paramId, const juce::String& title,
+                   const juce::String& suffix, bool bipolar = false, double resetVal = 0.0);
 
     CalibreMasterAudioProcessor& processor;
     CalibreLookAndFeel calibreLnf;
 
-    // Global & Module Toggles
-    juce::ToggleButton bypassBtn { "Bypass Chain" };
-    juce::ToggleButton monoBtn { "Mono" };
-    juce::ToggleButton eqBtn { "01. Mastering EQ" };
-    juce::ToggleButton compBtn { "02. Glue Compressor" };
-    juce::ToggleButton satBtn { "03. Harmonic Exciter" };
-    juce::ToggleButton imgBtn { "04. M/S Imager" };
-    juce::ToggleButton limBtn { "05. True-Peak Limiter" };
+    int activeView = 0;
+    int selectedEqBand = 1;
 
-    juce::ComboBox satModeBox;
+    // Top Navigation & Studio Toolbar Controls
+    juce::TextButton tabRackBtn   { "Mastering Rack" };
+    juce::TextButton tabScopeBtn  { "Loudness & Scope" };
+    juce::ComboBox   presetBox;
+    juce::ComboBox   targetBox;
+    juce::TextButton slotABtn     { "A" };
+    juce::TextButton slotBBtn     { "B" };
+    juce::TextButton copySlotBtn  { "A->B" };
+    juce::ToggleButton monoBtn    { "Mono" };
+    juce::ToggleButton dimBtn     { "Dim -12" };
+    juce::ToggleButton bypassBtn  { "Chain Active" };
 
-    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> bypassAtt, monoAtt,
-        eqAtt, compAtt, satAtt, imgAtt, limAtt;
-    std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> satModeAtt;
+    // Spectrum Header Controls
+    juce::TextButton preTraceBtn  { "Pre-EQ Trace: On" };
+    juce::TextButton flattenEqBtn { "Flatten EQ" };
 
-    // Knobs
+    // Primary Visualizations
+    SpectrumEqComponent  spectrumEq;
+    StereoMetersComponent rackMeters;
+    VectorscopeComponent  rackVectorscope;
+    juce::TextButton expandScopeBtn { "Expand" };
+    LoudnessScopePanel   loudnessScopePanel;
+
+    // Module Power & Utility Toggles
+    juce::ToggleButton eqPowerBtn   { "01. Parametric Mastering EQ" };
+    juce::ToggleButton compPowerBtn { "02. Glue Bus Compressor" };
+    juce::ToggleButton satPowerBtn  { "03. Harmonic Exciter" };
+    juce::ToggleButton imgPowerBtn  { "04. M/S Stereo Imager" };
+    juce::ToggleButton limPowerBtn  { "05. True-Peak Maximizer" };
+
+    juce::ToggleButton phaseInvertBtn { "Phase 180" };
+    juce::ToggleButton swapLrBtn      { "L <-> R" };
+    juce::ToggleButton monoMakerBtn   { "Sub Mono" };
+
+    // EQ Band Inspector Tabs & Per-Band Enable
+    std::array<juce::TextButton, 5> eqBandTabs;
+    juce::ToggleButton hpEngageBtn      { "HPF Engaged" };
+    juce::ToggleButton lowEngageBtn     { "Band Active" };
+    juce::ToggleButton lowMidEngageBtn  { "Band Active" };
+    juce::ToggleButton highMidEngageBtn { "Band Active" };
+    juce::ToggleButton highEngageBtn    { "Band Active" };
+
+    // Exciter Mode Segmented Buttons
+    std::array<juce::TextButton, 4> satModeBtns;
+
+    // Limiter Quick Ceiling Buttons
+    juce::TextButton ceilStreamBtn { "-1.0 Stream" };
+    juce::TextButton ceilClubBtn   { "-0.5 Club" };
+    juce::TextButton ceilCdBtn     { "-0.3 CD" };
+
+    // Rotary Knobs (Full Parity)
     KnobControl inGainK, outGainK;
-    KnobControl hpFreqK, lowGainK, lowMidGainK, highMidGainK, highGainK;
-    KnobControl compThreshK, compRatioK, compAttackK, compReleaseK, compMakeupK, compMixK;
+    KnobControl hpFreqK;
+    KnobControl lowFreqK, lowGainK;
+    KnobControl lowMidFreqK, lowMidGainK, lowMidQK;
+    KnobControl highMidFreqK, highMidGainK, highMidQK;
+    KnobControl highFreqK, highGainK;
+    KnobControl compThreshK, compRatioK, compAttackK, compReleaseK, compKneeK, compMakeupK, compMixK;
     KnobControl satDriveK, satToneK, satMixK;
-    KnobControl imgWidthK, monoMakerK, sideTiltK;
+    KnobControl imgWidthK, monoMakerFreqK, sideTiltK;
     KnobControl limDriveK, limCeilingK, limReleaseK;
 
-    float uiPeakL = -96.0f;
-    float uiPeakR = -96.0f;
-    float uiCompGr = 0.0f;
-    float uiLimGr = 0.0f;
+    // APVTS Button Attachments
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment>
+        monoAtt, dimAtt, bypassAtt, eqPowerAtt, compPowerAtt, satPowerAtt, imgPowerAtt, limPowerAtt,
+        phaseAtt, swapAtt, monoMakerAtt, hpEngageAtt, lowEngageAtt, lowMidEngageAtt, highMidEngageAtt, highEngageAtt;
+
+    // Cached panel bounds for crisp painting
+    juce::Rectangle<int> specCardRect, eqCardRect, trimCardRect, compCardRect, satCardRect, imgCardRect, limCardRect;
+    juce::Rectangle<int> metersCardRect, scopeCardRect;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(CalibreMasterAudioProcessorEditor)
 };

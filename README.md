@@ -1,49 +1,36 @@
-# Calibre Master — Native VST3 / AU Plugin & Windows Installer for Fender Studio Pro
+# Calibre Master — Full-Parity Native VST3 / AU Plugin & Windows Installer
 
-This package builds a native **VST3** (Windows & macOS), **AU** (macOS), and **Windows `.exe` Installer** (`CalibreMaster-Setup.exe`) for **Calibre Master** using **JUCE 8**, **CMake**, and **Inno Setup 6**. Your current mastering rack parameters have been baked in as the plugin's default startup preset.
+This source package builds the full native **VST3** (Windows & macOS), **AU** (macOS), and **Windows `.exe` Installer** (`CalibreMaster-Setup.exe`) of **Calibre Master** using **JUCE 8**, **CMake**, and **Inno Setup 6**, with 100% DSP and UI parity with the web mastering suite and your current rack parameters baked in as the default startup preset.
 
-> **Note on `.dll` vs `.vst3`:** On Windows, modern VST3 plugins are native 64-bit Windows DLL binaries stored with the `.vst3` extension inside `C:\Program Files\Common Files\VST3\Calibre Master.vst3\`. Fender Studio Pro scans that folder automatically.
-
-## Included DSP Signal Chain
-1. **Input Trim, Polarity & Mono Check**
-2. **Parametric Mastering EQ** — High-Pass (28 Hz), Low Shelf, Low-Mid Bell, Presence Bell, Air Shelf
-3. **Glue Bus Compressor** — Threshold, Ratio, Attack, Release, Makeup Gain, and Parallel Mix
-4. **Harmonic Exciter** — Clean, Tweed, Tape 15 IPS, and Transformer saturation modes with Tone & Mix
-5. **M/S Stereo Imager** — Mid/Side Width (0–200%), Side High-Pass Mono Maker, and Side Air Tilt
-6. **True-Peak Brickwall Maximizer** — Input Push, Ceiling Clamp (-1.0 dBTP), and Release
+## Full-Parity DSP Engine & UI Features
+- **Interactive 20 Hz – 20 kHz Spectrum Analyzer & Draggable Parametric EQ** — Real-time Pre/Post FFT overlay, Peak-Hold trace, exact IIR transfer curve, draggable HPF + 4 band nodes, scroll-wheel Q adjustment, double-click flatten, and hover frequency/dB crosshair HUD.
+- **01. Parametric Mastering EQ** — Per-band enable toggles, HPF (28 Hz), Low Shelf, Low-Mid Bell, Presence Bell, and Air Shelf.
+- **Input & Output Trim** — Input Gain, Output Trim, Polarity Invert (180°), L/R Channel Swap, Mono Sum Check, and Monitor Dim (-12 dB).
+- **02. Glue Bus Compressor** — Stereo-linked soft-knee VCA bus compressor with Threshold, Ratio, Attack, Release, Knee, Makeup Gain, Parallel Mix, and exact Gain Reduction metering.
+- **03. Harmonic Exciter** — 4x oversampled polyphase IIR saturation (with DAW PDC latency reporting) in Clean, Tweed, Tape 15 IPS, and Transformer modes + Tone & Mix.
+- **04. M/S Stereo Imager** — Mid/Side Width (0–200%), Side High-Pass Mono Maker, and Side Air Tilt.
+- **05. True-Peak Brickwall Maximizer** — Maximizer Push (0–18 dB), True-Peak Ceiling (-1.0 dBTP), Release, and quick ceiling presets (-1.0 / -0.5 / -0.3 dBTP).
+- **Broadcast Metering & Loudness Scope View** — Vertical L/R Peak + RMS + CMP/LIM GR bars, ITU-R BS.1770 K-weighted Momentary / Short-Term / Integrated LUFS, cubic inter-sample True Peak Max, Dynamic PLR, phosphor Stereo Vectorscope + Phase Correlation meter, 6-band Spectral Energy readout, 5-platform Delivery Compliance Matrix, A/B slot compare, and all 6 factory mastering presets.
 
 ---
 
-## Option 1: Get `CalibreMaster-Setup.exe` Without Installing Visual Studio (GitHub Actions — Free)
+## Option 1: Build `CalibreMaster-Setup.exe` in the Cloud (No Visual Studio Needed)
 
 1. Create a free repository on [github.com](https://github.com/new).
-2. Upload all files inside the `CalibreMaster` folder (including the `.github` folder) to your new repository.
-3. Click the **Actions** tab in GitHub — the **Build Windows VST3 & Installer (.exe)** workflow will run automatically on a Windows cloud server (takes ~4 minutes).
-4. Open the completed run and download the **`CalibreMaster-Windows-Installer`** artifact.
-5. Run **`CalibreMaster-Setup.exe`** — it installs `Calibre Master.vst3` directly into `C:\Program Files\Common Files\VST3\` (or any custom VST3 folder you pick).
+2. Upload all files inside `CalibreMaster` (including `.github/workflows/build-windows-installer.yml`).
+3. Open the **Actions** tab — GitHub's Windows runner builds the VST3 and compiles **`CalibreMaster-Setup.exe`** automatically (~4 minutes).
+4. Download the **`CalibreMaster-Windows-Installer`** artifact and run **`CalibreMaster-Setup.exe`** to install `Calibre Master.vst3` into `C:\Program Files\Common Files\VST3\`.
 
----
-
-## Option 2: Build Locally on Windows (Creates VST3 + Optional `.exe` Installer)
-**Prerequisites:** Visual Studio 2022 Community (check *Desktop development with C++*), CMake, and optionally Inno Setup 6 (to output `dist\CalibreMaster-Setup.exe`).
-
-1. Right-click `build-windows.bat` and select **Run as administrator**.
-2. It compiles `Calibre Master.vst3`, copies it directly into `C:\Program Files\Common Files\VST3\`, and builds `dist\CalibreMaster-Setup.exe` if Inno Setup 6 is installed.
-
----
+## Option 2: Build Locally on Windows
+Right-click `build-windows.bat` and select **Run as administrator** (requires Visual Studio 2022 C++ Desktop + CMake; builds `dist\CalibreMaster-Setup.exe` automatically if Inno Setup 6 is installed).
 
 ## Option 3: Build Locally on macOS (VST3 + AU)
-**Prerequisites:** Xcode Command Line Tools (`xcode-select --install`) and CMake (`brew install cmake`).
-
 ```bash
 cd CalibreMaster
 chmod +x build-macos.sh
 ./build-macos.sh
 ```
 
----
-
 ## Loading in Fender Studio Pro
-1. Open **Fender Studio Pro**.
-2. Go to **Settings → Locations → VST Plug-Ins** and click **Update Plug-ins** (or restart Fender Studio Pro).
-3. In the Browser under **Effects → Calibre Audio**, drag **Calibre Master** onto your **Main Out** channel (Song Page) or **Master Section** (Project Page).
+1. Open **Fender Studio Pro → Settings → Locations → VST Plug-Ins → Update Plug-ins**.
+2. Drag **Calibre Master** (under *Calibre Audio*) onto your **Main Out** or **Project Page Master Section**.

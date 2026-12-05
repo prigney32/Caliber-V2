@@ -1,101 +1,1311 @@
 #include "PluginEditor.h"
+#include <cmath>
+#include <algorithm>
 
+namespace CalibrePalette
+{
+    static const juce::Colour bgCanvas    { 0xff0B0D10 };
+    static const juce::Colour bgPanel     { 0xff12151B };
+    static const juce::Colour bgDeep      { 0xff0D1015 };
+    static const juce::Colour bgControl   { 0xff181C24 };
+    static const juce::Colour bgActive    { 0xff232A38 };
+    static const juce::Colour border      { 0xff232936 };
+    static const juce::Colour divider     { 0xff1E2430 };
+    static const juce::Colour accent      { 0xffE59A3C };
+    static const juce::Colour accentLight { 0xffF6C47B };
+    static const juce::Colour textPrimary { 0xffE8ECF2 };
+    static const juce::Colour textMuted   { 0xff8C96A8 };
+    static const juce::Colour textDim     { 0xff606A7E };
+    static const juce::Colour emerald     { 0xff22C55E };
+    static const juce::Colour crimson     { 0xffEF4444 };
+}
+
+static juce::Font monoFont(float size, bool bold = false)
+{
+    return juce::Font(juce::FontOptions(
+        juce::Font::getDefaultMonospacedFontName(),
+        size,
+        bold ? juce::Font::bold : juce::Font::plain));
+}
+
+static juce::Font uiFont(float size, bool bold = false)
+{
+    return juce::Font(juce::FontOptions(size, bold ? juce::Font::bold : juce::Font::plain));
+}
+
+//==============================================================================
+// CalibreLookAndFeel
+//==============================================================================
 CalibreLookAndFeel::CalibreLookAndFeel()
 {
-    setColour(juce::Slider::textBoxTextColourId, juce::Colour(0xffE8ECF2));
+    setColour(juce::Slider::textBoxTextColourId, CalibrePalette::textPrimary);
     setColour(juce::Slider::textBoxOutlineColourId, juce::Colours::transparentBlack);
-    setColour(juce::ComboBox::backgroundColourId, juce::Colour(0xff0D1015));
-    setColour(juce::ComboBox::outlineColourId, juce::Colour(0xff232936));
-    setColour(juce::ComboBox::textColourId, juce::Colour(0xffE8ECF2));
-    setColour(juce::ToggleButton::textColourId, juce::Colour(0xffE8ECF2));
-    setColour(juce::ToggleButton::tickColourId, juce::Colour(0xffE59A3C));
+    setColour(juce::Slider::textBoxBackgroundColourId, juce::Colours::transparentBlack);
+    setColour(juce::ComboBox::backgroundColourId, CalibrePalette::bgDeep);
+    setColour(juce::ComboBox::outlineColourId, CalibrePalette::border);
+    setColour(juce::ComboBox::textColourId, CalibrePalette::textPrimary);
+    setColour(juce::ComboBox::arrowColourId, CalibrePalette::textMuted);
+    setColour(juce::PopupMenu::backgroundColourId, CalibrePalette::bgPanel);
+    setColour(juce::PopupMenu::textColourId, CalibrePalette::textPrimary);
+    setColour(juce::PopupMenu::highlightedBackgroundColourId, CalibrePalette::bgActive);
+    setColour(juce::PopupMenu::highlightedTextColourId, CalibrePalette::accentLight);
+    setColour(juce::ToggleButton::textColourId, CalibrePalette::textPrimary);
+    setColour(juce::ToggleButton::tickColourId, CalibrePalette::accent);
+    setColour(juce::ToggleButton::tickDisabledColourId, CalibrePalette::textDim);
+    setColour(juce::TextButton::buttonColourId, CalibrePalette::bgControl);
+    setColour(juce::TextButton::buttonOnColourId, CalibrePalette::bgActive);
+    setColour(juce::TextButton::textColourOffId, CalibrePalette::textMuted);
+    setColour(juce::TextButton::textColourOnId, CalibrePalette::accentLight);
 }
 
 void CalibreLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, int width, int height,
                                           float sliderPos, float rotaryStartAngle,
-                                          float rotaryEndAngle, juce::Slider&)
+                                          float rotaryEndAngle, juce::Slider& slider)
 {
-    const float radius = static_cast<float>(juce::jmin(width, height)) * 0.42f;
+    const float radius = static_cast<float>(juce::jmin(width, height)) * 0.43f;
     const float cx = static_cast<float>(x) + static_cast<float>(width) * 0.5f;
     const float cy = static_cast<float>(y) + static_cast<float>(height) * 0.5f;
     const float angle = rotaryStartAngle + sliderPos * (rotaryEndAngle - rotaryStartAngle);
+    const bool enabled = slider.isEnabled();
+    const bool bipolar = static_cast<bool>(slider.getProperties().getWithDefault("bipolar", false));
 
-    // Track arc
+    // Background calibrated arc
     juce::Path bgArc;
     bgArc.addCentredArc(cx, cy, radius, radius, 0.0f, rotaryStartAngle, rotaryEndAngle, true);
-    g.setColour(juce::Colour(0xff232936));
-    g.strokePath(bgArc, juce::PathStrokeType(2.5f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+    g.setColour(juce::Colour(0xff222834));
+    g.strokePath(bgArc, juce::PathStrokeType(2.4f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
 
-    // Active amber arc
-    juce::Path valArc;
-    valArc.addCentredArc(cx, cy, radius, radius, 0.0f, rotaryStartAngle, angle, true);
-    g.setColour(juce::Colour(0xffE59A3C));
-    g.strokePath(valArc, juce::PathStrokeType(2.5f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+    // Active arc (bipolar starts from 0.0 center, unipolar from start)
+    float arcStart = rotaryStartAngle;
+    float arcEnd = angle;
+    if (bipolar)
+    {
+        const double zeroNorm = slider.valueToProportionOfLength(0.0);
+        const float zeroAngle = rotaryStartAngle + static_cast<float>(zeroNorm) * (rotaryEndAngle - rotaryStartAngle);
+        arcStart = std::min(zeroAngle, angle);
+        arcEnd   = std::max(zeroAngle, angle);
+    }
 
-    // Machined body
-    const float innerR = radius - 5.0f;
+    if (std::abs(arcEnd - arcStart) > 0.02f)
+    {
+        juce::Path valArc;
+        valArc.addCentredArc(cx, cy, radius, radius, 0.0f, arcStart, arcEnd, true);
+        g.setColour(enabled ? CalibrePalette::accent : juce::Colour(0xff4B5563));
+        g.strokePath(valArc, juce::PathStrokeType(2.4f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+    }
+
+    // Machined rotary cap
+    const float outerR = std::max(6.0f, radius - 4.5f);
     g.setColour(juce::Colour(0xff161B24));
+    g.fillEllipse(cx - outerR, cy - outerR, outerR * 2.0f, outerR * 2.0f);
+    g.setColour(slider.isMouseOverOrDragging() && enabled ? CalibrePalette::accent : juce::Colour(0xff2F3748));
+    g.drawEllipse(cx - outerR, cy - outerR, outerR * 2.0f, outerR * 2.0f, 1.15f);
+
+    const float innerR = std::max(4.0f, outerR - 2.5f);
+    g.setColour(juce::Colour(0xff10141B));
     g.fillEllipse(cx - innerR, cy - innerR, innerR * 2.0f, innerR * 2.0f);
-    g.setColour(juce::Colour(0xff2F3748));
-    g.drawEllipse(cx - innerR, cy - innerR, innerR * 2.0f, innerR * 2.0f, 1.2f);
 
     // Indicator notch
     juce::Path pointer;
-    pointer.addRoundedRectangle(-1.2f, -innerR + 2.5f, 2.4f, innerR * 0.48f, 1.0f);
+    pointer.addRoundedRectangle(-1.0f, -innerR + 2.0f, 2.0f, innerR * 0.52f, 1.0f);
     pointer.applyTransform(juce::AffineTransform::rotation(angle).translated(cx, cy));
-    g.setColour(juce::Colour(0xffF6C47B));
+    g.setColour(enabled ? (slider.isMouseOverOrDragging() ? CalibrePalette::accentLight : CalibrePalette::textPrimary)
+                        : CalibrePalette::textDim);
     g.fillPath(pointer);
 }
 
+void CalibreLookAndFeel::drawButtonBackground(juce::Graphics& g, juce::Button& button,
+                                              const juce::Colour& backgroundColour,
+                                              bool isHighlighted, bool isDown)
+{
+    auto bounds = button.getLocalBounds().toFloat().reduced(0.5f);
+    auto col = backgroundColour;
+    if (isDown) col = col.brighter(0.12f);
+    else if (isHighlighted) col = col.brighter(0.06f);
+
+    g.setColour(col);
+    g.fillRoundedRectangle(bounds, 4.0f);
+
+    const bool toggled = button.getToggleState();
+    g.setColour(toggled ? CalibrePalette::accent.withAlpha(0.75f) : CalibrePalette::border);
+    g.drawRoundedRectangle(bounds, 4.0f, 1.0f);
+}
+
+void CalibreLookAndFeel::drawComboBox(juce::Graphics& g, int width, int height, bool,
+                                      int, int, int, int, juce::ComboBox&)
+{
+    auto bounds = juce::Rectangle<float>(0.5f, 0.5f, static_cast<float>(width) - 1.0f, static_cast<float>(height) - 1.0f);
+    g.setColour(CalibrePalette::bgDeep);
+    g.fillRoundedRectangle(bounds, 4.0f);
+    g.setColour(CalibrePalette::border);
+    g.drawRoundedRectangle(bounds, 4.0f, 1.0f);
+
+    juce::Path arrow;
+    const float ax = static_cast<float>(width) - 14.0f;
+    const float ay = static_cast<float>(height) * 0.5f - 2.0f;
+    arrow.startNewSubPath(ax - 3.5f, ay);
+    arrow.lineTo(ax, ay + 4.0f);
+    arrow.lineTo(ax + 3.5f, ay);
+    g.setColour(CalibrePalette::textMuted);
+    g.strokePath(arrow, juce::PathStrokeType(1.4f));
+}
+
+//==============================================================================
+// SpectrumEqComponent
+//==============================================================================
+SpectrumEqComponent::SpectrumEqComponent(CalibreMasterAudioProcessor& proc)
+    : processor(proc)
+{
+    smoothPreDb.fill(-96.0f);
+    smoothPostDb.fill(-96.0f);
+    peakHoldDb.fill(-96.0f);
+    sixBandDb.fill(-84.0f);
+    setMouseCursor(juce::MouseCursor::CrosshairCursor);
+}
+
+float SpectrumEqComponent::freqToX(float freq) const
+{
+    const float usable = std::max(1.0f, static_cast<float>(getWidth()) - padLeft - padRight);
+    const float clamped = juce::jlimit(20.0f, 20000.0f, freq);
+    const float norm = (std::log10(clamped) - std::log10(20.0f)) / (std::log10(20000.0f) - std::log10(20.0f));
+    return padLeft + norm * usable;
+}
+
+float SpectrumEqComponent::xToFreq(float x) const
+{
+    const float usable = std::max(1.0f, static_cast<float>(getWidth()) - padLeft - padRight);
+    const float norm = juce::jlimit(0.0f, 1.0f, (x - padLeft) / usable);
+    return std::pow(10.0f, std::log10(20.0f) + norm * (std::log10(20000.0f) - std::log10(20.0f)));
+}
+
+float SpectrumEqComponent::dbToY(float db) const
+{
+    const float usable = std::max(1.0f, static_cast<float>(getHeight()) - padTop - padBottom);
+    const float norm = (12.0f - db) / 24.0f;
+    return padTop + norm * usable;
+}
+
+float SpectrumEqComponent::yToDb(float y) const
+{
+    const float usable = std::max(1.0f, static_cast<float>(getHeight()) - padTop - padBottom);
+    const float norm = (y - padTop) / usable;
+    return juce::jlimit(-12.0f, 12.0f, 12.0f - norm * 24.0f);
+}
+
+float SpectrumEqComponent::specDbToY(float db) const
+{
+    const float usable = std::max(1.0f, static_cast<float>(getHeight()) - padTop - padBottom);
+    const float clamped = juce::jlimit(-84.0f, -4.0f, db);
+    const float norm = (-4.0f - clamped) / 80.0f;
+    return padTop + norm * usable;
+}
+
+void SpectrumEqComponent::setParamPlain(const juce::String& id, float plainVal)
+{
+    if (auto* param = processor.apvts.getParameter(id))
+    {
+        param->beginChangeGesture();
+        param->setValueNotifyingHost(param->convertTo0to1(plainVal));
+        param->endChangeGesture();
+    }
+}
+
+void SpectrumEqComponent::updateFromAudio()
+{
+    constexpr int N = CalibreMasterAudioProcessor::kFftSize;
+    processor.copyLatestScopeSamples(preTime.data(), postTime.data(), nullptr, nullptr, N);
+
+    std::fill(preFft.begin(), preFft.end(), 0.0f);
+    std::fill(postFft.begin(), postFft.end(), 0.0f);
+    std::copy(preTime.begin(), preTime.end(), preFft.begin());
+    std::copy(postTime.begin(), postTime.end(), postFft.begin());
+
+    window.multiplyWithWindowingTable(preFft.data(), N);
+    window.multiplyWithWindowingTable(postFft.data(), N);
+
+    fft.performFrequencyOnlyForwardTransform(preFft.data());
+    fft.performFrequencyOnlyForwardTransform(postFft.data());
+
+    const double sr = processor.getLastSampleRate();
+    const double nyquist = sr * 0.5;
+    const int bins = N / 2;
+    const float scale = 2.0f / static_cast<float>(N);
+
+    for (int i = 0; i < kSpecPoints; ++i)
+    {
+        const float norm = static_cast<float>(i) / static_cast<float>(kSpecPoints - 1);
+        const float f = std::pow(10.0f, std::log10(20.0f) + norm * (std::log10(20000.0f) - std::log10(20.0f)));
+        const float binF = static_cast<float>((f / nyquist) * bins);
+        const int b0 = juce::jlimit(1, bins - 1, static_cast<int>(binF));
+        const int b1 = juce::jlimit(1, bins - 1, b0 + 1);
+        const float frac = binF - static_cast<float>(b0);
+
+        const float preMag  = (preFft[static_cast<size_t>(b0)] * (1.0f - frac) + preFft[static_cast<size_t>(b1)] * frac) * scale;
+        const float postMag = (postFft[static_cast<size_t>(b0)] * (1.0f - frac) + postFft[static_cast<size_t>(b1)] * frac) * scale;
+
+        const float preDb  = juce::Decibels::gainToDecibels(preMag, -96.0f);
+        const float postDb = juce::Decibels::gainToDecibels(postMag, -96.0f);
+
+        smoothPreDb[static_cast<size_t>(i)]  = smoothPreDb[static_cast<size_t>(i)] * 0.72f + preDb * 0.28f;
+        smoothPostDb[static_cast<size_t>(i)] = smoothPostDb[static_cast<size_t>(i)] * 0.72f + postDb * 0.28f;
+
+        auto& hold = peakHoldDb[static_cast<size_t>(i)];
+        hold = (smoothPostDb[static_cast<size_t>(i)] > hold)
+            ? smoothPostDb[static_cast<size_t>(i)]
+            : std::max(-96.0f, hold - 0.28f);
+    }
+
+    // 6-Band Spectral Energy for Loudness & Scope panel
+    static constexpr std::array<std::pair<float, float>, 6> ranges {{
+        { 20.0f, 60.0f }, { 60.0f, 250.0f }, { 250.0f, 800.0f },
+        { 800.0f, 2500.0f }, { 2500.0f, 8000.0f }, { 8000.0f, 20000.0f }
+    }};
+    for (size_t b = 0; b < 6; ++b)
+    {
+        const int b0 = juce::jlimit(1, bins - 1, static_cast<int>((ranges[b].first / nyquist) * bins));
+        const int b1 = juce::jlimit(b0, bins - 1, static_cast<int>((ranges[b].second / nyquist) * bins));
+        float sumDb = 0.0f;
+        int cnt = 0;
+        for (int k = b0; k <= b1; ++k)
+        {
+            sumDb += juce::Decibels::gainToDecibels(postFft[static_cast<size_t>(k)] * scale, -96.0f);
+            ++cnt;
+        }
+        const float avg = cnt > 0 ? (sumDb / static_cast<float>(cnt)) : -84.0f;
+        sixBandDb[b] = sixBandDb[b] * 0.75f + avg * 0.25f;
+    }
+
+    repaint();
+}
+
+void SpectrumEqComponent::paint(juce::Graphics& g)
+{
+    const float w = static_cast<float>(getWidth());
+    const float h = static_cast<float>(getHeight());
+
+    g.setColour(CalibrePalette::bgDeep);
+    g.fillRoundedRectangle(0.0f, 0.0f, w, h, 5.0f);
+    g.setColour(CalibrePalette::border);
+    g.drawRoundedRectangle(0.5f, 0.5f, w - 1.0f, h - 1.0f, 5.0f, 1.0f);
+
+    // Frequency gridlines
+    static constexpr std::array<float, 10> gridFreqs { 30, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 16000 };
+    g.setFont(monoFont(9.5f));
+    for (float f : gridFreqs)
+    {
+        const float x = std::round(freqToX(f)) + 0.5f;
+        const bool major = (f == 100.0f || f == 1000.0f || f == 10000.0f);
+        g.setColour(major ? juce::Colour(0xff202634) : juce::Colour(0xff161B24));
+        g.drawVerticalLine(static_cast<int>(x), padTop, h - padBottom);
+
+        g.setColour(CalibrePalette::textDim);
+        const juce::String lbl = f >= 1000.0f ? (juce::String(static_cast<int>(f / 1000.0f)) + "k")
+                                              : juce::String(static_cast<int>(f));
+        g.drawText(lbl, static_cast<int>(x) - 18, static_cast<int>(h - padBottom) + 4, 36, 14, juce::Justification::centred);
+    }
+
+    // dB horizontal gridlines
+    static constexpr std::array<float, 5> gridDbs { 12.0f, 6.0f, 0.0f, -6.0f, -12.0f };
+    for (float db : gridDbs)
+    {
+        const float y = std::round(dbToY(db)) + 0.5f;
+        g.setColour(db == 0.0f ? juce::Colour(0xff2C3444) : juce::Colour(0xff161B24));
+        g.drawHorizontalLine(static_cast<int>(y), padLeft, w - padRight);
+
+        g.setColour(db == 0.0f ? CalibrePalette::textMuted : CalibrePalette::textDim);
+        const juce::String lbl = (db > 0.0f ? "+" : "") + juce::String(static_cast<int>(db));
+        g.drawText(lbl, 2, static_cast<int>(y) - 7, static_cast<int>(padLeft) - 8, 14, juce::Justification::centredRight);
+    }
+
+    // Pre-EQ Ghost Spectrum
+    const float usableW = w - padLeft - padRight;
+    if (showPreSpectrum)
+    {
+        juce::Path prePath;
+        for (int i = 0; i < kSpecPoints; ++i)
+        {
+            const float x = padLeft + (static_cast<float>(i) / static_cast<float>(kSpecPoints - 1)) * usableW;
+            const float y = specDbToY(smoothPreDb[static_cast<size_t>(i)]);
+            if (i == 0) prePath.startNewSubPath(x, y);
+            else        prePath.lineTo(x, y);
+        }
+        g.setColour(juce::Colour::fromFloatRGBA(0.51f, 0.58f, 0.70f, 0.36f));
+        g.strokePath(prePath, juce::PathStrokeType(1.1f));
+    }
+
+    // Post-EQ Spectrum Fill + Trace + Peak Hold
+    {
+        juce::Path postStroke, postFill, holdPath;
+        postFill.startNewSubPath(padLeft, h - padBottom);
+        for (int i = 0; i < kSpecPoints; ++i)
+        {
+            const float x = padLeft + (static_cast<float>(i) / static_cast<float>(kSpecPoints - 1)) * usableW;
+            const float y = specDbToY(smoothPostDb[static_cast<size_t>(i)]);
+            const float hy = specDbToY(peakHoldDb[static_cast<size_t>(i)]);
+            if (i == 0)
+            {
+                postStroke.startNewSubPath(x, y);
+                holdPath.startNewSubPath(x, hy);
+            }
+            else
+            {
+                postStroke.lineTo(x, y);
+                holdPath.lineTo(x, hy);
+            }
+            postFill.lineTo(x, y);
+        }
+        postFill.lineTo(w - padRight, h - padBottom);
+        postFill.closeSubPath();
+
+        juce::ColourGradient grad(CalibrePalette::accent.withAlpha(0.24f), 0.0f, padTop,
+                                  CalibrePalette::accent.withAlpha(0.0f), 0.0f, h - padBottom, false);
+        g.setGradientFill(grad);
+        g.fillPath(postFill);
+
+        g.setColour(CalibrePalette::accent.withAlpha(0.72f));
+        g.strokePath(postStroke, juce::PathStrokeType(1.25f));
+
+        g.setColour(CalibrePalette::accentLight.withAlpha(0.26f));
+        g.strokePath(holdPath, juce::PathStrokeType(1.0f));
+    }
+
+    // Exact Mathematical EQ Frequency Response Curve
+    const double sr = processor.getLastSampleRate();
+    const bool globalBypass = processor.apvts.getRawParameterValue("globalBypass")->load() > 0.5f;
+    const bool eqActive = (processor.apvts.getRawParameterValue("eqEnabled")->load() > 0.5f) && !globalBypass;
+
+    const bool hpOn   = processor.apvts.getRawParameterValue("hpEnabled")->load() > 0.5f;
+    const float hpF   = processor.apvts.getRawParameterValue("hpFreq")->load();
+    const bool b1On   = processor.apvts.getRawParameterValue("lowEnabled")->load() > 0.5f;
+    const float b1F   = processor.apvts.getRawParameterValue("lowFreq")->load();
+    const float b1G   = processor.apvts.getRawParameterValue("lowGain")->load();
+    const bool b2On   = processor.apvts.getRawParameterValue("lowMidEnabled")->load() > 0.5f;
+    const float b2F   = processor.apvts.getRawParameterValue("lowMidFreq")->load();
+    const float b2G   = processor.apvts.getRawParameterValue("lowMidGain")->load();
+    const float b2Q   = processor.apvts.getRawParameterValue("lowMidQ")->load();
+    const bool b3On   = processor.apvts.getRawParameterValue("highMidEnabled")->load() > 0.5f;
+    const float b3F   = processor.apvts.getRawParameterValue("highMidFreq")->load();
+    const float b3G   = processor.apvts.getRawParameterValue("highMidGain")->load();
+    const float b3Q   = processor.apvts.getRawParameterValue("highMidQ")->load();
+    const bool b4On   = processor.apvts.getRawParameterValue("highEnabled")->load() > 0.5f;
+    const float b4F   = processor.apvts.getRawParameterValue("highFreq")->load();
+    const float b4G   = processor.apvts.getRawParameterValue("highGain")->load();
+
+    auto cHp = juce::dsp::IIR::Coefficients<float>::makeHighPass(sr, hpOn ? hpF : 10.0f, 0.707f);
+    auto c1  = juce::dsp::IIR::Coefficients<float>::makeLowShelf(sr, b1F, 0.707f, juce::Decibels::decibelsToGain(b1On ? b1G : 0.0f));
+    auto c2  = juce::dsp::IIR::Coefficients<float>::makePeakFilter(sr, b2F, b2Q, juce::Decibels::decibelsToGain(b2On ? b2G : 0.0f));
+    auto c3  = juce::dsp::IIR::Coefficients<float>::makePeakFilter(sr, b3F, b3Q, juce::Decibels::decibelsToGain(b3On ? b3G : 0.0f));
+    auto c4  = juce::dsp::IIR::Coefficients<float>::makeHighShelf(sr, b4F, 0.707f, juce::Decibels::decibelsToGain(b4On ? b4G : 0.0f));
+
+    juce::Path eqStroke, eqFill;
+    const float zeroY = dbToY(0.0f);
+    eqFill.startNewSubPath(padLeft, zeroY);
+
+    constexpr int curveSteps = 220;
+    for (int i = 0; i < curveSteps; ++i)
+    {
+        const float norm = static_cast<float>(i) / static_cast<float>(curveSteps - 1);
+        const double freq = std::pow(10.0, std::log10(20.0) + norm * (std::log10(20000.0) - std::log10(20.0)));
+        double mag = 1.0;
+        if (eqActive)
+        {
+            mag *= cHp->getMagnitudeForFrequency(freq, sr);
+            mag *= c1->getMagnitudeForFrequency(freq, sr);
+            mag *= c2->getMagnitudeForFrequency(freq, sr);
+            mag *= c3->getMagnitudeForFrequency(freq, sr);
+            mag *= c4->getMagnitudeForFrequency(freq, sr);
+        }
+        const float db = eqActive ? juce::jlimit(-14.0f, 13.5f, juce::Decibels::gainToDecibels(static_cast<float>(mag), -48.0f)) : 0.0f;
+        const float x = padLeft + norm * usableW;
+        const float y = dbToY(db);
+
+        if (i == 0) eqStroke.startNewSubPath(x, y);
+        else        eqStroke.lineTo(x, y);
+        eqFill.lineTo(x, y);
+    }
+    eqFill.lineTo(w - padRight, zeroY);
+    eqFill.closeSubPath();
+
+    g.setColour(eqActive ? CalibrePalette::accent.withAlpha(0.10f) : CalibrePalette::textMuted.withAlpha(0.04f));
+    g.fillPath(eqFill);
+    g.setColour(eqActive ? juce::Colour(0xffF5B55F) : juce::Colour(0xff586274));
+    g.strokePath(eqStroke, juce::PathStrokeType(2.0f));
+
+    // Draggable EQ Band Nodes (HP + 1..4)
+    auto drawNode = [&](int idx, float freq, float gainDb, bool bandEnabled, const juce::String& lbl) {
+        const float nx = freqToX(freq);
+        const float ny = dbToY(bandEnabled ? gainDb : 0.0f);
+        const bool isSel = (selectedBand == idx);
+        const bool active = eqActive && bandEnabled;
+
+        if (isSel)
+        {
+            g.setColour(CalibrePalette::accent.withAlpha(0.16f));
+            g.fillEllipse(nx - 13.0f, ny - 13.0f, 26.0f, 26.0f);
+        }
+
+        const float r = isSel ? 8.0f : 6.5f;
+        g.setColour(active ? (isSel ? CalibrePalette::accent : juce::Colour(0xff181E29)) : juce::Colour(0xff12161E));
+        g.fillEllipse(nx - r, ny - r, r * 2.0f, r * 2.0f);
+        g.setColour(active ? CalibrePalette::accentLight : juce::Colour(0xff4E586B));
+        g.drawEllipse(nx - r, ny - r, r * 2.0f, r * 2.0f, isSel ? 1.8f : 1.3f);
+
+        g.setFont(monoFont(9.0f, true));
+        g.setColour(isSel && active ? CalibrePalette::bgCanvas : (active ? CalibrePalette::accentLight : CalibrePalette::textDim));
+        g.drawText(lbl, static_cast<int>(nx) - 10, static_cast<int>(ny) - 6, 20, 12, juce::Justification::centred);
+    };
+
+    if (hpOn) drawNode(0, hpF, -3.0f, true, "HP");
+    drawNode(1, b1F, b1G, b1On, "1");
+    drawNode(2, b2F, b2G, b2On, "2");
+    drawNode(3, b3F, b3G, b3On, "3");
+    drawNode(4, b4F, b4G, b4On, "4");
+
+    // Hover Coordinate HUD
+    if (hasHover)
+    {
+        const juce::String fStr = hoverFreq >= 1000.0f
+            ? (juce::String(hoverFreq / 1000.0f, hoverFreq >= 10000.0f ? 1 : 2) + " kHz")
+            : (juce::String(static_cast<int>(std::round(hoverFreq))) + " Hz");
+        const juce::String dStr = (hoverDb >= 0.0f ? "+" : "") + juce::String(hoverDb, 1) + " dB";
+        const juce::String hudText = fStr + "  |  " + dStr;
+
+        auto hudRect = juce::Rectangle<float>(w - 154.0f, 8.0f, 142.0f, 20.0f);
+        g.setColour(CalibrePalette::bgCanvas.withAlpha(0.88f));
+        g.fillRoundedRectangle(hudRect, 3.0f);
+        g.setColour(CalibrePalette::border);
+        g.drawRoundedRectangle(hudRect, 3.0f, 1.0f);
+        g.setFont(monoFont(10.0f));
+        g.setColour(CalibrePalette::textMuted);
+        g.drawText(hudText, hudRect.toNearestInt(), juce::Justification::centred);
+    }
+
+    // Bottom-left interaction hint
+    g.setFont(uiFont(10.0f));
+    g.setColour(CalibrePalette::textDim);
+    g.drawText("Drag nodes to shape EQ  |  Scroll on bell nodes for Q  |  Double-click node to flatten",
+               static_cast<int>(padLeft) + 4, static_cast<int>(h - padBottom) - 15, 420, 14,
+               juce::Justification::centredLeft);
+}
+
+int SpectrumEqComponent::hitTestNode(juce::Point<float> pos) const
+{
+    auto check = [&](int idx, float freq, float gainDb, bool enabled) {
+        const float nx = freqToX(freq);
+        const float ny = dbToY(enabled ? gainDb : 0.0f);
+        return pos.getDistanceFrom({ nx, ny }) <= 15.0f;
+    };
+
+    if (check(1, processor.apvts.getRawParameterValue("lowFreq")->load(),
+                 processor.apvts.getRawParameterValue("lowGain")->load(),
+                 processor.apvts.getRawParameterValue("lowEnabled")->load() > 0.5f)) return 1;
+    if (check(2, processor.apvts.getRawParameterValue("lowMidFreq")->load(),
+                 processor.apvts.getRawParameterValue("lowMidGain")->load(),
+                 processor.apvts.getRawParameterValue("lowMidEnabled")->load() > 0.5f)) return 2;
+    if (check(3, processor.apvts.getRawParameterValue("highMidFreq")->load(),
+                 processor.apvts.getRawParameterValue("highMidGain")->load(),
+                 processor.apvts.getRawParameterValue("highMidEnabled")->load() > 0.5f)) return 3;
+    if (check(4, processor.apvts.getRawParameterValue("highFreq")->load(),
+                 processor.apvts.getRawParameterValue("highGain")->load(),
+                 processor.apvts.getRawParameterValue("highEnabled")->load() > 0.5f)) return 4;
+    if (processor.apvts.getRawParameterValue("hpEnabled")->load() > 0.5f &&
+        check(0, processor.apvts.getRawParameterValue("hpFreq")->load(), -3.0f, true)) return 0;
+
+    return -1;
+}
+
+void SpectrumEqComponent::mouseDown(const juce::MouseEvent& e)
+{
+    const int hit = hitTestNode(e.position);
+    if (hit >= 0)
+    {
+        draggingBand = hit;
+        selectedBand = hit;
+        if (onBandSelected) onBandSelected(hit);
+        repaint();
+    }
+}
+
+void SpectrumEqComponent::mouseDrag(const juce::MouseEvent& e)
+{
+    hoverFreq = xToFreq(e.position.x);
+    hoverDb   = yToDb(e.position.y);
+    hasHover  = true;
+
+    if (draggingBand < 0) return;
+
+    if (draggingBand == 0)
+    {
+        setParamPlain("hpFreq", juce::jlimit(20.0f, 160.0f, std::round(hoverFreq)));
+        setParamPlain("hpEnabled", 1.0f);
+    }
+    else if (draggingBand == 1)
+    {
+        setParamPlain("lowFreq", juce::jlimit(30.0f, 320.0f, std::round(hoverFreq)));
+        setParamPlain("lowGain", juce::jlimit(-12.0f, 12.0f, hoverDb));
+        setParamPlain("lowEnabled", 1.0f);
+    }
+    else if (draggingBand == 2)
+    {
+        setParamPlain("lowMidFreq", juce::jlimit(120.0f, 2000.0f, std::round(hoverFreq)));
+        setParamPlain("lowMidGain", juce::jlimit(-12.0f, 12.0f, hoverDb));
+        setParamPlain("lowMidEnabled", 1.0f);
+    }
+    else if (draggingBand == 3)
+    {
+        setParamPlain("highMidFreq", juce::jlimit(800.0f, 10000.0f, std::round(hoverFreq)));
+        setParamPlain("highMidGain", juce::jlimit(-12.0f, 12.0f, hoverDb));
+        setParamPlain("highMidEnabled", 1.0f);
+    }
+    else if (draggingBand == 4)
+    {
+        setParamPlain("highFreq", juce::jlimit(2500.0f, 18000.0f, std::round(hoverFreq)));
+        setParamPlain("highGain", juce::jlimit(-12.0f, 12.0f, hoverDb));
+        setParamPlain("highEnabled", 1.0f);
+    }
+    repaint();
+}
+
+void SpectrumEqComponent::mouseUp(const juce::MouseEvent&)
+{
+    draggingBand = -1;
+}
+
+void SpectrumEqComponent::mouseMove(const juce::MouseEvent& e)
+{
+    hoverFreq = xToFreq(e.position.x);
+    hoverDb   = yToDb(e.position.y);
+    hasHover  = true;
+    repaint();
+}
+
+void SpectrumEqComponent::mouseExit(const juce::MouseEvent&)
+{
+    hasHover = false;
+    repaint();
+}
+
+void SpectrumEqComponent::mouseDoubleClick(const juce::MouseEvent& e)
+{
+    const int hit = hitTestNode(e.position);
+    if (hit == 1) setParamPlain("lowGain", 0.0f);
+    else if (hit == 2) setParamPlain("lowMidGain", 0.0f);
+    else if (hit == 3) setParamPlain("highMidGain", 0.0f);
+    else if (hit == 4) setParamPlain("highGain", 0.0f);
+    repaint();
+}
+
+void SpectrumEqComponent::mouseWheelMove(const juce::MouseEvent& e, const juce::MouseWheelDetails& wheel)
+{
+    const int hit = hitTestNode(e.position);
+    if (hit == 2 || hit == 3)
+    {
+        const juce::String qId = (hit == 2) ? "lowMidQ" : "highMidQ";
+        const float cur = processor.apvts.getRawParameterValue(qId)->load();
+        const float next = juce::jlimit(0.4f, 8.0f, cur + (wheel.deltaY > 0.0f ? 0.2f : -0.2f));
+        setParamPlain(qId, next);
+        repaint();
+    }
+}
+
+//==============================================================================
+// VectorscopeComponent
+//==============================================================================
+VectorscopeComponent::VectorscopeComponent(CalibreMasterAudioProcessor& proc)
+    : processor(proc)
+{
+}
+
+void VectorscopeComponent::resized()
+{
+    const int scopeH = std::max(64, getHeight() - 46);
+    const int w = std::max(64, getWidth());
+    phosphorImage = juce::Image(juce::Image::ARGB, w, scopeH, true);
+    juce::Graphics ig(phosphorImage);
+    ig.fillAll(CalibrePalette::bgDeep);
+}
+
+void VectorscopeComponent::updateFromAudio()
+{
+    processor.copyLatestScopeSamples(nullptr, nullptr, leftBuf.data(), rightBuf.data(),
+                                     static_cast<int>(leftBuf.size()));
+    phaseCorrelation = processor.meterPhaseCorr.load();
+
+    if (phosphorImage.isValid())
+    {
+        juce::Graphics ig(phosphorImage);
+        // Subtle phosphor persistence fade
+        ig.setColour(CalibrePalette::bgDeep.withAlpha(0.32f));
+        ig.fillRect(phosphorImage.getBounds());
+
+        const float cx = static_cast<float>(phosphorImage.getWidth()) * 0.5f;
+        const float cy = static_cast<float>(phosphorImage.getHeight()) * 0.5f;
+        const float radius = std::min(cx, cy) * 0.84f;
+
+        ig.setColour(CalibrePalette::accent.withAlpha(0.75f));
+        for (size_t i = 0; i < leftBuf.size(); i += 2)
+        {
+            const float l = leftBuf[i];
+            const float r = rightBuf[i];
+            const float side = (l - r) * 0.7071f;
+            const float mid  = (l + r) * 0.7071f;
+            const float px = cx + side * radius * 1.15f;
+            const float py = cy - mid * radius * 1.15f;
+            ig.fillRect(px - 0.8f, py - 0.8f, 1.6f, 1.6f);
+        }
+    }
+
+    repaint();
+}
+
+void VectorscopeComponent::paint(juce::Graphics& g)
+{
+    const int w = getWidth();
+    const int scopeH = std::max(64, getHeight() - 46);
+    auto scopeRect = juce::Rectangle<int>(0, 0, w, scopeH);
+
+    if (phosphorImage.isValid())
+        g.drawImageAt(phosphorImage, 0, 0);
+    else
+    {
+        g.setColour(CalibrePalette::bgDeep);
+        g.fillRect(scopeRect);
+    }
+
+    // Reticle overlay
+    const float cx = static_cast<float>(w) * 0.5f;
+    const float cy = static_cast<float>(scopeH) * 0.5f;
+    const float radius = std::min(cx, cy) * 0.82f;
+    const float diag = radius * 0.7071f;
+
+    g.setColour(juce::Colour(0xff1C222E));
+    g.drawEllipse(cx - radius, cy - radius, radius * 2.0f, radius * 2.0f, 1.0f);
+    g.drawEllipse(cx - radius * 0.5f, cy - radius * 0.5f, radius, radius, 1.0f);
+    g.drawLine(cx, cy - radius, cx, cy + radius, 1.0f);
+    g.drawLine(cx - radius, cy, cx + radius, cy, 1.0f);
+
+    g.setColour(juce::Colour(0xff171C26));
+    g.drawLine(cx - diag, cy - diag, cx + diag, cy + diag, 1.0f);
+    g.drawLine(cx + diag, cy - diag, cx - diag, cy + diag, 1.0f);
+
+    g.setFont(monoFont(9.5f));
+    g.setColour(CalibrePalette::textDim);
+    g.drawText("M", static_cast<int>(cx) - 8, static_cast<int>(cy - radius) - 13, 16, 12, juce::Justification::centred);
+    g.drawText("L", static_cast<int>(cx - diag) - 14, static_cast<int>(cy - diag) - 11, 14, 12, juce::Justification::centred);
+    g.drawText("R", static_cast<int>(cx + diag) + 2,  static_cast<int>(cy - diag) - 11, 14, 12, juce::Justification::centred);
+
+    g.setColour(CalibrePalette::border);
+    g.drawRoundedRectangle(scopeRect.toFloat().reduced(0.5f), 4.0f, 1.0f);
+
+    // Phase Correlation Meter below scope
+    const int barTop = scopeH + 6;
+    const bool good = phaseCorrelation >= 0.35f;
+    const bool wide = phaseCorrelation >= 0.0f && !good;
+    const juce::Colour statusCol = good ? CalibrePalette::emerald : (wide ? CalibrePalette::accent : CalibrePalette::crimson);
+    const juce::String statusTxt = (phaseCorrelation >= 0.0f ? "+" : "") + juce::String(phaseCorrelation, 2)
+        + (good ? "  In Phase" : (wide ? "  Wide Stereo" : "  Phase Warning"));
+
+    g.setFont(uiFont(10.5f));
+    g.setColour(CalibrePalette::textMuted);
+    g.drawText("Phase Correlation", 0, barTop, 110, 14, juce::Justification::centredLeft);
+
+    g.setFont(monoFont(10.5f, true));
+    g.setColour(statusCol);
+    g.drawText(statusTxt, 100, barTop, w - 100, 14, juce::Justification::centredRight);
+
+    auto trackRect = juce::Rectangle<float>(0.0f, static_cast<float>(barTop + 18), static_cast<float>(w), 8.0f);
+    g.setColour(juce::Colour(0xff161B24));
+    g.fillRoundedRectangle(trackRect, 2.0f);
+    g.setColour(CalibrePalette::border);
+    g.drawRoundedRectangle(trackRect, 2.0f, 1.0f);
+    g.setColour(juce::Colour(0xff364054));
+    g.drawVerticalLine(w / 2, trackRect.getY(), trackRect.getBottom());
+
+    const float norm = (phaseCorrelation + 1.0f) * 0.5f;
+    const float markerX = juce::jlimit(4.0f, static_cast<float>(w) - 4.0f, norm * static_cast<float>(w));
+    g.setColour(statusCol);
+    g.fillRoundedRectangle(markerX - 3.5f, trackRect.getY() + 1.0f, 7.0f, 6.0f, 1.5f);
+
+    g.setFont(monoFont(9.0f));
+    g.setColour(CalibrePalette::textDim);
+    g.drawText("-1", 0, barTop + 27, 20, 11, juce::Justification::centredLeft);
+    g.drawText("0",  w / 2 - 10, barTop + 27, 20, 11, juce::Justification::centred);
+    g.drawText("+1", w - 20, barTop + 27, 20, 11, juce::Justification::centredRight);
+}
+
+//==============================================================================
+// StereoMetersComponent
+//==============================================================================
+StereoMetersComponent::StereoMetersComponent(CalibreMasterAudioProcessor& proc)
+    : processor(proc)
+{
+    resetButton.onClick = [this]() { processor.resetMeters(); };
+    addAndMakeVisible(resetButton);
+}
+
+void StereoMetersComponent::resized()
+{
+    resetButton.setBounds(getWidth() - 122, getHeight() - 26, 116, 22);
+}
+
+void StereoMetersComponent::updateFromAudio()
+{
+    peakL          = processor.meterPeakL.load();
+    peakR          = processor.meterPeakR.load();
+    rmsL           = processor.meterRmsL.load();
+    rmsR           = processor.meterRmsR.load();
+    truePeakMax    = processor.meterTruePeakMax.load();
+    momentaryLufs  = processor.meterMomentaryLufs.load();
+    shortTermLufs  = processor.meterShortTermLufs.load();
+    integratedLufs = processor.meterIntegratedLufs.load();
+    dynamicRange   = processor.meterDynamicRange.load();
+    compGr         = processor.meterCompGr.load();
+    limGr          = processor.meterLimGr.load();
+    repaint();
+}
+
+void StereoMetersComponent::paint(juce::Graphics& g)
+{
+    const int w = getWidth();
+    const int meterBoxH = std::max(140, getHeight() - 196);
+    auto meterBox = juce::Rectangle<int>(0, 0, w, meterBoxH);
+
+    g.setColour(CalibrePalette::bgDeep);
+    g.fillRoundedRectangle(meterBox.toFloat(), 5.0f);
+    g.setColour(CalibrePalette::border);
+    g.drawRoundedRectangle(meterBox.toFloat().reduced(0.5f), 5.0f, 1.0f);
+
+    const int barTop = 12;
+    const int barH = meterBoxH - 32;
+    auto dbToNorm = [](float db) { return juce::jlimit(0.0f, 1.0f, (db + 54.0f) / 54.0f); };
+
+    // dB Scale
+    g.setFont(monoFont(9.0f));
+    g.setColour(CalibrePalette::textDim);
+    static constexpr std::array<int, 7> ticks { 0, -6, -12, -18, -24, -36, -48 };
+    for (int t : ticks)
+    {
+        const float y = static_cast<float>(barTop) + (1.0f - dbToNorm(static_cast<float>(t))) * static_cast<float>(barH);
+        g.drawText(juce::String(t), 4, static_cast<int>(y) - 6, 24, 12, juce::Justification::centredRight);
+    }
+
+    auto drawStereoBar = [&](int x, int bw, float peakDb, float rmsDb, const juce::String& lbl) {
+        auto r = juce::Rectangle<int>(x, barTop, bw, barH);
+        g.setColour(juce::Colour(0xff151A23));
+        g.fillRect(r);
+        g.setColour(juce::Colour(0xff202634));
+        g.drawRect(r);
+
+        juce::ColourGradient grad(CalibrePalette::emerald, 0.0f, static_cast<float>(barTop + barH),
+                                  CalibrePalette::crimson, 0.0f, static_cast<float>(barTop), false);
+        grad.addColour(0.70, CalibrePalette::emerald);
+        grad.addColour(0.86, CalibrePalette::accent);
+
+        const int rmsPx = static_cast<int>(dbToNorm(rmsDb) * static_cast<float>(barH));
+        const int pkPx  = static_cast<int>(dbToNorm(peakDb) * static_cast<float>(barH));
+
+        if (rmsPx > 0)
+        {
+            g.setGradientFill(grad);
+            g.fillRect(x + 1, barTop + barH - rmsPx, bw - 2, rmsPx);
+        }
+        if (pkPx > rmsPx)
+        {
+            g.setGradientFill(grad);
+            g.setOpacity(0.45f);
+            g.fillRect(x + 1, barTop + barH - pkPx, bw - 2, pkPx - rmsPx);
+            g.setOpacity(1.0f);
+        }
+        if (pkPx > 2)
+        {
+            g.setColour(peakDb > -1.0f ? CalibrePalette::crimson : CalibrePalette::accentLight);
+            g.fillRect(x + 1, barTop + barH - pkPx, bw - 2, 2);
+        }
+
+        g.setFont(monoFont(9.5f));
+        g.setColour(CalibrePalette::textMuted);
+        g.drawText(lbl, x - 2, barTop + barH + 3, bw + 4, 14, juce::Justification::centred);
+    };
+
+    auto drawGrBar = [&](int x, int bw, float grDb, juce::Colour col, const juce::String& lbl) {
+        auto r = juce::Rectangle<int>(x, barTop, bw, barH);
+        g.setColour(juce::Colour(0xff151A23));
+        g.fillRect(r);
+        g.setColour(juce::Colour(0xff202634));
+        g.drawRect(r);
+
+        const float norm = juce::jlimit(0.0f, 1.0f, std::abs(grDb) / 16.0f);
+        const int px = static_cast<int>(norm * static_cast<float>(barH));
+        if (px > 0)
+        {
+            g.setColour(col);
+            g.fillRect(x + 1, barTop + 1, bw - 2, std::min(barH - 2, px));
+        }
+
+        g.setFont(monoFont(8.5f));
+        g.setColour(CalibrePalette::textDim);
+        g.drawText(lbl, x - 4, barTop + barH + 3, bw + 8, 14, juce::Justification::centred);
+    };
+
+    const int stereoW = std::max(18, (w - 114) / 2);
+    const int xL = 36;
+    const int xR = xL + stereoW + 8;
+    drawStereoBar(xL, stereoW, peakL, rmsL, "L");
+    drawStereoBar(xR, stereoW, peakR, rmsR, "R");
+
+    const int divX = xR + stereoW + 10;
+    g.setColour(CalibrePalette::divider);
+    g.drawVerticalLine(divX, static_cast<float>(barTop), static_cast<float>(barTop + barH));
+
+    drawGrBar(divX + 10, 18, compGr, CalibrePalette::accent, "CMP");
+    drawGrBar(divX + 34, 18, limGr,  CalibrePalette::crimson, "LIM");
+
+    // BS.1770 LUFS Telemetry Card
+    const int cardY = meterBoxH + 10;
+    const int cardH = getHeight() - cardY;
+    auto card = juce::Rectangle<int>(0, cardY, w, cardH);
+
+    g.setColour(CalibrePalette::bgDeep);
+    g.fillRoundedRectangle(card.toFloat(), 5.0f);
+    g.setColour(CalibrePalette::border);
+    g.drawRoundedRectangle(card.toFloat().reduced(0.5f), 5.0f, 1.0f);
+
+    const auto& targets = CalibreMasterAudioProcessor::getLoudnessTargets();
+    const int tIdx = juce::jlimit(0, static_cast<int>(targets.size()) - 1, processor.activeTargetIndex.load());
+    const auto& spec = targets[static_cast<size_t>(tIdx)];
+
+    // Row 1: Integrated LUFS & Status
+    const bool hasInt = integratedLufs > -65.0f;
+    const float delta = integratedLufs - spec.targetLufs;
+    juce::String statusLabel = "Awaiting Audio";
+    juce::Colour statusCol = CalibrePalette::textDim;
+    if (hasInt)
+    {
+        if (std::abs(delta) <= spec.toleranceLufs)
+        {
+            statusLabel = "On Target";
+            statusCol = CalibrePalette::emerald;
+        }
+        else if (delta > spec.toleranceLufs)
+        {
+            statusLabel = "Hot (+" + juce::String(delta, 1) + " LU)";
+            statusCol = CalibrePalette::accent;
+        }
+        else
+        {
+            statusLabel = "Quiet (" + juce::String(delta, 1) + " LU)";
+            statusCol = juce::Colour(0xff8FA2C2);
+        }
+    }
+
+    g.setFont(uiFont(10.5f));
+    g.setColour(CalibrePalette::textMuted);
+    g.drawText("Integrated Loudness", 10, cardY + 7, 130, 14, juce::Justification::centredLeft);
+
+    g.setFont(monoFont(18.0f, true));
+    g.setColour(CalibrePalette::textPrimary);
+    const juce::String intStr = hasInt ? juce::String(integratedLufs, 1) : "--.-";
+    g.drawText(intStr, 10, cardY + 21, 68, 22, juce::Justification::centredLeft);
+    g.setFont(monoFont(10.0f));
+    g.setColour(CalibrePalette::textDim);
+    g.drawText("LUFS", 72, cardY + 26, 40, 14, juce::Justification::centredLeft);
+
+    g.setFont(uiFont(10.5f, true));
+    g.setColour(statusCol);
+    g.drawText(statusLabel, w - 126, cardY + 10, 116, 14, juce::Justification::centredRight);
+    g.setFont(monoFont(9.5f));
+    g.setColour(CalibrePalette::textDim);
+    g.drawText("Target " + juce::String(spec.targetLufs, 1) + " LUFS", w - 126, cardY + 26, 116, 14, juce::Justification::centredRight);
+
+    // Row 2: Short-Term & Momentary
+    const int r2Y = cardY + 50;
+    g.setColour(CalibrePalette::divider);
+    g.drawHorizontalLine(r2Y, 1.0f, static_cast<float>(w - 1));
+    g.drawVerticalLine(w / 2, static_cast<float>(r2Y), static_cast<float>(r2Y + 92));
+
+    auto drawCell = [&](int cx, int cy, int cw, const juce::String& title, const juce::String& val,
+                        const juce::String& unit, juce::Colour valCol) {
+        g.setFont(uiFont(10.0f));
+        g.setColour(CalibrePalette::textMuted);
+        g.drawText(title, cx + 10, cy + 5, cw - 14, 13, juce::Justification::centredLeft);
+        g.setFont(monoFont(13.0f, true));
+        g.setColour(valCol);
+        g.drawText(val + " " + unit, cx + 10, cy + 20, cw - 14, 18, juce::Justification::centredLeft);
+    };
+
+    drawCell(0, r2Y, w / 2, "Short-Term (3s)",
+             shortTermLufs > -65.0f ? juce::String(shortTermLufs, 1) : "--.-", "LUFS", CalibrePalette::textPrimary);
+    drawCell(w / 2, r2Y, w / 2, "Momentary",
+             momentaryLufs > -65.0f ? juce::String(momentaryLufs, 1) : "--.-", "LUFS", CalibrePalette::textPrimary);
+
+    // Row 3: True Peak Max & Dynamic PLR
+    const int r3Y = r2Y + 46;
+    g.setColour(CalibrePalette::divider);
+    g.drawHorizontalLine(r3Y, 1.0f, static_cast<float>(w - 1));
+
+    const bool tpOver = truePeakMax > spec.maxTruePeak + 0.05f;
+    drawCell(0, r3Y, w / 2, "True Peak Max",
+             truePeakMax > -90.0f ? juce::String(truePeakMax, 2) : "-inf", "dBTP",
+             tpOver ? CalibrePalette::crimson : CalibrePalette::textPrimary);
+    drawCell(w / 2, r3Y, w / 2, "Dynamic PLR",
+             dynamicRange > 0.1f ? juce::String(dynamicRange, 1) : "--.-", "LU", CalibrePalette::textPrimary);
+
+    // Row 4: GR Readout + Reset Button
+    const int r4Y = r3Y + 46;
+    g.setColour(CalibrePalette::divider);
+    g.drawHorizontalLine(r4Y, 1.0f, static_cast<float>(w - 1));
+    g.setFont(monoFont(10.0f));
+    g.setColour(CalibrePalette::textMuted);
+    g.drawText("GR: " + juce::String(compGr, 1) + " / " + juce::String(limGr, 1) + " dB",
+               10, r4Y + 8, w - 134, 16, juce::Justification::centredLeft);
+}
+
+//==============================================================================
+// LoudnessScopePanel (Expanded Loudness & Scope View)
+//==============================================================================
+LoudnessScopePanel::LoudnessScopePanel(CalibreMasterAudioProcessor& proc, SpectrumEqComponent& specSource)
+    : processor(proc),
+      spectrumSource(specSource),
+      bigVectorscope(proc),
+      sideMeters(proc)
+{
+    addAndMakeVisible(bigVectorscope);
+    addAndMakeVisible(sideMeters);
+}
+
+void LoudnessScopePanel::updateFromAudio()
+{
+    bigVectorscope.updateFromAudio();
+    sideMeters.updateFromAudio();
+    repaint();
+}
+
+void LoudnessScopePanel::resized()
+{
+    auto area = getLocalBounds().reduced(16, 14);
+    const int rightW = 290;
+    const int leftW  = std::max(340, (area.getWidth() - rightW - 28) / 2);
+
+    auto rightCol = area.removeFromRight(rightW);
+    area.removeFromRight(14);
+    auto leftCol = area.removeFromLeft(leftW);
+    area.removeFromLeft(14);
+    auto midCol = area;
+
+    bigVectorscope.setBounds(leftCol.removeFromTop(330).reduced(14, 38).withTrimmedTop(2));
+    complianceCardBounds = midCol;
+    sideMeters.setBounds(rightCol.reduced(14, 40).withTrimmedTop(2));
+}
+
+void LoudnessScopePanel::mouseDown(const juce::MouseEvent& e)
+{
+    if (!complianceCardBounds.contains(e.getPosition()))
+        return;
+
+    const int listTop = complianceCardBounds.getY() + 48;
+    const int rowH = (complianceCardBounds.getHeight() - 60) / 5;
+    if (rowH <= 0) return;
+    const int idx = (e.getPosition().y - listTop) / rowH;
+    if (idx >= 0 && idx < 5)
+    {
+        processor.activeTargetIndex.store(idx);
+        if (onTargetSelected) onTargetSelected(idx);
+        repaint();
+    }
+}
+
+void LoudnessScopePanel::paint(juce::Graphics& g)
+{
+    auto area = getLocalBounds().reduced(16, 14);
+    const int rightW = 290;
+    const int leftW  = std::max(340, (area.getWidth() - rightW - 28) / 2);
+
+    auto rightCol = area.removeFromRight(rightW);
+    area.removeFromRight(14);
+    auto leftCol = area.removeFromLeft(leftW);
+    area.removeFromLeft(14);
+    auto midCol = area;
+
+    auto drawCard = [&](juce::Rectangle<int> r, const juce::String& title, const juce::String& sub) {
+        g.setColour(CalibrePalette::bgPanel);
+        g.fillRoundedRectangle(r.toFloat(), 6.0f);
+        g.setColour(CalibrePalette::border);
+        g.drawRoundedRectangle(r.toFloat().reduced(0.5f), 6.0f, 1.0f);
+        g.setFont(uiFont(13.0f, true));
+        g.setColour(CalibrePalette::textPrimary);
+        g.drawText(title, r.getX() + 14, r.getY() + 10, r.getWidth() - 120, 20, juce::Justification::centredLeft);
+        g.setFont(monoFont(10.0f));
+        g.setColour(CalibrePalette::textDim);
+        g.drawText(sub, r.getRight() - 150, r.getY() + 12, 136, 16, juce::Justification::centredRight);
+        g.setColour(CalibrePalette::divider);
+        g.drawHorizontalLine(r.getY() + 36, static_cast<float>(r.getX() + 14), static_cast<float>(r.getRight() - 14));
+    };
+
+    auto topScopeCard = leftCol.removeFromTop(330);
+    leftCol.removeFromTop(14);
+    drawCard(topScopeCard, "Stereo Vectorscope", "Lissajous M/S Field");
+    drawCard(leftCol, "Spectral Energy Balance", "Post-Chain dBFS");
+    drawCard(midCol, "Platform Delivery Compliance", "Click to set target");
+    drawCard(rightCol, "Master Output & LUFS", "ITU-R BS.1770");
+
+    // 6-Band Spectral Energy Bars
+    static constexpr std::array<const char*, 6> bandNames  { "Sub", "Bass", "Low-Mid", "Midrange", "Presence", "Air" };
+    static constexpr std::array<const char*, 6> bandRanges { "20-60 Hz", "60-250 Hz", "250-800 Hz", "800-2.5k", "2.5k-8k", "8k-20k Hz" };
+    const auto& energies = spectrumSource.getSixBandEnergyDb();
+
+    const int bandAreaY = leftCol.getY() + 48;
+    const int rowStep = std::max(24, (leftCol.getHeight() - 60) / 6);
+    for (int i = 0; i < 6; ++i)
+    {
+        const int y = bandAreaY + i * rowStep;
+        const float db = energies[static_cast<size_t>(i)];
+        const float pct = juce::jlimit(0.0f, 1.0f, (db + 84.0f) / 76.0f);
+
+        g.setFont(uiFont(11.5f, true));
+        g.setColour(CalibrePalette::textPrimary);
+        g.drawText(bandNames[static_cast<size_t>(i)], leftCol.getX() + 16, y, 80, 14, juce::Justification::centredLeft);
+        g.setFont(monoFont(9.5f));
+        g.setColour(CalibrePalette::textDim);
+        g.drawText(bandRanges[static_cast<size_t>(i)], leftCol.getX() + 16, y + 13, 84, 12, juce::Justification::centredLeft);
+
+        const int barX = leftCol.getX() + 106;
+        const int barW = std::max(60, leftCol.getWidth() - 178);
+        auto barRect = juce::Rectangle<float>(static_cast<float>(barX), static_cast<float>(y + 8), static_cast<float>(barW), 8.0f);
+        g.setColour(CalibrePalette::bgDeep);
+        g.fillRoundedRectangle(barRect, 2.0f);
+        g.setColour(CalibrePalette::border);
+        g.drawRoundedRectangle(barRect, 2.0f, 1.0f);
+        g.setColour(CalibrePalette::accent);
+        g.fillRoundedRectangle(barRect.withWidth(barRect.getWidth() * pct), 2.0f);
+
+        g.setFont(monoFont(10.5f));
+        g.setColour(CalibrePalette::textMuted);
+        g.drawText(db > -79.0f ? (juce::String(static_cast<int>(std::round(db))) + " dB") : "--",
+                   leftCol.getRight() - 64, y + 5, 48, 14, juce::Justification::centredRight);
+    }
+
+    // Platform Delivery Compliance Matrix
+    const auto& targets = CalibreMasterAudioProcessor::getLoudnessTargets();
+    const int activeT = processor.activeTargetIndex.load();
+    const float curLufs = processor.meterIntegratedLufs.load();
+    const float curTp   = processor.meterTruePeakMax.load();
+    const bool hasLufs  = curLufs > -60.0f;
+
+    const int listTop = midCol.getY() + 48;
+    const int rowH = (midCol.getHeight() - 60) / 5;
+    for (int i = 0; i < 5; ++i)
+    {
+        const auto& spec = targets[static_cast<size_t>(i)];
+        auto row = juce::Rectangle<int>(midCol.getX() + 10, listTop + i * rowH, midCol.getWidth() - 20, rowH - 6);
+        const bool selected = (i == activeT);
+
+        if (selected)
+        {
+            g.setColour(juce::Colour(0xff191E28));
+            g.fillRoundedRectangle(row.toFloat(), 4.0f);
+            g.setColour(CalibrePalette::accent.withAlpha(0.45f));
+            g.drawRoundedRectangle(row.toFloat(), 4.0f, 1.0f);
+        }
+
+        g.setFont(uiFont(12.0f, true));
+        g.setColour(selected ? CalibrePalette::accentLight : CalibrePalette::textPrimary);
+        g.drawText(spec.name, row.getX() + 10, row.getY() + 6, row.getWidth() - 140, 16, juce::Justification::centredLeft);
+
+        g.setFont(monoFont(10.5f));
+        g.setColour(CalibrePalette::textMuted);
+        g.drawText(juce::String(static_cast<int>(spec.targetLufs)) + " LUFS  |  " + juce::String(spec.maxTruePeak, 1) + " dBTP",
+                   row.getRight() - 150, row.getY() + 7, 140, 15, juce::Justification::centredRight);
+
+        g.setFont(uiFont(10.5f));
+        g.setColour(CalibrePalette::textDim);
+        g.drawText(spec.notes, row.getX() + 10, row.getY() + 24, row.getWidth() - 20, 15, juce::Justification::centredLeft);
+
+        const float delta = curLufs - spec.targetLufs;
+        const bool lufsPass = hasLufs && std::abs(delta) <= spec.toleranceLufs;
+        const bool tpSafe   = curTp <= spec.maxTruePeak + 0.05f;
+
+        g.setFont(monoFont(10.0f));
+        g.setColour(!hasLufs ? CalibrePalette::textDim : (lufsPass ? CalibrePalette::emerald : CalibrePalette::accent));
+        const juce::String lTxt = !hasLufs ? "Loudness: Waiting"
+            : (lufsPass ? ("Loudness: Pass (" + juce::String(delta >= 0 ? "+" : "") + juce::String(delta, 1) + " LU)")
+                        : ("Loudness: " + juce::String(delta >= 0 ? "+" : "") + juce::String(delta, 1) + " LU offset"));
+        g.drawText(lTxt, row.getX() + 10, row.getY() + 43, 210, 14, juce::Justification::centredLeft);
+
+        g.setColour(tpSafe ? CalibrePalette::emerald : CalibrePalette::crimson);
+        g.drawText(tpSafe ? "True Peak: Safe" : "True Peak: Over Ceiling",
+                   row.getRight() - 155, row.getY() + 43, 145, 14, juce::Justification::centredRight);
+    }
+}
+
+//==============================================================================
+// Main CalibreMasterAudioProcessorEditor
+//==============================================================================
 CalibreMasterAudioProcessorEditor::CalibreMasterAudioProcessorEditor(CalibreMasterAudioProcessor& p)
-    : AudioProcessorEditor(&p), processor(p)
+    : AudioProcessorEditor(&p),
+      processor(p),
+      spectrumEq(p),
+      rackMeters(p),
+      rackVectorscope(p),
+      loudnessScopePanel(p, spectrumEq)
 {
     setLookAndFeel(&calibreLnf);
-    setSize(960, 560);
+    setResizable(true, true);
+    setResizeLimits(1180, 760, 1920, 1200);
+    setSize(1340, 850);
 
-    for (auto* b : { &bypassBtn, &monoBtn, &eqBtn, &compBtn, &satBtn, &imgBtn, &limBtn })
+    // Top Navigation Tabs
+    tabRackBtn.onClick  = [this]() { switchView(0); };
+    tabScopeBtn.onClick = [this]() { switchView(1); };
+    addAndMakeVisible(tabRackBtn);
+    addAndMakeVisible(tabScopeBtn);
+
+    // Factory Presets Dropdown
+    const auto& presets = CalibreMasterAudioProcessor::getFactoryPresets();
+    for (int i = 0; i < static_cast<int>(presets.size()); ++i)
+        presetBox.addItem(juce::String(presets[static_cast<size_t>(i)].name)
+                          + " (" + juce::String(static_cast<int>(presets[static_cast<size_t>(i)].targetLufs)) + " LUFS)", i + 1);
+    presetBox.setSelectedId(processor.activePresetIndex.load() + 1, juce::dontSendNotification);
+    presetBox.onChange = [this]() {
+        const int idx = presetBox.getSelectedId() - 1;
+        if (idx >= 0) processor.applyFactoryPreset(idx);
+    };
+    addAndMakeVisible(presetBox);
+
+    // Loudness Target Spec Dropdown
+    const auto& targets = CalibreMasterAudioProcessor::getLoudnessTargets();
+    for (int i = 0; i < static_cast<int>(targets.size()); ++i)
+        targetBox.addItem(juce::String(targets[static_cast<size_t>(i)].shortName)
+                          + " LUFS | " + juce::String(targets[static_cast<size_t>(i)].maxTruePeak, 1) + " dBTP", i + 1);
+    targetBox.setSelectedId(processor.activeTargetIndex.load() + 1, juce::dontSendNotification);
+    targetBox.onChange = [this]() {
+        const int idx = targetBox.getSelectedId() - 1;
+        if (idx >= 0) processor.activeTargetIndex.store(idx);
+    };
+    addAndMakeVisible(targetBox);
+
+    // A / B Comparison Controls
+    slotABtn.onClick = [this]() { processor.selectSlot(0); refreshButtonStates(); };
+    slotBBtn.onClick = [this]() { processor.selectSlot(1); refreshButtonStates(); };
+    copySlotBtn.onClick = [this]() { processor.copyActiveSlotToOther(); };
+    addAndMakeVisible(slotABtn);
+    addAndMakeVisible(slotBBtn);
+    addAndMakeVisible(copySlotBtn);
+
+    // Monitor & Bypass Toggles
+    for (auto* b : { &monoBtn, &dimBtn, &bypassBtn, &eqPowerBtn, &compPowerBtn, &satPowerBtn,
+                     &imgPowerBtn, &limPowerBtn, &phaseInvertBtn, &swapLrBtn, &monoMakerBtn,
+                     &hpEngageBtn, &lowEngageBtn, &lowMidEngageBtn, &highMidEngageBtn, &highEngageBtn })
         addAndMakeVisible(*b);
 
-    bypassAtt = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.apvts, "globalBypass", bypassBtn);
-    monoAtt   = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.apvts, "monoCheck", monoBtn);
-    eqAtt     = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.apvts, "eqEnabled", eqBtn);
-    compAtt   = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.apvts, "compEnabled", compBtn);
-    satAtt    = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.apvts, "satEnabled", satBtn);
-    imgAtt    = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.apvts, "imgEnabled", imgBtn);
-    limAtt    = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.apvts, "limEnabled", limBtn);
+    monoAtt          = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.apvts, "monoCheck", monoBtn);
+    dimAtt           = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.apvts, "dimEnabled", dimBtn);
+    bypassAtt        = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.apvts, "globalBypass", bypassBtn);
+    eqPowerAtt       = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.apvts, "eqEnabled", eqPowerBtn);
+    compPowerAtt     = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.apvts, "compEnabled", compPowerBtn);
+    satPowerAtt      = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.apvts, "satEnabled", satPowerBtn);
+    imgPowerAtt      = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.apvts, "imgEnabled", imgPowerBtn);
+    limPowerAtt      = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.apvts, "limEnabled", limPowerBtn);
+    phaseAtt         = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.apvts, "phaseInvert", phaseInvertBtn);
+    swapAtt          = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.apvts, "swapLR", swapLrBtn);
+    monoMakerAtt     = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.apvts, "monoMakerOn", monoMakerBtn);
+    hpEngageAtt      = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.apvts, "hpEnabled", hpEngageBtn);
+    lowEngageAtt     = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.apvts, "lowEnabled", lowEngageBtn);
+    lowMidEngageAtt  = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.apvts, "lowMidEnabled", lowMidEngageBtn);
+    highMidEngageAtt = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.apvts, "highMidEnabled", highMidEngageBtn);
+    highEngageAtt    = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(p.apvts, "highEnabled", highEngageBtn);
 
-    satModeBox.addItemList({ "Clean", "Tweed", "Tape 15", "Transformer" }, 1);
-    addAndMakeVisible(satModeBox);
-    satModeAtt = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment>(p.apvts, "satMode", satModeBox);
+    // Spectrum Controls & Interactive Component
+    preTraceBtn.onClick = [this]() {
+        const bool next = !spectrumEq.getShowPreSpectrum();
+        spectrumEq.setShowPreSpectrum(next);
+        preTraceBtn.setButtonText(next ? "Pre-EQ Trace: On" : "Pre-EQ Trace: Off");
+        preTraceBtn.setToggleState(next, juce::dontSendNotification);
+    };
+    preTraceBtn.setToggleState(true, juce::dontSendNotification);
+    flattenEqBtn.onClick = [this]() { processor.flattenEqBands(); };
+    addAndMakeVisible(preTraceBtn);
+    addAndMakeVisible(flattenEqBtn);
 
-    setupKnob(inGainK, "inGain", "Input");
-    setupKnob(outGainK, "outGain", "Output");
+    spectrumEq.onBandSelected = [this](int bandIdx) { selectEqInspectorBand(bandIdx); };
+    addAndMakeVisible(spectrumEq);
+    addAndMakeVisible(rackMeters);
+    addAndMakeVisible(rackVectorscope);
 
-    setupKnob(hpFreqK, "hpFreq", "HPF Hz");
-    setupKnob(lowGainK, "lowGain", "Low");
-    setupKnob(lowMidGainK, "lowMidGain", "Low-Mid");
-    setupKnob(highMidGainK, "highMidGain", "Presence");
-    setupKnob(highGainK, "highGain", "Air");
+    expandScopeBtn.onClick = [this]() { switchView(1); };
+    addAndMakeVisible(expandScopeBtn);
 
-    setupKnob(compThreshK, "compThresh", "Thresh");
-    setupKnob(compRatioK, "compRatio", "Ratio");
-    setupKnob(compAttackK, "compAttack", "Attack");
-    setupKnob(compReleaseK, "compRelease", "Release");
-    setupKnob(compMakeupK, "compMakeup", "Makeup");
-    setupKnob(compMixK, "compMix", "Mix");
+    loudnessScopePanel.onTargetSelected = [this](int idx) {
+        targetBox.setSelectedId(idx + 1, juce::dontSendNotification);
+    };
+    addChildComponent(loudnessScopePanel);
 
-    setupKnob(satDriveK, "satDrive", "Drive");
-    setupKnob(satToneK, "satTone", "Tone");
-    setupKnob(satMixK, "satMix", "Mix");
+    // EQ Band Inspector Tabs
+    static constexpr std::array<const char*, 5> eqTabLabels { "HPF", "1. Low", "2. Low-Mid", "3. Presence", "4. Air" };
+    for (int i = 0; i < 5; ++i)
+    {
+        eqBandTabs[static_cast<size_t>(i)].setButtonText(eqTabLabels[static_cast<size_t>(i)]);
+        eqBandTabs[static_cast<size_t>(i)].onClick = [this, i]() { selectEqInspectorBand(i); };
+        addAndMakeVisible(eqBandTabs[static_cast<size_t>(i)]);
+    }
 
-    setupKnob(imgWidthK, "imgWidth", "Width");
-    setupKnob(monoMakerK, "monoMakerFreq", "Mono Hz");
-    setupKnob(sideTiltK, "sideTilt", "Side Air");
+    // Exciter Mode Segmented Buttons
+    static constexpr std::array<const char*, 4> satLabels { "Clean", "Tweed", "Tape 15", "Iron" };
+    for (int i = 0; i < 4; ++i)
+    {
+        satModeBtns[static_cast<size_t>(i)].setButtonText(satLabels[static_cast<size_t>(i)]);
+        satModeBtns[static_cast<size_t>(i)].onClick = [this, i]() {
+            setPlainParam("satMode", static_cast<float>(i));
+            refreshButtonStates();
+        };
+        addAndMakeVisible(satModeBtns[static_cast<size_t>(i)]);
+    }
 
-    setupKnob(limDriveK, "limDrive", "Push");
-    setupKnob(limCeilingK, "limCeiling", "Ceiling");
-    setupKnob(limReleaseK, "limRelease", "Release");
+    // Limiter Quick Ceiling Presets
+    ceilStreamBtn.onClick = [this]() { setPlainParam("limCeiling", -1.0f); refreshButtonStates(); };
+    ceilClubBtn.onClick   = [this]() { setPlainParam("limCeiling", -0.5f); refreshButtonStates(); };
+    ceilCdBtn.onClick     = [this]() { setPlainParam("limCeiling", -0.3f); refreshButtonStates(); };
+    addAndMakeVisible(ceilStreamBtn);
+    addAndMakeVisible(ceilClubBtn);
+    addAndMakeVisible(ceilCdBtn);
 
+    // Setup All Rotary Knobs
+    setupKnob(inGainK,  "inGain",  "Input Gain",  " dB", true, 0.0);
+    setupKnob(outGainK, "outGain", "Output Trim", " dB", true, 0.0);
+
+    setupKnob(hpFreqK,      "hpFreq",      "Cutoff",    " Hz", false, 28.0);
+    setupKnob(lowFreqK,     "lowFreq",     "Frequency", " Hz", false, 85.0);
+    setupKnob(lowGainK,     "lowGain",     "Gain",      " dB", true,  0.0);
+    setupKnob(lowMidFreqK,  "lowMidFreq",  "Frequency", " Hz", false, 340.0);
+    setupKnob(lowMidGainK,  "lowMidGain",  "Gain",      " dB", true,  0.0);
+    setupKnob(lowMidQK,     "lowMidQ",     "Q Width",   "",    false, 1.0);
+    setupKnob(highMidFreqK, "highMidFreq", "Frequency", " Hz", false, 2800.0);
+    setupKnob(highMidGainK, "highMidGain", "Gain",      " dB", true,  0.0);
+    setupKnob(highMidQK,    "highMidQ",    "Q Width",   "",    false, 1.0);
+    setupKnob(highFreqK,    "highFreq",    "Frequency", " Hz", false, 10500.0);
+    setupKnob(highGainK,    "highGain",    "Gain",      " dB", true,  0.0);
+
+    setupKnob(compThreshK,  "compThresh",  "Threshold", " dB", false, -16.0);
+    setupKnob(compRatioK,   "compRatio",   "Ratio",     ":1",  false, 2.0);
+    setupKnob(compAttackK,  "compAttack",  "Attack",    " ms", false, 18.0);
+    setupKnob(compReleaseK, "compRelease", "Release",   " ms", false, 180.0);
+    setupKnob(compKneeK,    "compKnee",    "Knee",      " dB", false, 8.0);
+    setupKnob(compMakeupK,  "compMakeup",  "Makeup",    " dB", false, 1.5);
+    setupKnob(compMixK,     "compMix",     "Mix",       "%",   false, 75.0);
+
+    setupKnob(satDriveK, "satDrive", "Drive",   "%",   false, 18.0);
+    setupKnob(satToneK,  "satTone",  "Tone",    " dB", true,  0.0);
+    setupKnob(satMixK,   "satMix",   "Wet Mix", "%",   false, 35.0);
+
+    setupKnob(imgWidthK,      "imgWidth",      "Width",      "%",   false, 100.0);
+    setupKnob(monoMakerFreqK, "monoMakerFreq", "Mono Maker", " Hz", false, 110.0);
+    setupKnob(sideTiltK,      "sideTilt",      "Side Air",   " dB", true,  0.0);
+
+    setupKnob(limDriveK,   "limDrive",   "Maximizer", " dB", false, 3.5);
+    setupKnob(limCeilingK, "limCeiling", "Ceiling",   " dB", false, -1.0);
+    setupKnob(limReleaseK, "limRelease", "Release",   " ms", false, 85.0);
+
+    selectEqInspectorBand(1);
+    refreshButtonStates();
     startTimerHz(30);
 }
 
@@ -105,132 +1315,375 @@ CalibreMasterAudioProcessorEditor::~CalibreMasterAudioProcessorEditor()
     setLookAndFeel(nullptr);
 }
 
-void CalibreMasterAudioProcessorEditor::setupKnob(KnobControl& k, const juce::String& paramId, const juce::String& title)
+void CalibreMasterAudioProcessorEditor::setPlainParam(const juce::String& id, float plainVal)
+{
+    if (auto* param = processor.apvts.getParameter(id))
+    {
+        param->beginChangeGesture();
+        param->setValueNotifyingHost(param->convertTo0to1(plainVal));
+        param->endChangeGesture();
+    }
+}
+
+void CalibreMasterAudioProcessorEditor::setupKnob(KnobControl& k, const juce::String& paramId,
+                                                  const juce::String& title, const juce::String& suffix,
+                                                  bool bipolar, double resetVal)
 {
     k.slider.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
-    k.slider.setTextBoxStyle(juce::Slider::TextBoxBelow, false, 64, 16);
+    k.slider.setTextBoxStyle(juce::Slider::TextBoxBelow, false, 58, 15);
+    k.slider.setTextValueSuffix(suffix);
+    k.slider.setDoubleClickReturnValue(true, resetVal);
+    k.slider.setMouseDragSensitivity(145);
+    k.slider.getProperties().set("bipolar", bipolar);
     addAndMakeVisible(k.slider);
 
     k.label.setText(title, juce::dontSendNotification);
     k.label.setJustificationType(juce::Justification::centred);
-    k.label.setFont(juce::FontOptions(11.0f));
-    k.label.setColour(juce::Label::textColourId, juce::Colour(0xff8C96A8));
+    k.label.setFont(uiFont(10.5f));
+    k.label.setColour(juce::Label::textColourId, CalibrePalette::textMuted);
     addAndMakeVisible(k.label);
 
     k.attachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(
         processor.apvts, paramId, k.slider);
 }
 
+void CalibreMasterAudioProcessorEditor::selectEqInspectorBand(int bandIdx)
+{
+    selectedEqBand = juce::jlimit(0, 4, bandIdx);
+    spectrumEq.setSelectedBand(selectedEqBand);
+    updateActiveEqInspectorVisibility();
+    refreshButtonStates();
+}
+
+void CalibreMasterAudioProcessorEditor::updateActiveEqInspectorVisibility()
+{
+    const bool rackVisible = (activeView == 0);
+    auto setK = [rackVisible](KnobControl& k, bool vis) {
+        k.slider.setVisible(rackVisible && vis);
+        k.label.setVisible(rackVisible && vis);
+    };
+
+    hpEngageBtn.setVisible(rackVisible && selectedEqBand == 0);
+    setK(hpFreqK, selectedEqBand == 0);
+
+    lowEngageBtn.setVisible(rackVisible && selectedEqBand == 1);
+    setK(lowFreqK, selectedEqBand == 1);
+    setK(lowGainK, selectedEqBand == 1);
+
+    lowMidEngageBtn.setVisible(rackVisible && selectedEqBand == 2);
+    setK(lowMidFreqK, selectedEqBand == 2);
+    setK(lowMidGainK, selectedEqBand == 2);
+    setK(lowMidQK, selectedEqBand == 2);
+
+    highMidEngageBtn.setVisible(rackVisible && selectedEqBand == 3);
+    setK(highMidFreqK, selectedEqBand == 3);
+    setK(highMidGainK, selectedEqBand == 3);
+    setK(highMidQK, selectedEqBand == 3);
+
+    highEngageBtn.setVisible(rackVisible && selectedEqBand == 4);
+    setK(highFreqK, selectedEqBand == 4);
+    setK(highGainK, selectedEqBand == 4);
+}
+
+void CalibreMasterAudioProcessorEditor::switchView(int viewIdx)
+{
+    activeView = viewIdx;
+    const bool isRack = (activeView == 0);
+
+    loudnessScopePanel.setVisible(!isRack);
+
+    for (auto* c : std::initializer_list<juce::Component*> {
+        &preTraceBtn, &flattenEqBtn, &spectrumEq, &rackMeters, &rackVectorscope, &expandScopeBtn,
+        &eqPowerBtn, &compPowerBtn, &satPowerBtn, &imgPowerBtn, &limPowerBtn,
+        &phaseInvertBtn, &swapLrBtn, &monoMakerBtn,
+        &ceilStreamBtn, &ceilClubBtn, &ceilCdBtn })
+    {
+        c->setVisible(isRack);
+    }
+
+    for (auto& b : eqBandTabs)  b.setVisible(isRack);
+    for (auto& b : satModeBtns) b.setVisible(isRack);
+
+    for (auto* k : std::initializer_list<KnobControl*> {
+        &inGainK, &outGainK,
+        &compThreshK, &compRatioK, &compAttackK, &compReleaseK, &compKneeK, &compMakeupK, &compMixK,
+        &satDriveK, &satToneK, &satMixK,
+        &imgWidthK, &monoMakerFreqK, &sideTiltK,
+        &limDriveK, &limCeilingK, &limReleaseK })
+    {
+        k->slider.setVisible(isRack);
+        k->label.setVisible(isRack);
+    }
+
+    updateActiveEqInspectorVisibility();
+    refreshButtonStates();
+    repaint();
+}
+
+void CalibreMasterAudioProcessorEditor::refreshButtonStates()
+{
+    tabRackBtn.setToggleState(activeView == 0, juce::dontSendNotification);
+    tabScopeBtn.setToggleState(activeView == 1, juce::dontSendNotification);
+
+    const int slot = processor.getActiveSlot();
+    slotABtn.setToggleState(slot == 0, juce::dontSendNotification);
+    slotBBtn.setToggleState(slot == 1, juce::dontSendNotification);
+    copySlotBtn.setButtonText(slot == 0 ? "A->B" : "B->A");
+
+    for (int i = 0; i < 5; ++i)
+        eqBandTabs[static_cast<size_t>(i)].setToggleState(i == selectedEqBand, juce::dontSendNotification);
+
+    const int satMode = static_cast<int>(processor.apvts.getRawParameterValue("satMode")->load());
+    for (int i = 0; i < 4; ++i)
+        satModeBtns[static_cast<size_t>(i)].setToggleState(i == satMode, juce::dontSendNotification);
+
+    const float ceilVal = processor.apvts.getRawParameterValue("limCeiling")->load();
+    ceilStreamBtn.setToggleState(std::abs(ceilVal - (-1.0f)) < 0.05f, juce::dontSendNotification);
+    ceilClubBtn.setToggleState(std::abs(ceilVal - (-0.5f)) < 0.05f, juce::dontSendNotification);
+    ceilCdBtn.setToggleState(std::abs(ceilVal - (-0.3f)) < 0.05f, juce::dontSendNotification);
+
+    const bool bypassed = processor.apvts.getRawParameterValue("globalBypass")->load() > 0.5f;
+    bypassBtn.setButtonText(bypassed ? "Bypassed" : "Chain Active");
+}
+
 void CalibreMasterAudioProcessorEditor::timerCallback()
 {
-    uiPeakL = processor.meterPeakL.load();
-    uiPeakR = processor.meterPeakR.load();
-    uiCompGr = processor.meterCompGr.load();
-    uiLimGr = processor.meterLimGr.load();
-    repaint(getWidth() - 128, 56, 120, getHeight() - 68);
+    spectrumEq.updateFromAudio();
+    if (activeView == 0)
+    {
+        rackMeters.updateFromAudio();
+        rackVectorscope.updateFromAudio();
+        // Refresh dynamic module headers (GR, Width, HPF Hz)
+        repaint(eqCardRect.withHeight(34));
+        repaint(compCardRect.withHeight(34));
+        repaint(imgCardRect.withHeight(34));
+        repaint(limCardRect.withHeight(34));
+    }
+    else
+    {
+        loudnessScopePanel.updateFromAudio();
+    }
+    refreshButtonStates();
 }
 
 void CalibreMasterAudioProcessorEditor::paint(juce::Graphics& g)
 {
-    g.fillAll(juce::Colour(0xff0B0D10));
+    g.fillAll(CalibrePalette::bgCanvas);
 
-    // Top Header Strip
-    g.setColour(juce::Colour(0xff12151B));
-    g.fillRect(0, 0, getWidth(), 48);
-    g.setColour(juce::Colour(0xff232936));
-    g.drawHorizontalLine(48, 0.0f, static_cast<float>(getWidth()));
+    // Top Studio Header Bar (44px) + Chain Toolbar (42px)
+    g.setColour(CalibrePalette::bgDeep);
+    g.fillRect(0, 0, getWidth(), 44);
+    g.setColour(CalibrePalette::bgPanel);
+    g.fillRect(0, 44, getWidth(), 42);
+    g.setColour(CalibrePalette::border);
+    g.drawHorizontalLine(44, 0.0f, static_cast<float>(getWidth()));
+    g.drawHorizontalLine(86, 0.0f, static_cast<float>(getWidth()));
 
-    g.setColour(juce::Colour(0xffE8ECF2));
-    g.setFont(juce::FontOptions(16.0f, juce::Font::bold));
-    g.drawText("Calibre Master", 18, 0, 220, 48, juce::Justification::centredLeft);
+    // Zone 1: Brand Wordmark
+    g.setFont(uiFont(16.0f, true));
+    g.setColour(CalibrePalette::textPrimary);
+    g.drawText("Calibre Master", 18, 0, 160, 44, juce::Justification::centredLeft);
 
-    g.setColour(juce::Colour(0xff7D879B));
-    g.setFont(juce::FontOptions(11.5f));
-    g.drawText("Stereo Mastering Rack for Fender Studio Pro", 155, 0, 320, 48, juce::Justification::centredLeft);
+    // Right sample-rate & format caption
+    g.setFont(monoFont(10.5f));
+    g.setColour(CalibrePalette::textDim);
+    const double srKhz = processor.getLastSampleRate() / 1000.0;
+    g.drawText(juce::String(srKhz, 1) + " kHz  |  Stereo  |  Fender Studio Pro VST3",
+               getWidth() - 320, 0, 302, 44, juce::Justification::centredRight);
 
-    // Module Panel Outlines
-    auto drawPanel = [&](juce::Rectangle<int> r) {
-        g.setColour(juce::Colour(0xff12151B));
+    // Toolbar labels
+    g.setFont(uiFont(10.5f));
+    g.setColour(CalibrePalette::textDim);
+    g.drawText("Preset", 18, 44, 42, 42, juce::Justification::centredLeft);
+    g.drawText("Target", 272, 44, 42, 42, juce::Justification::centredLeft);
+
+    if (activeView != 0)
+        return;
+
+    // Draw Machined Rack Panels
+    auto drawPanel = [&](juce::Rectangle<int> r, const juce::String& rightMetric = {}) {
+        g.setColour(CalibrePalette::bgPanel);
         g.fillRoundedRectangle(r.toFloat(), 6.0f);
-        g.setColour(juce::Colour(0xff232936));
-        g.drawRoundedRectangle(r.toFloat(), 6.0f, 1.0f);
+        g.setColour(CalibrePalette::border);
+        g.drawRoundedRectangle(r.toFloat().reduced(0.5f), 6.0f, 1.0f);
+        g.setColour(CalibrePalette::divider);
+        g.drawHorizontalLine(r.getY() + 34, static_cast<float>(r.getX() + 12), static_cast<float>(r.getRight() - 12));
+
+        if (rightMetric.isNotEmpty())
+        {
+            g.setFont(monoFont(10.5f));
+            g.setColour(CalibrePalette::textMuted);
+            g.drawText(rightMetric, r.getRight() - 140, r.getY() + 8, 128, 20, juce::Justification::centredRight);
+        }
     };
 
-    drawPanel({ 16, 62, 534, 150 });   // 01 EQ
-    drawPanel({ 562, 62, 260, 150 });  // Trim
-    drawPanel({ 16, 224, 534, 154 });  // 02 Comp
-    drawPanel({ 562, 224, 260, 154 }); // 03 Exciter
-    drawPanel({ 16, 390, 396, 154 });  // 04 Imager
-    drawPanel({ 424, 390, 398, 154 }); // 05 Limiter
-    drawPanel({ 834, 62, 110, 482 });  // Output Meters
+    const bool hpOn = processor.apvts.getRawParameterValue("hpEnabled")->load() > 0.5f;
+    const int hpHz = static_cast<int>(std::round(processor.apvts.getRawParameterValue("hpFreq")->load()));
+    const int widthPct = static_cast<int>(std::round(processor.apvts.getRawParameterValue("imgWidth")->load()));
 
-    // Meter Bars
-    auto drawMeter = [&](int x, int y, int w, int h, float db, juce::Colour col, bool fromTop) {
-        g.setColour(juce::Colour(0xff0D1015));
-        g.fillRect(x, y, w, h);
-        const float norm = fromTop
-            ? juce::jlimit(0.0f, 1.0f, std::abs(db) / 16.0f)
-            : juce::jlimit(0.0f, 1.0f, (db + 54.0f) / 54.0f);
-        const int fillH = static_cast<int>(norm * static_cast<float>(h));
-        g.setColour(col);
-        if (fromTop)
-            g.fillRect(x, y, w, fillH);
-        else
-            g.fillRect(x, y + (h - fillH), w, fillH);
-    };
+    drawPanel(specCardRect);
+    drawPanel(eqCardRect, hpOn ? ("HPF " + juce::String(hpHz) + " Hz") : "HPF Off");
+    drawPanel(trimCardRect);
+    drawPanel(compCardRect, "GR " + juce::String(processor.meterCompGr.load(), 1) + " dB");
+    drawPanel(satCardRect, "4x Oversampled");
+    drawPanel(imgCardRect, "Width " + juce::String(widthPct) + "%");
+    drawPanel(limCardRect, "GR " + juce::String(processor.meterLimGr.load(), 1) + " dB");
+    drawPanel(metersCardRect, "BS.1770");
+    drawPanel(scopeCardRect);
 
-    const int my = 96;
-    const int mh = 410;
-    drawMeter(848, my, 16, mh, uiPeakL, uiPeakL > -1.0f ? juce::Colour(0xffEF4444) : juce::Colour(0xff22C55E), false);
-    drawMeter(868, my, 16, mh, uiPeakR, uiPeakR > -1.0f ? juce::Colour(0xffEF4444) : juce::Colour(0xff22C55E), false);
-    drawMeter(894, my, 14, mh, uiCompGr, juce::Colour(0xffE59A3C), true);
-    drawMeter(912, my, 14, mh, uiLimGr, juce::Colour(0xffEF4444), true);
+    // Panel Titles that do not use ToggleButtons
+    g.setFont(uiFont(12.5f, true));
+    g.setColour(CalibrePalette::textPrimary);
+    g.drawText("Spectrum Analyzer & Parametric Curve", specCardRect.getX() + 14, specCardRect.getY() + 7, 290, 20, juce::Justification::centredLeft);
+    g.drawText("Input & Output Trim", trimCardRect.getX() + 14, trimCardRect.getY() + 7, 150, 20, juce::Justification::centredLeft);
+    g.drawText("Master Output & LUFS", metersCardRect.getX() + 14, metersCardRect.getY() + 7, 170, 20, juce::Justification::centredLeft);
+    g.drawText("Stereo Vectorscope", scopeCardRect.getX() + 14, scopeCardRect.getY() + 7, 160, 20, juce::Justification::centredLeft);
 
-    g.setColour(juce::Colour(0xff8C96A8));
-    g.setFont(juce::FontOptions(10.5f));
-    g.drawText("OUTPUT & GR", 834, 70, 110, 20, juce::Justification::centred);
-    g.drawText("L   R  CMP LIM", 844, 514, 90, 18, juce::Justification::centred);
+    g.setFont(monoFont(10.0f));
+    g.setColour(CalibrePalette::textDim);
+    g.drawText("20 Hz - 20 kHz  |  Slot " + juce::String(processor.getActiveSlot() == 0 ? "A" : "B"),
+               specCardRect.getX() + 266, specCardRect.getY() + 9, 170, 16, juce::Justification::centredLeft);
 }
 
 void CalibreMasterAudioProcessorEditor::resized()
 {
-    bypassBtn.setBounds(690, 10, 128, 28);
-    monoBtn.setBounds(826, 10, 90, 28);
+    const int w = getWidth();
+    const int h = getHeight();
 
-    auto placeRow = [](std::initializer_list<KnobControl*> knobs, int x, int y, int totalW, int knobH) {
+    // Top Header Tabs
+    tabRackBtn.setBounds(178, 8, 126, 28);
+    tabScopeBtn.setBounds(310, 8, 134, 28);
+
+    // Toolbar Row (y = 44..86)
+    presetBox.setBounds(62, 51, 196, 28);
+    targetBox.setBounds(316, 51, 198, 28);
+
+    int rx = w - 16;
+    bypassBtn.setBounds(rx - 104, 51, 104, 28); rx -= 112;
+    dimBtn.setBounds(rx - 74, 51, 74, 28);      rx -= 82;
+    monoBtn.setBounds(rx - 64, 51, 64, 28);     rx -= 74;
+    copySlotBtn.setBounds(rx - 48, 51, 48, 28); rx -= 52;
+    slotBBtn.setBounds(rx - 30, 51, 30, 28);    rx -= 32;
+    slotABtn.setBounds(rx - 30, 51, 30, 28);
+
+    auto body = juce::Rectangle<int>(0, 86, w, h - 86);
+    loudnessScopePanel.setBounds(body);
+
+    // Mastering Rack Layout (9-col left/center + 3-col right meters)
+    auto content = body.reduced(14, 12);
+    const int rightColW = 286;
+    auto rightCol = content.removeFromRight(rightColW);
+    content.removeFromRight(12);
+    auto leftCol = content;
+
+    // Right Column: Meters + Vectorscope
+    const int scopeH = 248;
+    scopeCardRect = rightCol.removeFromBottom(scopeH);
+    rightCol.removeFromBottom(12);
+    metersCardRect = rightCol;
+
+    rackMeters.setBounds(metersCardRect.withTrimmedTop(42).reduced(12, 10));
+    expandScopeBtn.setBounds(scopeCardRect.getRight() - 68, scopeCardRect.getY() + 6, 56, 22);
+    rackVectorscope.setBounds(scopeCardRect.withTrimmedTop(42).reduced(12, 8));
+
+    // Left Column: Spectrum Canvas + EQ/Trim Row + 2x2 DSP Rack
+    const int specH = std::max(210, static_cast<int>(leftCol.getHeight() * 0.34f));
+    specCardRect = leftCol.removeFromTop(specH);
+    leftCol.removeFromTop(10);
+
+    flattenEqBtn.setBounds(specCardRect.getRight() - 88, specCardRect.getY() + 6, 76, 22);
+    preTraceBtn.setBounds(specCardRect.getRight() - 216, specCardRect.getY() + 6, 120, 22);
+    spectrumEq.setBounds(specCardRect.withTrimmedTop(40).reduced(10, 8));
+
+    auto row1 = leftCol.removeFromTop(144);
+    leftCol.removeFromTop(10);
+
+    const int trimW = std::max(246, row1.getWidth() / 3);
+    trimCardRect = row1.removeFromRight(trimW);
+    row1.removeFromRight(10);
+    eqCardRect = row1;
+
+    const int rackRowH = (leftCol.getHeight() - 10) / 2;
+    auto row2 = leftCol.removeFromTop(rackRowH);
+    leftCol.removeFromTop(10);
+    auto row3 = leftCol;
+
+    const int halfW = (row2.getWidth() - 10) / 2;
+    compCardRect = row2.removeFromLeft(halfW);
+    row2.removeFromLeft(10);
+    satCardRect = row2;
+
+    imgCardRect = row3.removeFromLeft(halfW);
+    row3.removeFromLeft(10);
+    limCardRect = row3;
+
+    auto placeKnobRow = [](std::initializer_list<KnobControl*> knobs, juce::Rectangle<int> area) {
         const int count = static_cast<int>(knobs.size());
-        const int slotW = totalW / juce::jmax(1, count);
+        if (count == 0) return;
+        const int slotW = area.getWidth() / count;
         int idx = 0;
         for (auto* k : knobs)
         {
-            const int kx = x + idx * slotW;
-            k->label.setBounds(kx, y, slotW, 16);
-            k->slider.setBounds(kx + 4, y + 16, slotW - 8, knobH);
+            auto slot = juce::Rectangle<int>(area.getX() + idx * slotW, area.getY(), slotW, area.getHeight());
+            k->label.setBounds(slot.removeFromTop(14));
+            k->slider.setBounds(slot.reduced(2, 0));
             ++idx;
         }
     };
 
-    // 01 EQ
-    eqBtn.setBounds(28, 70, 200, 24);
-    placeRow({ &hpFreqK, &lowGainK, &lowMidGainK, &highMidGainK, &highGainK }, 24, 102, 518, 96);
+    // 01. EQ Inspector (Top band tabs + full-width engage & knob row below)
+    eqPowerBtn.setBounds(eqCardRect.getX() + 10, eqCardRect.getY() + 5, 220, 24);
+    auto eqInner = eqCardRect.withTrimmedTop(38).reduced(12, 4);
+    auto tabRow = eqInner.removeFromTop(24);
+    const int tabW = tabRow.getWidth() / 5;
+    for (int i = 0; i < 5; ++i)
+        eqBandTabs[static_cast<size_t>(i)].setBounds(tabRow.getX() + i * tabW + 1, tabRow.getY(), tabW - 3, 22);
+
+    eqInner.removeFromTop(4);
+    auto engageArea = eqInner.removeFromLeft(108);
+    for (auto* b : { &hpEngageBtn, &lowEngageBtn, &lowMidEngageBtn, &highMidEngageBtn, &highEngageBtn })
+        b->setBounds(engageArea.getX(), engageArea.getCentreY() - 13, 102, 26);
+
+    placeKnobRow({ &hpFreqK }, eqInner);
+    placeKnobRow({ &lowFreqK, &lowGainK }, eqInner);
+    placeKnobRow({ &lowMidFreqK, &lowMidGainK, &lowMidQK }, eqInner);
+    placeKnobRow({ &highMidFreqK, &highMidGainK, &highMidQK }, eqInner);
+    placeKnobRow({ &highFreqK, &highGainK }, eqInner);
 
     // Input / Output Trim
-    placeRow({ &inGainK, &outGainK }, 572, 102, 240, 96);
+    swapLrBtn.setBounds(trimCardRect.getRight() - 70, trimCardRect.getY() + 6, 60, 22);
+    phaseInvertBtn.setBounds(trimCardRect.getRight() - 150, trimCardRect.getY() + 6, 76, 22);
+    placeKnobRow({ &inGainK, &outGainK }, trimCardRect.withTrimmedTop(42).reduced(14, 8));
 
-    // 02 Compressor
-    compBtn.setBounds(28, 232, 220, 24);
-    placeRow({ &compThreshK, &compRatioK, &compAttackK, &compReleaseK, &compMakeupK, &compMixK }, 24, 264, 518, 96);
+    // 02. Glue Bus Compressor (all 7 knobs)
+    compPowerBtn.setBounds(compCardRect.getX() + 10, compCardRect.getY() + 5, 210, 24);
+    placeKnobRow({ &compThreshK, &compRatioK, &compAttackK, &compReleaseK, &compKneeK, &compMakeupK, &compMixK },
+                 compCardRect.withTrimmedTop(42).reduced(8, 8));
 
-    // 03 Exciter
-    satBtn.setBounds(572, 232, 148, 24);
-    satModeBox.setBounds(722, 232, 90, 24);
-    placeRow({ &satDriveK, &satToneK, &satMixK }, 570, 264, 244, 96);
+    // 03. Harmonic Exciter
+    satPowerBtn.setBounds(satCardRect.getX() + 10, satCardRect.getY() + 5, 200, 24);
+    auto satInner = satCardRect.withTrimmedTop(40).reduced(12, 6);
+    auto modeRow = satInner.removeFromTop(26);
+    const int mw = modeRow.getWidth() / 4;
+    for (int i = 0; i < 4; ++i)
+        satModeBtns[static_cast<size_t>(i)].setBounds(modeRow.getX() + i * mw + 1, modeRow.getY(), mw - 3, 24);
+    satInner.removeFromTop(6);
+    placeKnobRow({ &satDriveK, &satToneK, &satMixK }, satInner);
 
-    // 04 Imager
-    imgBtn.setBounds(28, 398, 200, 24);
-    placeRow({ &imgWidthK, &monoMakerK, &sideTiltK }, 26, 430, 376, 96);
+    // 04. M/S Stereo Imager
+    imgPowerBtn.setBounds(imgCardRect.getX() + 10, imgCardRect.getY() + 5, 200, 24);
+    auto imgInner = imgCardRect.withTrimmedTop(40).reduced(12, 6);
+    auto imgBot = imgInner.removeFromBottom(24);
+    monoMakerBtn.setBounds(imgBot.getCentreX() - 46, imgBot.getY(), 92, 22);
+    placeKnobRow({ &imgWidthK, &monoMakerFreqK, &sideTiltK }, imgInner);
 
-    // 05 Limiter
-    limBtn.setBounds(436, 398, 220, 24);
-    placeRow({ &limDriveK, &limCeilingK, &limReleaseK }, 434, 430, 378, 96);
+    // 05. True-Peak Maximizer
+    limPowerBtn.setBounds(limCardRect.getX() + 10, limCardRect.getY() + 5, 210, 24);
+    auto limInner = limCardRect.withTrimmedTop(40).reduced(12, 6);
+    auto ceilRow = limInner.removeFromBottom(24);
+    const int cw = 84;
+    ceilCdBtn.setBounds(ceilRow.getRight() - cw, ceilRow.getY(), cw, 22);
+    ceilClubBtn.setBounds(ceilRow.getRight() - cw * 2 - 4, ceilRow.getY(), cw, 22);
+    ceilStreamBtn.setBounds(ceilRow.getRight() - cw * 3 - 8, ceilRow.getY(), cw + 4, 22);
+    placeKnobRow({ &limDriveK, &limCeilingK, &limReleaseK }, limInner);
 }
