@@ -267,7 +267,7 @@ CalibreMasterAudioProcessor::createParameterLayout()
         juce::NormalisableRange<float>(0.0f, 100.0f, 1.0f), 14.0f));
     p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("satTone"), "Exciter Tone",
         juce::NormalisableRange<float>(-6.0f, 6.0f, 0.1f), 0.2f));
-    p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("satMix"), "Exciter Mix",
+  p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("satMix"), "Exciter Mix",
         juce::NormalisableRange<float>(0.0f, 100.0f, 1.0f), 25.0f));
 
     // 04. M/S Stereo Imager + Low-End Mono Maker
@@ -278,7 +278,17 @@ CalibreMasterAudioProcessor::createParameterLayout()
     p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("monoMakerFreq"), "Mono Maker Freq",
         juce::NormalisableRange<float>(40.0f, 250.0f, 5.0f), 110.0f));
     p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("sideTilt"), "Side Air",
-        juce::NormalisableRange<float
+        juce::NormalisableRange<float>(-6.0f, 6.0f, 0.1f), 0.5f));
+
+    // 05. True-Peak Brickwall Maximizer
+    p.push_back(std::make_unique<juce::AudioParameterBool>(pid("limEnabled"), "Maximizer Active", true));
+    p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("limDrive"), "Maximizer Push",
+        juce::NormalisableRange<float>(0.0f, 18.0f, 0.1f), 4.0f));
+    p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("limCeiling"), "True-Peak Ceiling",
+        juce::NormalisableRange<float>(-3.0f, -0.1f, 0.1f), -1.0f));
+    p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("limRelease"), "Maximizer Release",
+        juce::NormalisableRange<float>(10.0f, 500.0f, 5.0f, 0.45f), 90.0f));
+
     return { p.begin(), p.end() };
 }
 
