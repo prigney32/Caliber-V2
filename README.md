@@ -1,23 +1,23 @@
 # Calibre Master — Full-Parity Native VST3 / AU Plugin & Windows Installer
 
-This source package builds the full native **VST3** (Windows & macOS), **AU** (macOS), and **Windows `.exe` Installer** (`CalibreMaster-Setup.exe`) of **Calibre Master** using **JUCE 8**, **CMake**, and **Inno Setup 6**, with 100% DSP and UI parity with the web mastering suite and your current rack parameters baked in as the default startup preset.
+This source package builds the full native **VST3** (Windows & macOS), **AU** (macOS), and **Windows `.exe` Installer** (`CalibreMaster-Setup.exe`) of **Calibre Master** using **JUCE 8**, **CMake**, and **Inno Setup 6**, with 100% DSP and UI parity with the web mastering suite, embedded beach background artwork (`Assets/background.jpg`), and your current rack parameters baked in as the default startup preset.
 
 ## Full-Parity DSP Engine & UI Features
-- **Interactive 20 Hz – 20 kHz Spectrum Analyzer & Draggable Parametric EQ** — Real-time Pre/Post FFT overlay, Peak-Hold trace, exact IIR transfer curve, draggable HPF + 4 band nodes, scroll-wheel Q adjustment, double-click flatten, and hover frequency/dB crosshair HUD.
-- **01. Parametric Mastering EQ** — Per-band enable toggles, HPF (28 Hz), Low Shelf, Low-Mid Bell, Presence Bell, and Air Shelf.
+- **Interactive 20 Hz – 20 kHz Spectrum Analyzer & Draggable 7-Band EQ** — Real-time Pre/Post FFT overlay, Peak-Hold trace, exact IIR transfer curve, draggable HPF + 7 multi-band nodes, scroll-wheel Q adjustment on Bell bands, double-click flatten, and hover frequency/dB crosshair HUD.
+- **01. Multi-Band Mastering EQ (7 Bands + HPF)** — Dedicated module preset picker (6 EQ presets), HPF (28 Hz), and 7 independent bands (Sub, Bass, Low-Mid, Mid, Upper-Mid, Presence, Air) each with Band Active toggle, selectable Low Shelf / Bell / High Shelf filter type, Frequency, Gain, and Q Width.
 - **Input & Output Trim** — Input Gain, Output Trim, Polarity Invert (180°), L/R Channel Swap, Mono Sum Check, and Monitor Dim (-12 dB).
-- **02. Glue Bus Compressor** — Stereo-linked soft-knee VCA bus compressor with Threshold, Ratio, Attack, Release, Knee, Makeup Gain, Parallel Mix, and exact Gain Reduction metering.
-- **03. Harmonic Exciter** — 4x oversampled polyphase IIR saturation (with DAW PDC latency reporting) in Clean, Tweed, Tape 15 IPS, and Transformer modes + Tone & Mix.
-- **04. M/S Stereo Imager** — Mid/Side Width (0–200%), Side High-Pass Mono Maker, and Side Air Tilt.
-- **05. True-Peak Brickwall Maximizer** — Maximizer Push (0–18 dB), True-Peak Ceiling (-1.0 dBTP), Release, and quick ceiling presets (-1.0 / -0.5 / -0.3 dBTP).
-- **Broadcast Metering & Loudness Scope View** — Vertical L/R Peak + RMS + CMP/LIM GR bars, ITU-R BS.1770 K-weighted Momentary / Short-Term / Integrated LUFS, cubic inter-sample True Peak Max, Dynamic PLR, phosphor Stereo Vectorscope + Phase Correlation meter, 6-band Spectral Energy readout, 5-platform Delivery Compliance Matrix, A/B slot compare, and all 6 factory mastering presets.
+- **02. Glue Bus Compressor** — Dedicated module preset picker (6 presets), stereo-linked soft-knee VCA bus compressor with Threshold, Ratio, Attack, Release, Knee, Makeup Gain, Parallel Mix, and Gain Reduction metering.
+- **03. Harmonic Exciter** — Dedicated module preset picker (6 presets), 4x oversampled polyphase IIR saturation (with DAW PDC latency reporting) in Clean, Tweed, Tape 15 IPS, and Transformer modes + Tone & Mix.
+- **04. M/S Stereo Imager** — Dedicated module preset picker (6 presets), Mid/Side Width (0–200%), Side High-Pass Mono Maker, and Side Air Tilt.
+- **05. True-Peak Brickwall Maximizer** — Dedicated module preset picker (6 presets), Maximizer Push (0–18 dB), True-Peak Ceiling (-1.0 dBTP), Release, and quick ceiling presets (-1.0 / -0.5 / -0.3 dBTP).
+- **Broadcast Metering & Loudness Scope View** — Vertical L/R Peak + RMS + CMP/LIM GR bars, ITU-R BS.1770 K-weighted Momentary / Short-Term / Integrated LUFS, cubic inter-sample True Peak Max, Dynamic PLR, phosphor Stereo Vectorscope + Phase Correlation meter, 6-band Spectral Energy readout, 5-platform Delivery Compliance Matrix, A/B slot compare, and all 6 global factory presets.
 
 ---
 
 ## Option 1: Build `CalibreMaster-Setup.exe` in the Cloud (No Visual Studio Needed)
 
 1. Create a free repository on [github.com](https://github.com/new).
-2. Upload all files inside `CalibreMaster` (including `.github/workflows/build-windows-installer.yml`).
+2. Upload all files inside `CalibreMaster` (including `.github/workflows/build-windows-installer.yml` and `Assets/background.jpg`).
 3. Open the **Actions** tab — GitHub's Windows runner builds the VST3 and compiles **`CalibreMaster-Setup.exe`** automatically (~4 minutes).
 4. Download the **`CalibreMaster-Windows-Installer`** artifact and run **`CalibreMaster-Setup.exe`** to install `Calibre Master.vst3` into `C:\Program Files\Common Files\VST3\`.
 

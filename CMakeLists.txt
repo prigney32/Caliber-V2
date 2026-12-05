@@ -36,6 +36,11 @@ juce_add_plugin(CalibreMaster
     VST3_CATEGORIES "Fx" "Mastering"
 )
 
+juce_add_binary_data(CalibreMasterAssets
+    SOURCES
+        Assets/background.jpg
+)
+
 target_sources(CalibreMaster
     PRIVATE
         Source/PluginProcessor.cpp
@@ -52,6 +57,7 @@ target_compile_definitions(CalibreMaster
 
 target_link_libraries(CalibreMaster
     PRIVATE
+        CalibreMasterAssets
         juce::juce_audio_utils
         juce::juce_dsp
     PUBLIC

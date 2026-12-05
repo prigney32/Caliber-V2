@@ -24,7 +24,7 @@ public:
 };
 
 //==============================================================================
-// Interactive 20Hz - 20kHz FFT Spectrum Analyzer & Draggable Parametric EQ
+// Interactive 20Hz - 20kHz FFT Spectrum Analyzer & Draggable 7-Band EQ + HPF
 //==============================================================================
 class SpectrumEqComponent : public juce::Component
 {
@@ -35,7 +35,7 @@ public:
     void setShowPreSpectrum(bool shouldShow) { showPreSpectrum = shouldShow; repaint(); }
     bool getShowPreSpectrum() const { return showPreSpectrum; }
 
-    void setSelectedBand(int bandIdx) { selectedBand = bandIdx; repaint(); } // 0=HP, 1..4=Bands
+    void setSelectedBand(int bandIdx) { selectedBand = bandIdx; repaint(); } // 0=HP, 1..7=Bands
     int  getSelectedBand() const { return selectedBand; }
 
     std::function<void(int)> onBandSelected;
@@ -80,7 +80,7 @@ private:
     std::array<float, 6>           sixBandDb    {};
 
     bool  showPreSpectrum = true;
-    int   selectedBand    = 1; // 0 = HPF, 1 = Low, 2 = LowMid, 3 = Presence, 4 = Air
+    int   selectedBand    = 1; // 0 = HPF, 1..7 = Multi-Band EQ Bands
     int   draggingBand    = -1;
     bool  hasHover        = false;
     float hoverFreq       = 1000.0f;
@@ -175,7 +175,7 @@ public:
 private:
     void timerCallback() override;
     void switchView(int viewIdx); // 0 = Mastering Rack, 1 = Loudness & Scope
-    void selectEqInspectorBand(int bandIdx);
+    void selectEqInspectorBand(int bandIdx); // 0 = HPF, 1..7 = EQ Bands
     void refreshButtonStates();
     void updateActiveEqInspectorVisibility();
     void setPlainParam(const juce::String& id, float plainVal);
@@ -189,9 +189,13 @@ private:
 
     void setupKnob(KnobControl& k, const juce::String& paramId, const juce::String& title,
                    const juce::String& suffix, bool bipolar = false, double resetVal = 0.0);
+    void initKnobVisuals(KnobControl& k, const juce::String& title, const juce::String& suffix,
+                         bool bipolar = false, double resetVal = 0.0);
 
     CalibreMasterAudioProcessor& processor;
     CalibreLookAndFeel calibreLnf;
+    juce::Image bgImage;
+    std::unique_ptr<juce::FileChooser> bgFileChooser;
 
     int activeView = 0;
     int selectedEqBand = 1;
@@ -199,6 +203,7 @@ private:
     // Top Navigation & Studio Toolbar Controls
     juce::TextButton tabRackBtn   { "Mastering Rack" };
     juce::TextButton tabScopeBtn  { "Loudness & Scope" };
+    juce::TextButton bgPickerBtn  { "Background..." };
     juce::ComboBox   presetBox;
     juce::ComboBox   targetBox;
     juce::TextButton slotABtn     { "A" };
@@ -213,30 +218,35 @@ private:
     juce::TextButton flattenEqBtn { "Flatten EQ" };
 
     // Primary Visualizations
-    SpectrumEqComponent  spectrumEq;
+    SpectrumEqComponent   spectrumEq;
     StereoMetersComponent rackMeters;
     VectorscopeComponent  rackVectorscope;
-    juce::TextButton expandScopeBtn { "Expand" };
-    LoudnessScopePanel   loudnessScopePanel;
+    juce::TextButton      expandScopeBtn { "Expand" };
+    LoudnessScopePanel    loudnessScopePanel;
 
     // Module Power & Utility Toggles
-    juce::ToggleButton eqPowerBtn   { "01. Parametric Mastering EQ" };
-    juce::ToggleButton compPowerBtn { "02. Glue Bus Compressor" };
+    juce::ToggleButton eqPowerBtn   { "01. Multi-Band EQ" };
+    juce::ToggleButton compPowerBtn { "02. Glue Compressor" };
     juce::ToggleButton satPowerBtn  { "03. Harmonic Exciter" };
-    juce::ToggleButton imgPowerBtn  { "04. M/S Stereo Imager" };
-    juce::ToggleButton limPowerBtn  { "05. True-Peak Maximizer" };
+    juce::ToggleButton imgPowerBtn  { "04. M/S Imager" };
+    juce::ToggleButton limPowerBtn  { "05. True-Peak Limiter" };
+
+    // Dedicated Per-Module Preset Pickers (Modules 1-5)
+    juce::ComboBox eqPresetBox;
+    juce::ComboBox compPresetBox;
+    juce::ComboBox satPresetBox;
+    juce::ComboBox imgPresetBox;
+    juce::ComboBox limPresetBox;
 
     juce::ToggleButton phaseInvertBtn { "Phase 180" };
     juce::ToggleButton swapLrBtn      { "L <-> R" };
     juce::ToggleButton monoMakerBtn   { "Sub Mono" };
 
-    // EQ Band Inspector Tabs & Per-Band Enable
-    std::array<juce::TextButton, 5> eqBandTabs;
-    juce::ToggleButton hpEngageBtn      { "HPF Engaged" };
-    juce::ToggleButton lowEngageBtn     { "Band Active" };
-    juce::ToggleButton lowMidEngageBtn  { "Band Active" };
-    juce::ToggleButton highMidEngageBtn { "Band Active" };
-    juce::ToggleButton highEngageBtn    { "Band Active" };
+    // Multi-Band EQ Inspector (HPF + 7 Parametric Bands)
+    std::array<juce::TextButton, 8> eqBandTabs;
+    juce::ToggleButton hpEngageBtn     { "HPF Engaged" };
+    juce::ToggleButton eqBandEngageBtn { "Band Active" };
+    juce::ComboBox     eqBandTypeBox;
 
     // Exciter Mode Segmented Buttons
     std::array<juce::TextButton, 4> satModeBtns;
@@ -249,19 +259,17 @@ private:
     // Rotary Knobs (Full Parity)
     KnobControl inGainK, outGainK;
     KnobControl hpFreqK;
-    KnobControl lowFreqK, lowGainK;
-    KnobControl lowMidFreqK, lowMidGainK, lowMidQK;
-    KnobControl highMidFreqK, highMidGainK, highMidQK;
-    KnobControl highFreqK, highGainK;
+    KnobControl eqBandFreqK, eqBandGainK, eqBandQK;
     KnobControl compThreshK, compRatioK, compAttackK, compReleaseK, compKneeK, compMakeupK, compMixK;
     KnobControl satDriveK, satToneK, satMixK;
     KnobControl imgWidthK, monoMakerFreqK, sideTiltK;
     KnobControl limDriveK, limCeilingK, limReleaseK;
 
-    // APVTS Button Attachments
+    // APVTS Button & ComboBox Attachments
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment>
         monoAtt, dimAtt, bypassAtt, eqPowerAtt, compPowerAtt, satPowerAtt, imgPowerAtt, limPowerAtt,
-        phaseAtt, swapAtt, monoMakerAtt, hpEngageAtt, lowEngageAtt, lowMidEngageAtt, highMidEngageAtt, highEngageAtt;
+        phaseAtt, swapAtt, monoMakerAtt, hpEngageAtt, eqBandEngageAtt;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> eqBandTypeAtt;
 
     // Cached panel bounds for crisp painting
     juce::Rectangle<int> specCardRect, eqCardRect, trimCardRect, compCardRect, satCardRect, imgCardRect, limCardRect;
