@@ -90,29 +90,29 @@ CalibreMasterAudioProcessor::createParameterLayout()
     // Global, Input & Output Trim
     p.push_back(std::make_unique<juce::AudioParameterBool>(pid("globalBypass"), "Global Bypass", false));
     p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("inGain"), "Input Gain",
-        juce::NormalisableRange<float>(-12.0f, 12.0f, 0.1f), 0f));
+        juce::NormalisableRange<float>(-12.0f, 12.0f, 0.1f), 0.0f));
     p.push_back(std::make_unique<juce::AudioParameterBool>(pid("monoCheck"), "Mono Check", false));
     p.push_back(std::make_unique<juce::AudioParameterBool>(pid("phaseInvert"), "Phase Invert", false));
     p.push_back(std::make_unique<juce::AudioParameterBool>(pid("swapLR"), "Swap L/R", false));
     p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("outGain"), "Output Trim",
-        juce::NormalisableRange<float>(-12.0f, 6.0f, 0.1f), 0f));
+        juce::NormalisableRange<float>(-12.0f, 6.0f, 0.1f), 0.0f));
     p.push_back(std::make_unique<juce::AudioParameterBool>(pid("dimEnabled"), "Monitor Dim -12 dB", false));
 
     // 01. Parametric Mastering EQ (HPF + 4 Bands)
     p.push_back(std::make_unique<juce::AudioParameterBool>(pid("eqEnabled"), "EQ Active", true));
     p.push_back(std::make_unique<juce::AudioParameterBool>(pid("hpEnabled"), "HPF Active", true));
     p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("hpFreq"), "HPF Cutoff",
-        juce::NormalisableRange<float>(20.0f, 160.0f, 1.0f, 0.5f), 28f));
+        juce::NormalisableRange<float>(20.0f, 160.0f, 1.0f, 0.5f), 28.0f));
 
     p.push_back(std::make_unique<juce::AudioParameterBool>(pid("lowEnabled"), "Low Shelf Active", true));
     p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("lowFreq"), "Low Shelf Freq",
-        juce::NormalisableRange<float>(30.0f, 320.0f, 1.0f, 0.5f), 80f));
+        juce::NormalisableRange<float>(30.0f, 320.0f, 1.0f, 0.5f), 80.0f));
     p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("lowGain"), "Low Shelf Gain",
         juce::NormalisableRange<float>(-12.0f, 12.0f, 0.1f), 0.8f));
 
     p.push_back(std::make_unique<juce::AudioParameterBool>(pid("lowMidEnabled"), "Low-Mid Active", true));
     p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("lowMidFreq"), "Low-Mid Freq",
-        juce::NormalisableRange<float>(120.0f, 2000.0f, 1.0f, 0.45f), 310f));
+        juce::NormalisableRange<float>(120.0f, 2000.0f, 1.0f, 0.45f), 310.0f));
     p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("lowMidGain"), "Low-Mid Gain",
         juce::NormalisableRange<float>(-12.0f, 12.0f, 0.1f), -0.9f));
     p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("lowMidQ"), "Low-Mid Q",
@@ -120,74 +120,73 @@ CalibreMasterAudioProcessor::createParameterLayout()
 
     p.push_back(std::make_unique<juce::AudioParameterBool>(pid("highMidEnabled"), "Presence Active", true));
     p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("highMidFreq"), "Presence Freq",
-        juce::NormalisableRange<float>(800.0f, 10000.0f, 1.0f, 0.45f), 3200f));
+        juce::NormalisableRange<float>(800.0f, 10000.0f, 1.0f, 0.45f), 3200.0f));
     p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("highMidGain"), "Presence Gain",
         juce::NormalisableRange<float>(-12.0f, 12.0f, 0.1f), 0.7f));
     p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("highMidQ"), "Presence Q",
-        juce::NormalisableRange<float>(0.4f, 8.0f, 0.05f, 0.5f), 1f));
+        juce::NormalisableRange<float>(0.4f, 8.0f, 0.05f, 0.5f), 1.0f));
 
     p.push_back(std::make_unique<juce::AudioParameterBool>(pid("highEnabled"), "Air Shelf Active", true));
     p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("highFreq"), "Air Shelf Freq",
-        juce::NormalisableRange<float>(2500.0f, 18000.0f, 1.0f, 0.5f), 11500f));
+        juce::NormalisableRange<float>(2500.0f, 18000.0f, 1.0f, 0.5f), 11500.0f));
     p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("highGain"), "Air Shelf Gain",
         juce::NormalisableRange<float>(-12.0f, 12.0f, 0.1f), 1.2f));
 
     // 02. Glue Bus Compressor (with Knee)
     p.push_back(std::make_unique<juce::AudioParameterBool>(pid("compEnabled"), "Compressor Active", true));
     p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("compThresh"), "Comp Threshold",
-        juce::NormalisableRange<float>(-36.0f, 0.0f, 0.5f), -15f));
+        juce::NormalisableRange<float>(-36.0f, 0.0f, 0.5f), -15.0f));
     p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("compRatio"), "Comp Ratio",
-        juce::NormalisableRange<float>(1.2f, 10.0f, 0.1f, 0.6f), 2f));
+        juce::NormalisableRange<float>(1.2f, 10.0f, 0.1f, 0.6f), 2.0f));
     p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("compAttack"), "Comp Attack",
-        juce::NormalisableRange<float>(0.5f, 100.0f, 0.5f, 0.45f), 22f));
+        juce::NormalisableRange<float>(0.5f, 100.0f, 0.5f, 0.45f), 22.0f));
     p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("compRelease"), "Comp Release",
-        juce::NormalisableRange<float>(40.0f, 1000.0f, 5.0f, 0.45f), 160f));
+        juce::NormalisableRange<float>(40.0f, 1000.0f, 5.0f, 0.45f), 160.0f));
     p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("compKnee"), "Comp Knee",
-        juce::NormalisableRange<float>(0.0f, 24.0f, 0.5f), 9f));
+        juce::NormalisableRange<float>(0.0f, 24.0f, 0.5f), 9.0f));
     p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("compMakeup"), "Comp Makeup",
         juce::NormalisableRange<float>(0.0f, 12.0f, 0.1f), 1.2f));
     p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("compMix"), "Comp Mix",
-        juce::NormalisableRange<float>(0.0f, 100.0f, 1.0f), 70f));
+        juce::NormalisableRange<float>(0.0f, 100.0f, 1.0f), 70.0f));
 
     // 03. Harmonic Exciter (4x Oversampled)
     p.push_back(std::make_unique<juce::AudioParameterBool>(pid("satEnabled"), "Exciter Active", true));
     p.push_back(std::make_unique<juce::AudioParameterChoice>(pid("satMode"), "Exciter Mode",
         juce::StringArray { "Clean", "Tweed", "Tape 15", "Transformer" }, 0));
     p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("satDrive"), "Exciter Drive",
-        juce::NormalisableRange<float>(0.0f, 100.0f, 1.0f), 12f));
+        juce::NormalisableRange<float>(0.0f, 100.0f, 1.0f), 12.0f));
     p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("satTone"), "Exciter Tone",
-        juce::NormalisableRange<float>(-6.0f, 6.0f, 0.1f), 0f));
+        juce::NormalisableRange<float>(-6.0f, 6.0f, 0.1f), 0.0f));
     p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("satMix"), "Exciter Mix",
-        juce::NormalisableRange<float>(0.0f, 100.0f, 1.0f), 25f));
+        juce::NormalisableRange<float>(0.0f, 100.0f, 1.0f), 25.0f));
 
     // 04. M/S Stereo Imager + Low-End Mono Maker
     p.push_back(std::make_unique<juce::AudioParameterBool>(pid("imgEnabled"), "Imager Active", true));
     p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("imgWidth"), "Stereo Width",
-        juce::NormalisableRange<float>(0.0f, 200.0f, 1.0f), 106f));
+        juce::NormalisableRange<float>(0.0f, 200.0f, 1.0f), 106.0f));
     p.push_back(std::make_unique<juce::AudioParameterBool>(pid("monoMakerOn"), "Mono Maker Active", true));
     p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("monoMakerFreq"), "Mono Maker Freq",
-        juce::NormalisableRange<float>(40.0f, 250.0f, 5.0f), 100f));
+        juce::NormalisableRange<float>(40.0f, 250.0f, 5.0f), 100.0f));
     p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("sideTilt"), "Side Air",
         juce::NormalisableRange<float>(-6.0f, 6.0f, 0.1f), 0.4f));
 
     // 05. True-Peak Brickwall Maximizer
     p.push_back(std::make_unique<juce::AudioParameterBool>(pid("limEnabled"), "Maximizer Active", true));
     p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("limDrive"), "Maximizer Push",
-        juce::NormalisableRange<float>(0.0f, 18.0f, 0.1f), 4f));
+        juce::NormalisableRange<float>(0.0f, 18.0f, 0.1f), 4.0f));
     p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("limCeiling"), "True-Peak Ceiling",
-        juce::NormalisableRange<float>(-3.0f, -0.1f, 0.1f), -1f));
+        juce::NormalisableRange<float>(-3.0f, -0.1f, 0.1f), -1.0f));
     p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("limRelease"), "Maximizer Release",
-        juce::NormalisableRange<float>(10.0f, 500.0f, 5.0f, 0.45f), 90f));
+        juce::NormalisableRange<float>(10.0f, 500.0f, 5.0f, 0.45f), 90.0f));
 
     return { p.begin(), p.end() };
 }
 
 void CalibreMasterAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
 {
-    const double sr = sampleRate > 1000.0 ? sampleRate : 48000.0;
+    const double sr = sampleRate > 1000.0 ? sampleRate: 48000.0;
     currentSampleRate.store(sr);
     lufsHopTargetSamples = std::max(1, static_cast<int>(std::round(sr * 0.1))); // 100ms BS.1770 hop
-
     juce::dsp::ProcessSpec stereoSpec { sr, static_cast<juce::uint32>(samplesPerBlock), 2 };
     juce::dsp::ProcessSpec monoSpec   { sr, static_cast<juce::uint32>(samplesPerBlock), 1 };
 
