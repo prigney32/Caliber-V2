@@ -22,7 +22,7 @@ jobs:
           if (Test-Path "third_party/asiosdk") { Remove-Item -Recurse -Force "third_party/asiosdk" }
           Move-Item -Path $sdkDir.FullName -Destination "third_party/asiosdk"
           Remove-Item -Recurse -Force "third_party/_asio_tmp", "third_party/asiosdk.zip"
-          Get-ChildItem "third_party/asiosdk/common/*.h" | ForEach-Object { (Get-Content $_.FullName) -replace '\bASIOInt32\b', 'long' -replace '\bASIOBool\b', 'long' | Set-Content $_.FullName }
+          Get-ChildItem "third_party/asiosdk/common/*.h" | ForEach-Object { (Get-Content $_.FullName) -replace '(?<!typedef\s+\w+\s+)\bASIOInt32\b', 'long' -replace '(?<!typedef\s+\w+\s+)\bASIOBool\b', 'long' | Set-Content $_.FullName }
           Test-Path "third_party/asiosdk/common/iasiodrv.h"
 
       - name: Configure CMake (JUCE 8 + VST3)
