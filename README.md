@@ -1,4 +1,4 @@
-# Calibre Master — Full-Parity Native VST3 / AU Plugin & Windows Installer
+# Caliber Master — Full-Parity Native VST3 / AU Plugin & Windows Installer
 
 This source package builds the full native **VST3** (Windows & macOS), **AU** (macOS), and **Windows `.exe` Installer** (`CalibreMaster-Setup.exe`) of **Calibre Master** using **JUCE 8**, **CMake**, and **Inno Setup 6**, with 100% DSP and UI parity with the web mastering suite, embedded beach background artwork (`Assets/background.jpg`), and your current rack parameters baked in as the default startup preset.
 
