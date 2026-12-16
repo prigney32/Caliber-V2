@@ -1,9 +1,11 @@
 #pragma once
 
 #include <juce_audio_processors/juce_audio_processors.h>
+#include <juce_audio_formats/juce_audio_formats.h>
 #include <juce_dsp/juce_dsp.h>
 #include <array>
 #include <atomic>
+#include <vector>
 
 class CalibreMasterAudioProcessor : public juce::AudioProcessor
 {
@@ -15,7 +17,9 @@ public:
 
     struct EqModulePreset
     {
+        const char* category;
         const char* name;
+        bool enabled;
         bool hpEnabled;
         float hpFreq;
         std::array<float, kNumEqBands> freqs;
@@ -26,6 +30,7 @@ public:
 
     struct CompModulePreset
     {
+        const char* category;
         const char* name;
         bool enabled;
         float thresh, ratio, attack, release, knee, makeup, mix;
@@ -33,6 +38,7 @@ public:
 
     struct SatModulePreset
     {
+        const char* category;
         const char* name;
         bool enabled;
         int mode;
@@ -41,6 +47,7 @@ public:
 
     struct ImgModulePreset
     {
+        const char* category;
         const char* name;
         bool enabled;
         float width;
@@ -50,16 +57,22 @@ public:
 
     struct LimModulePreset
     {
+        const char* category;
         const char* name;
         bool enabled;
         float drive, ceiling, release;
     };
 
-    struct GlobalPresetRef
+    struct GlobalPresetSpec
     {
+        const char* category;
         const char* name;
         float targetLufs;
-        int eqIdx, compIdx, satIdx, imgIdx, limIdx;
+        EqModulePreset eq;
+        CompModulePreset comp;
+        SatModulePreset sat;
+        ImgModulePreset img;
+        LimModulePreset lim;
     };
 
     struct LoudnessTargetSpec
@@ -72,12 +85,12 @@ public:
         const char* notes;
     };
 
-    static const std::array<EqModulePreset, 6>&   getEqPresets();
-    static const std::array<CompModulePreset, 6>& getCompPresets();
-    static const std::array<SatModulePreset, 6>&  getSatPresets();
-    static const std::array<ImgModulePreset, 6>&  getImgPresets();
-    static const std::array<LimModulePreset, 6>&  getLimPresets();
-    static const std::array<GlobalPresetRef, 6>&  getFactoryPresets();
+    static const std::array<EqModulePreset, 10>&    getEqPresets();
+    static const std::array<CompModulePreset, 11>&  getCompPresets();
+    static const std::array<SatModulePreset, 11>&   getSatPresets();
+    static const std::array<ImgModulePreset, 11>&   getImgPresets();
+    static const std::array<LimModulePreset, 11>&   getLimPresets();
+    static const std::array<GlobalPresetSpec, 21>&  getFactoryPresets();
     static const std::array<LoudnessTargetSpec, 5>& getLoudnessTargets();
 
     static juce::String eqParamId(int bandIndex, const char* suffix);
@@ -125,9 +138,30 @@ public:
     int  getActiveSlot() const { return activeSlot; }
     void resetMeters();
 
+    // Audition & Reference Track Engine
+    void setAuditionPlaying(bool shouldPlay) { auditionPlaying.store(shouldPlay); }
+    bool isAuditionPlaying() const { return auditionPlaying.load(); }
+    void setReferenceListen(bool listenToRef) { referenceListen.store(listenToRef); }
+    bool isReferenceListen() const { return referenceListen.load(); }
+    void useBuiltInReferenceMix();
+    bool loadReferenceAudioFile(const juce::File& file);
+    juce::String getActiveSourceName() const;
+
+    void setLiveInputEnabled(bool shouldMonitor) noexcept
+    {
+        liveInputEnabled.store(shouldMonitor);
+        if (shouldMonitor) auditionPlaying.store(false);
+    }
+    bool isLiveInputEnabled() const noexcept { return liveInputEnabled.load(); }
+    float getAuditionNormalizedPosition() const;
+    void  setAuditionNormalizedPosition(float normPos);
+    double getAuditionCurrentSeconds() const;
+    double getAuditionTotalSeconds() const;
+
     // Lock-free snapshots for Spectrum Analyzer & Vectorscope UI
     void copyLatestScopeSamples(float* preMonoOut, float* postMonoOut,
-                                float* postLOut, float* postROut, int count) const;
+                                float* postLOut, float* postROut, int count,
+                                float* refMonoOut = nullptr) const;
 
     double getLastSampleRate() const { return currentSampleRate.load(); }
 
@@ -143,21 +177,74 @@ public:
     std::atomic<float> meterShortTermLufs { -70.0f };
     std::atomic<float> meterIntegratedLufs{ -70.0f };
     std::atomic<float> meterDynamicRange  { 0.0f };
+    std::atomic<float> meterLraLu         { 0.0f };
     std::atomic<float> meterCompGr        { 0.0f };
     std::atomic<float> meterLimGr         { 0.0f };
     std::atomic<float> meterPhaseCorr     { 1.0f };
+    std::atomic<float> meterAutoGainDb    { 0.0f };
     std::atomic<int>   meterClipCount     { 0 };
 
     std::atomic<int>   activeTargetIndex  { 0 };
     std::atomic<int>   activePresetIndex  { 0 };
+    std::atomic<int>   tonalZoneIndex     { 0 }; // 0=Off, 1=Modern Pop/Rock, 2=Hip-Hop/EDM, 3=Acoustic/Jazz, 4=Broadcast
 
 private:
+    // 64-bit Double-Precision Transposed Direct Form II Biquad (eliminates low-end quantization noise)
+    struct Biquad64
+    {
+        double b0 = 1.0, b1 = 0.0, b2 = 0.0, a1 = 0.0, a2 = 0.0;
+        double z1L = 0.0, z2L = 0.0, z1R = 0.0, z2R = 0.0;
+
+        void reset() noexcept { z1L = z2L = z1R = z2R = 0.0; }
+
+        void setFromJuceCoeffs(const juce::dsp::IIR::Coefficients<float>& c) noexcept
+        {
+            const auto* raw = c.getRawCoefficients();
+            b0 = static_cast<double>(raw[0]);
+            b1 = static_cast<double>(raw[1]);
+            b2 = static_cast<double>(raw[2]);
+            a1 = static_cast<double>(raw[3]);
+            a2 = static_cast<double>(raw[4]);
+        }
+
+        inline float processMono(float in) noexcept
+        {
+            const double x = static_cast<double>(in);
+            const double y = b0 * x + z1L;
+            z1L = b1 * x - a1 * y + z2L;
+            z2L = b2 * x - a2 * y;
+            return static_cast<float>(y);
+        }
+
+        inline void processStereo(float& l, float& r) noexcept
+        {
+            const double xl = static_cast<double>(l);
+            const double yl = b0 * xl + z1L;
+            z1L = b1 * xl - a1 * yl + z2L;
+            z2L = b2 * xl - a2 * yl;
+            l = static_cast<float>(yl);
+
+            const double xr = static_cast<double>(r);
+            const double yr = b0 * xr + z1R;
+            z1R = b1 * xr - a1 * yr + z2R;
+            z2R = b2 * xr - a2 * yr;
+            r = static_cast<float>(yr);
+        }
+    };
+
     using StereoIIR = juce::dsp::ProcessorDuplicator<
         juce::dsp::IIR::Filter<float>,
         juce::dsp::IIR::Coefficients<float>>;
+    using MonoIIR = juce::dsp::IIR::Filter<float>;
 
     void updateFilters();
     void setParameterValue(const juce::String& paramId, float plainValue);
+    void applyEqSpec(const EqModulePreset& pr);
+    void applyCompSpec(const CompModulePreset& pr);
+    void applySatSpec(const SatModulePreset& pr);
+    void applyImgSpec(const ImgModulePreset& pr);
+    void applyLimSpec(const LimModulePreset& pr);
+    void buildSyntheticReferenceMix(double sr);
     static float applySaturationSample(float x, int mode, float driveNorm);
     static float applyBrickwallSample(float x, float ceilingLin);
 
@@ -169,39 +256,75 @@ private:
     juce::ValueTree slotStateA;
     juce::ValueTree slotStateB;
 
-    // 01. 7-Band Multi-Band Parametric EQ + Sub HPF
-    StereoIIR eqHp;
-    std::array<StereoIIR, kNumEqBands> eqBands;
+    // 01. 64-Bit 7-Band Parametric EQ + Sub HPF (Stereo / Mid / Side + Dynamic EQ + Band Solo)
+    Biquad64 eqHp64;
+    Biquad64 eqSoloFilter64;
+    int      lastSoloBand = -1;
+    float    lastSoloFreq = -1.0f;
+    float    lastSoloQ    = -1.0f;
+    std::array<Biquad64, kNumEqBands> eqBands64;
+    std::array<Biquad64, kNumEqBands> eqMidBands64;
+    std::array<Biquad64, kNumEqBands> eqSideBands64;
+    std::array<MonoIIR,  kNumEqBands> eqDynDetFilters;
+    std::array<float,    kNumEqBands> eqDynEnvDb {};
+    std::array<float,    kNumEqBands> lastEqFreq {};
+    std::array<float,    kNumEqBands> lastEqGain {};
+    std::array<float,    kNumEqBands> lastEqQ    {};
+    std::array<int,      kNumEqBands> lastEqType {};
+    float lastHpFreq = -1.0f;
 
-    // 02. Stereo-Linked Soft-Knee VCA Bus Compressor state
-    float compEnvDb = -96.0f;
+    // 02. Stereo-Linked Soft-Knee VCA Bus Compressor (Sidechain HPF + Dual-Stage Auto-Release)
+    Biquad64 compScHp64;
+    float lastCompScFreq = -1.0f;
+    float compEnvDb      = -96.0f;
+    float compFastEnvDb  = -96.0f;
 
     // 03. 4x Oversampled Harmonic Exciter + Tone Filter
     juce::dsp::Oversampling<float> satOversampling {
         2, 2, juce::dsp::Oversampling<float>::filterHalfBandPolyphaseIIR, true
     };
     StereoIIR satToneFilter;
+    float lastSatTone = -999.0f;
 
     // 04. M/S Stereo Imager Side-Channel Filters
     juce::dsp::IIR::Filter<float> sideMonoMakerHp;
     juce::dsp::IIR::Filter<float> sideAirTilt;
+    float lastMmFreq   = -1.0f;
+    float lastSideTilt = -999.0f;
 
-    // 05. True-Peak Brickwall Maximizer state
-    float limEnvGain = 1.0f;
+    // 05. 4x Oversampled 3.0 ms Lookahead True-Peak Brickwall Maximizer
+    juce::dsp::Oversampling<float> limOversampling {
+        2, 2, juce::dsp::Oversampling<float>::filterHalfBandPolyphaseIIR, true
+    };
+    static constexpr int kMaxLookaheadSamples = 4096; // 4x oversampled lookahead buffer
+    std::array<float, kMaxLookaheadSamples> limDelayL {};
+    std::array<float, kMaxLookaheadSamples> limDelayR {};
+    int   limDelayPos     = 0;
+    int   limDelaySamples = 576; // 3.0 ms @ 192 kHz (4x 48 kHz)
+    float limEnvGain      = 1.0f;
 
-    // BS.1770 K-Weighting filters (L and R)
-    juce::dsp::IIR::Filter<float> kShelfL, kHpL;
-    juce::dsp::IIR::Filter<float> kShelfR, kHpR;
+    // TPDF Noise-Shaped Dither state
+    juce::Random ditherRng;
+    float ditherErrL = 0.0f, ditherErrR = 0.0f;
 
-    static constexpr int kLufsWindowBlocks = 30;
+    // Auto-Gain Match envelope state
+    double preEnergySmooth  = 1e-6;
+    double postEnergySmooth = 1e-6;
+    float  autoGainSmoothDb = 0.0f;
+
+    // 64-Bit BS.1770-4 K-Weighting filters & Two-Stage Gating + LRA history
+    Biquad64 kShelf64, kHp64;
+
+    static constexpr int kLufsWindowBlocks  = 30;   // 3.0s Short-Term window @ 100ms hop
+    static constexpr int kMaxGatedBlocks    = 6000; // 10 minutes of 400ms overlapping BS.1770 blocks
     std::array<double, kLufsWindowBlocks> lufsBlocks {};
-    int    lufsBlockCursor = 0;
-    int    lufsBlocksFilled = 0;
-    double lufsHopAccum = 0.0;
-    int    lufsHopSamples = 0;
+    std::vector<double> gatedBlockEnergies;
+    std::vector<double> lraSortScratch;
+    int    lufsBlockCursor      = 0;
+    int    lufsBlocksFilled     = 0;
+    double lufsHopAccum         = 0.0;
+    int    lufsHopSamples       = 0;
     int    lufsHopTargetSamples = 4800;
-    double integratedEnergySum = 0.0;
-    int    integratedBlockCount = 0;
 
     float smoothPeakL = -96.0f;
     float smoothPeakR = -96.0f;
@@ -213,10 +336,26 @@ private:
     juce::AudioBuffer<float> dryScratchBuffer;
     juce::AudioBuffer<float> preBypassBuffer;
 
+    // Built-in Stereo Reference Mix & Local Audio File Player
+    juce::AudioFormatManager formatManager;
+    mutable juce::SpinLock   refBufferLock;
+    juce::AudioBuffer<float> referenceBuffer;
+    double                   referenceReadPos = 0.0;
+    double                   referenceSampleRate = 48000.0;
+    std::atomic<double>      atomicRefReadPos    { 0.0 };
+    std::atomic<double>      atomicRefSampleRate { 48000.0 };
+    std::atomic<int>         atomicRefTotalFrames{ 0 };
+    juce::String             activeSourceLabel { "DAW / Live Input" };
+    std::atomic<bool>        auditionPlaying   { false };
+    std::atomic<bool>        liveInputEnabled  { false };
+    std::atomic<bool>        referenceListen   { false };
+    std::atomic<bool>        hasCustomRefFile  { false };
+
     std::array<float, kScopeRingSize> ringPreMono  {};
     std::array<float, kScopeRingSize> ringPostMono {};
     std::array<float, kScopeRingSize> ringPostL    {};
     std::array<float, kScopeRingSize> ringPostR    {};
+    std::array<float, kScopeRingSize> ringRefMono  {};
     std::atomic<int> scopeWritePos { 0 };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(CalibreMasterAudioProcessor)

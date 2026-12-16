@@ -133,6 +133,8 @@ private:
     float truePeakMax = -96.0f;
     float momentaryLufs = -70.0f, shortTermLufs = -70.0f, integratedLufs = -70.0f;
     float dynamicRange = 0.0f;
+    float lraLu = 0.0f;
+    float autoGainDb = 0.0f;
     float compGr = 0.0f, limGr = 0.0f;
 };
 
@@ -196,26 +198,36 @@ private:
     CalibreLookAndFeel calibreLnf;
     juce::Image bgImage;
     std::unique_ptr<juce::FileChooser> bgFileChooser;
+    std::unique_ptr<juce::FileChooser> refFileChooser;
 
     int activeView = 0;
     int selectedEqBand = 1;
 
     // Top Navigation & Studio Toolbar Controls
-    juce::TextButton tabRackBtn   { "Mastering Rack" };
-    juce::TextButton tabScopeBtn  { "Loudness & Scope" };
-    juce::TextButton bgPickerBtn  { "Background..." };
+    juce::TextButton tabRackBtn    { "Mastering Rack" };
+    juce::TextButton tabScopeBtn   { "Loudness & Scope" };
+    juce::TextButton bgPickerBtn   { "Background..." };
+    juce::TextButton auditionBtn   { "Audition" };
+    juce::TextButton liveInBtn     { "Live In" };
+    juce::TextButton refSourceBtn  { "Ref Source..." };
+    juce::Slider     auditionScrubSlider;
+    juce::Label      auditionTimeLabel;
+    bool             isScrubbingAudition = false;
     juce::ComboBox   presetBox;
     juce::ComboBox   targetBox;
-    juce::TextButton slotABtn     { "A" };
-    juce::TextButton slotBBtn     { "B" };
-    juce::TextButton copySlotBtn  { "A->B" };
-    juce::ToggleButton monoBtn    { "Mono" };
-    juce::ToggleButton dimBtn     { "Dim -12" };
-    juce::ToggleButton bypassBtn  { "Chain Active" };
+    juce::TextButton slotABtn      { "A" };
+    juce::TextButton slotBBtn      { "B" };
+    juce::TextButton copySlotBtn   { "A->B" };
+    juce::ToggleButton monoBtn     { "Mono" };
+    juce::ToggleButton dimBtn      { "Dim -12" };
+    juce::ToggleButton autoGainBtn { "Gain Match" };
+    juce::ToggleButton deltaSoloBtn{ "Delta" };
+    juce::ToggleButton bypassBtn   { "Chain Active" };
 
     // Spectrum Header Controls
-    juce::TextButton preTraceBtn  { "Pre-EQ Trace: On" };
-    juce::TextButton flattenEqBtn { "Flatten EQ" };
+    juce::TextButton tonalZoneBtn  { "Zone: Off" };
+    juce::TextButton preTraceBtn   { "Pre-EQ: On" };
+    juce::TextButton flattenEqBtn  { "Flatten EQ" };
 
     // Primary Visualizations
     SpectrumEqComponent   spectrumEq;
@@ -242,34 +254,40 @@ private:
     juce::ToggleButton swapLrBtn      { "L <-> R" };
     juce::ToggleButton monoMakerBtn   { "Sub Mono" };
 
-    // Multi-Band EQ Inspector (HPF + 7 Parametric Bands)
+    // Multi-Band EQ Inspector (HPF + 7 Parametric Bands + M/S & Dynamic EQ)
     std::array<juce::TextButton, 8> eqBandTabs;
     juce::ToggleButton hpEngageBtn     { "HPF Engaged" };
     juce::ToggleButton eqBandEngageBtn { "Band Active" };
+    juce::ToggleButton eqBandSoloBtn   { "Solo Band" };
     juce::ComboBox     eqBandTypeBox;
+    juce::ComboBox     eqBandMsBox;
 
     // Exciter Mode Segmented Buttons
     std::array<juce::TextButton, 4> satModeBtns;
 
-    // Limiter Quick Ceiling Buttons
-    juce::TextButton ceilStreamBtn { "-1.0 Stream" };
-    juce::TextButton ceilClubBtn   { "-0.5 Club" };
-    juce::TextButton ceilCdBtn     { "-0.3 CD" };
+    // Limiter Quick Ceiling & Lookahead Buttons
+    juce::ToggleButton limLookaheadBtn { "3ms Lookahead" };
+    juce::TextButton   ceilStreamBtn   { "-1.0 Stream" };
+    juce::TextButton   ceilClubBtn     { "-0.5 Club" };
+    juce::TextButton   ceilCdBtn       { "-0.3 CD" };
 
-    // Rotary Knobs (Full Parity)
+    // Rotary Knobs (Full Parity + Dynamic EQ)
     KnobControl inGainK, outGainK;
     KnobControl hpFreqK;
-    KnobControl eqBandFreqK, eqBandGainK, eqBandQK;
-    KnobControl compThreshK, compRatioK, compAttackK, compReleaseK, compKneeK, compMakeupK, compMixK;
+    KnobControl eqBandFreqK, eqBandGainK, eqBandQK, eqBandDynK;
+    juce::ToggleButton compAutoRelBtn { "Auto-Rel" };
+    juce::ComboBox     ditherBox;
+    KnobControl compThreshK, compRatioK, compAttackK, compReleaseK, compKneeK, compMakeupK, compMixK, compScFreqK;
     KnobControl satDriveK, satToneK, satMixK;
     KnobControl imgWidthK, monoMakerFreqK, sideTiltK;
     KnobControl limDriveK, limCeilingK, limReleaseK;
 
     // APVTS Button & ComboBox Attachments
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment>
-        monoAtt, dimAtt, bypassAtt, eqPowerAtt, compPowerAtt, satPowerAtt, imgPowerAtt, limPowerAtt,
-        phaseAtt, swapAtt, monoMakerAtt, hpEngageAtt, eqBandEngageAtt;
-    std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> eqBandTypeAtt;
+        monoAtt, dimAtt, autoGainAtt, deltaSoloAtt, bypassAtt,
+        eqPowerAtt, compPowerAtt, satPowerAtt, imgPowerAtt, limPowerAtt,
+        phaseAtt, swapAtt, monoMakerAtt, hpEngageAtt, eqBandEngageAtt, limLookaheadAtt, compAutoRelAtt;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> eqBandTypeAtt, eqBandMsAtt, ditherAtt;
 
     // Cached panel bounds for crisp painting
     juce::Rectangle<int> specCardRect, eqCardRect, trimCardRect, compCardRect, satCardRect, imgCardRect, limCardRect;

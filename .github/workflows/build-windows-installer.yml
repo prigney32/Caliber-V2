@@ -1,0 +1,32 @@
+name: Build Windows VST3 & Installer (.exe)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build-windows-installer:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure CMake (JUCE 8 + VST3)
+        run: cmake -B build -G "Visual Studio 17 2022" -A x64
+
+      - name: Build Release VST3
+        run: cmake --build build --config Release --parallel
+
+      - name: Build Windows Installer (.exe) with Inno Setup
+        shell: cmd
+        run: |
+          "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\CalibreMasterSetup.iss
+
+      - name: Upload CalibreMaster-Setup.exe Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CalibreMaster-Windows-Installer
+          path: |
+            dist/CalibreMaster-Setup.exe
+            build/CalibreMaster_artefacts/Release/VST3/Calibre Master.vst3/**

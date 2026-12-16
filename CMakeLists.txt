@@ -39,7 +39,12 @@ juce_add_plugin(CalibreMaster
 juce_add_binary_data(CalibreMasterAssets
     SOURCES
         Assets/background.jpg
+        Assets/logo.jpg
+        Assets/inter.ttf
+        Assets/jetbrains_mono.ttf
 )
+
+target_include_directories(CalibreMaster PRIVATE "C:/Dev/Caliber-Master/third_party/asiosdk/common" "C:/Dev/Caliber-Master/third_party/asiosdk/ASIOSDK" "C:/Dev/Caliber-Master/third_party/asiosdk/ASIOSDK/common")
 
 target_sources(CalibreMaster
     PRIVATE
@@ -49,6 +54,7 @@ target_sources(CalibreMaster
 
 target_compile_definitions(CalibreMaster
     PUBLIC
+        JUCE_ASIO=1
         JUCE_WEB_BROWSER=0
         JUCE_USE_CURL=0
         JUCE_VST3_CAN_REPLACE_VST2=0

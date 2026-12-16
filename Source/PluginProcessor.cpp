@@ -8,115 +8,230 @@ juce::String CalibreMasterAudioProcessor::eqParamId(int bandIndex, const char* s
     return "eqB" + juce::String(bandIndex + 1) + suffix;
 }
 
-const std::array<CalibreMasterAudioProcessor::EqModulePreset, 6>&
+const std::array<CalibreMasterAudioProcessor::EqModulePreset, 10>&
 CalibreMasterAudioProcessor::getEqPresets()
 {
-    static const std::array<EqModulePreset, 6> presets {{
-        { "Flat Mastering Init", true, 28.0f,
-          { 48, 115, 310, 950, 2600, 6200, 12500 },
-          { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f },
-          { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f },
-          { 0, 1, 1, 1, 1, 1, 2 } },
-
-        { "Sub Clean & Air Lift", true, 30.0f,
-          { 48, 115, 310, 950, 2600, 6200, 12500 },
-          { 0.9f, 0.4f, -1.1f, 0.0f, 0.6f, 0.5f, 1.6f },
-          { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f },
-          { 0, 1, 1, 1, 1, 1, 2 } },
-
-        { "Warm Analog Tilt", true, 26.0f,
-          { 48, 115, 310, 950, 2600, 6200, 12500 },
-          { 1.4f, 0.9f, -0.7f, 0.3f, -0.5f, 0.4f, 1.1f },
-          { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f },
-          { 0, 1, 1, 1, 1, 1, 2 } },
-
-        { "Vocal & Mid Focus", true, 32.0f,
-          { 48, 115, 310, 950, 2600, 6200, 12500 },
-          { 0.4f, -0.4f, -1.3f, 0.8f, 1.4f, -0.6f, 1.2f },
-          { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f },
-          { 0, 1, 1, 1, 1, 1, 2 } },
-
-        { "Modern Rock Punch", true, 34.0f,
-          { 48, 115, 310, 950, 2600, 6200, 12500 },
-          { 1.2f, 1.4f, -2.0f, -0.5f, 1.5f, 1.2f, 1.8f },
-          { 0.7f, 1.0f, 1.3f, 1.1f, 1.0f, 1.1f, 0.7f },
-          { 0, 1, 1, 1, 1, 1, 2 } },
-
-        { "Club Sub Weight", true, 28.0f,
-          { 48, 115, 310, 950, 2600, 6200, 12500 },
-          { 2.4f, 0.8f, -1.6f, -0.4f, 0.8f, 1.1f, 2.2f },
-          { 0.7f, 1.0f, 1.3f, 1.1f, 1.0f, 1.1f, 0.7f },
-          { 0, 1, 1, 1, 1, 1, 2 } }
+    static const std::array<EqModulePreset, 10> presets {{
+        { "Mastering", "Flat Mastering Init", true, true, 28.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Mastering", "Sub Clean & Air Lift", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 0.9f, 0.4f, -1.1f, 0.0f, 0.6f, 0.5f, 1.6f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Mastering", "Warm Analog Tilt", true, true, 26.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.4f, 0.9f, -0.7f, 0.3f, -0.5f, 0.4f, 1.1f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Mastering", "Modern Rock Punch", true, true, 34.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 1.4f, -2.0f, -0.5f, 1.5f, 1.2f, 1.8f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Mastering", "Club Sub Weight", true, true, 28.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 2.4f, 0.8f, -1.6f, -0.4f, 0.8f, 1.1f, 2.2f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Vocals", "Vocals: Presence & Air", true, true, 85.0f, { 60.0f, 145.0f, 260.0f, 1100.0f, 3200.0f, 6500.0f, 12000.0f }, { -0.8f, 0.6f, -2.2f, 0.5f, 2.1f, -0.9f, 2.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Guitar", "Guitar: Fender Chime & Bite", true, true, 85.0f, { 55.0f, 130.0f, 280.0f, 1150.0f, 2500.0f, 5600.0f, 11000.0f }, { -1.0f, 0.7f, -2.0f, 1.2f, 1.9f, 0.8f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Piano", "Piano: Concert Clarity", true, true, 38.0f, { 48.0f, 125.0f, 340.0f, 1000.0f, 2600.0f, 5800.0f, 11500.0f }, { 0.6f, 0.8f, -1.5f, 0.4f, 1.1f, 1.3f, 1.5f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Drums", "Drums: Kick Thump & Snare Crack", true, true, 32.0f, { 55.0f, 110.0f, 340.0f, 900.0f, 2400.0f, 4500.0f, 11000.0f }, { 2.2f, 1.1f, -2.4f, -0.4f, 1.2f, 1.9f, 1.6f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Bass", "Bass: Sub Weight & Growl", true, true, 32.0f, { 55.0f, 120.0f, 320.0f, 1100.0f, 2600.0f, 5200.0f, 10500.0f }, { 2.4f, 1.5f, -1.8f, 1.9f, 1.1f, -0.6f, -1.2f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } }
     }};
     return presets;
 }
 
-const std::array<CalibreMasterAudioProcessor::CompModulePreset, 6>&
+const std::array<CalibreMasterAudioProcessor::CompModulePreset, 11>&
 CalibreMasterAudioProcessor::getCompPresets()
 {
-    static const std::array<CompModulePreset, 6> presets {{
-        { "Transparent Mastering Glue", true, -15.0f, 2.0f, 24.0f, 170.0f, 10.0f, 1.2f, 70.0f },
-        { "Console Bus 2 dB Punch",     true, -18.0f, 3.0f, 30.0f, 110.0f,  6.0f, 2.2f, 85.0f },
-        { "Parallel Density Lift",      true, -24.0f, 4.2f, 10.0f, 140.0f,  8.0f, 4.5f, 35.0f },
-        { "Opto Smooth Leveling",       true, -14.0f, 1.7f, 35.0f, 280.0f, 16.0f, 1.0f, 65.0f },
-        { "Dense Commercial Master",    true, -21.0f, 3.5f, 12.0f, 120.0f,  5.0f, 3.2f, 85.0f },
-        { "Bypass / Flat Init",         false,-16.0f, 2.0f, 20.0f, 180.0f,  8.0f, 0.0f, 100.0f }
+    static const std::array<CompModulePreset, 11> presets {{
+        { "Mastering", "Transparent Mastering Glue", true, -15.0f, 2.0f, 24.0f, 170.0f, 10.0f, 1.2f, 70.0f },
+        { "Mastering", "Console Bus 2 dB Punch", true, -18.0f, 3.0f, 30.0f, 110.0f, 6.0f, 2.2f, 85.0f },
+        { "Mastering", "Parallel Density Lift", true, -24.0f, 4.2f, 10.0f, 140.0f, 8.0f, 4.5f, 35.0f },
+        { "Mastering", "Opto Smooth Leveling", true, -14.0f, 1.7f, 35.0f, 280.0f, 16.0f, 1.0f, 65.0f },
+        { "Mastering", "Dense Commercial Master", true, -21.0f, 3.5f, 12.0f, 120.0f, 5.0f, 3.2f, 85.0f },
+        { "Mastering", "Bypass / Flat Init", false, -16.0f, 2.0f, 20.0f, 180.0f, 8.0f, 0.0f, 100.0f },
+        { "Vocals", "Vocals: Smooth Leveler", true, -19.0f, 3.0f, 12.0f, 145.0f, 14.0f, 2.6f, 85.0f },
+        { "Guitar", "Guitar: Sustain & Tightness", true, -17.0f, 2.6f, 22.0f, 150.0f, 9.0f, 1.8f, 80.0f },
+        { "Piano", "Piano: Natural Dynamic Cushion", true, -15.0f, 1.8f, 32.0f, 260.0f, 16.0f, 1.2f, 65.0f },
+        { "Drums", "Drums: Parallel Bus Smash", true, -22.0f, 4.2f, 30.0f, 95.0f, 5.0f, 3.8f, 55.0f },
+        { "Bass", "Bass: Rock-Solid Anchor", true, -20.0f, 3.8f, 15.0f, 130.0f, 7.0f, 3.0f, 90.0f }
     }};
     return presets;
 }
 
-const std::array<CalibreMasterAudioProcessor::SatModulePreset, 6>&
+const std::array<CalibreMasterAudioProcessor::SatModulePreset, 11>&
 CalibreMasterAudioProcessor::getSatPresets()
 {
-    static const std::array<SatModulePreset, 6> presets {{
-        { "Subtle Mastering Polish", true,  0, 14.0f,  0.2f, 25.0f },
-        { "Fender Tweed Warmth",     true,  1, 36.0f,  0.8f, 48.0f },
-        { "Tape 15 IPS Silk",        true,  2, 32.0f, -0.4f, 55.0f },
-        { "Console Iron Grit",       true,  3, 44.0f,  1.2f, 45.0f },
-        { "High-End Air Exciter",    true,  1, 26.0f,  3.2f, 32.0f },
-        { "Bypass / Clean Path",     false, 0,  0.0f,  0.0f,  0.0f }
+    static const std::array<SatModulePreset, 11> presets {{
+        { "Mastering", "Subtle Mastering Polish", true, 0, 14.0f, 0.2f, 25.0f },
+        { "Mastering", "Fender Tweed Warmth", true, 1, 36.0f, 0.8f, 48.0f },
+        { "Mastering", "Tape 15 IPS Silk", true, 2, 32.0f, -0.4f, 55.0f },
+        { "Mastering", "Console Iron Grit", true, 3, 44.0f, 1.2f, 45.0f },
+        { "Mastering", "High-End Air Exciter", true, 1, 26.0f, 3.2f, 32.0f },
+        { "Mastering", "Bypass / Clean Path", false, 0, 0.0f, 0.0f, 0.0f },
+        { "Vocals", "Vocals: Tube Sheen & Silk", true, 1, 26.0f, 1.6f, 36.0f },
+        { "Guitar", "Guitar: Tweed Edge & Body", true, 1, 42.0f, 1.1f, 52.0f },
+        { "Piano", "Piano: Tape Harmonic Bloom", true, 2, 22.0f, 0.4f, 34.0f },
+        { "Drums", "Drums: Iron Console Crunch", true, 3, 48.0f, 0.9f, 42.0f },
+        { "Bass", "Bass: Harmonics for Small Speakers", true, 1, 46.0f, -0.6f, 48.0f }
     }};
     return presets;
 }
 
-const std::array<CalibreMasterAudioProcessor::ImgModulePreset, 6>&
+const std::array<CalibreMasterAudioProcessor::ImgModulePreset, 11>&
 CalibreMasterAudioProcessor::getImgPresets()
 {
-    static const std::array<ImgModulePreset, 6> presets {{
-        { "Balanced Mastering Width",  true,  108.0f, true,  110.0f,  0.5f },
-        { "Wide Acoustic Stage",       true,  122.0f, true,   95.0f,  1.4f },
-        { "Club Mono Bass (<145 Hz)",  true,  118.0f, true,  145.0f,  0.9f },
-        { "Focused Center Punch",      true,   92.0f, true,  130.0f, -0.4f },
-        { "Extra Wide Side Air",       true,  135.0f, true,  120.0f,  2.2f },
-        { "Unity Stereo Init",         false, 100.0f, false, 100.0f,  0.0f }
+    static const std::array<ImgModulePreset, 11> presets {{
+        { "Mastering", "Balanced Mastering Width", true, 108.0f, true, 110.0f, 0.5f },
+        { "Mastering", "Wide Acoustic Stage", true, 122.0f, true, 95.0f, 1.4f },
+        { "Mastering", "Club Mono Bass (<145 Hz)", true, 118.0f, true, 145.0f, 0.9f },
+        { "Mastering", "Focused Center Punch", true, 92.0f, true, 130.0f, -0.4f },
+        { "Mastering", "Extra Wide Side Air", true, 135.0f, true, 120.0f, 2.2f },
+        { "Mastering", "Unity Stereo Init", false, 100.0f, false, 100.0f, 0.0f },
+        { "Vocals", "Vocals: Center Focus + Air Halo", true, 94.0f, true, 160.0f, 1.0f },
+        { "Guitar", "Guitar: Wide Double-Track Spread", true, 124.0f, true, 125.0f, 1.2f },
+        { "Piano", "Piano: Concert Hall Width", true, 122.0f, true, 100.0f, 0.9f },
+        { "Drums", "Drums: Mono Kick + Wide Overheads", true, 116.0f, true, 135.0f, 1.1f },
+        { "Bass", "Bass: Dead-Center Mono Anchor", true, 20.0f, true, 220.0f, -1.5f }
     }};
     return presets;
 }
 
-const std::array<CalibreMasterAudioProcessor::LimModulePreset, 6>&
+const std::array<CalibreMasterAudioProcessor::LimModulePreset, 11>&
 CalibreMasterAudioProcessor::getLimPresets()
 {
-    static const std::array<LimModulePreset, 6> presets {{
-        { "Streaming Safe (-1.0 dBTP)",   true, 4.0f, -1.0f,  90.0f },
-        { "Apple Digital Master (-1.0)",  true, 2.5f, -1.0f, 125.0f },
-        { "CD Commercial Loud (-0.3)",    true, 7.0f, -0.3f,  65.0f },
-        { "Club Maximum Push (-0.5)",     true, 9.5f, -0.5f,  45.0f },
-        { "Broadcast EBU Safe (-1.0)",    true, 1.0f, -1.0f, 180.0f },
-        { "Unity Ceiling Protection",     true, 0.0f, -1.0f,  80.0f }
+    static const std::array<LimModulePreset, 11> presets {{
+        { "Mastering", "Streaming Safe (-1.0 dBTP)", true, 4.0f, -1.0f, 90.0f },
+        { "Mastering", "Apple Digital Master (-1.0)", true, 2.5f, -1.0f, 125.0f },
+        { "Mastering", "CD Commercial Loud (-0.3)", true, 7.0f, -0.3f, 65.0f },
+        { "Mastering", "Club Maximum Push (-0.5)", true, 9.5f, -0.5f, 45.0f },
+        { "Mastering", "Broadcast EBU Safe (-1.0)", true, 1.0f, -1.0f, 180.0f },
+        { "Mastering", "Unity Ceiling Protection", true, 0.0f, -1.0f, 80.0f },
+        { "Vocals", "Vocals: Smooth Peak Catcher", true, 2.8f, -1.0f, 110.0f },
+        { "Guitar", "Guitar: Pick Transient Tamer", true, 3.2f, -0.8f, 85.0f },
+        { "Piano", "Piano: Gentle Safety Ceiling", true, 1.6f, -1.0f, 160.0f },
+        { "Drums", "Drums: Punchy Transient Clip", true, 5.5f, -0.5f, 45.0f },
+        { "Bass", "Bass: Consistent Sub Level", true, 4.2f, -0.8f, 120.0f }
     }};
     return presets;
 }
 
-const std::array<CalibreMasterAudioProcessor::GlobalPresetRef, 6>&
+const std::array<CalibreMasterAudioProcessor::GlobalPresetSpec, 21>&
 CalibreMasterAudioProcessor::getFactoryPresets()
 {
-    static const std::array<GlobalPresetRef, 6> presets {{
-        { "Transparent Streaming", -14.0f, 1, 0, 0, 0, 0 },
-        { "Tweed Warmth & Glue",   -13.0f, 2, 1, 1, 0, 0 },
-        { "Modern Rock Punch",     -11.0f, 4, 1, 3, 2, 2 },
-        { "Tape 15 IPS Indie",     -14.0f, 2, 3, 2, 1, 1 },
-        { "Club & Electronic Push", -9.0f, 5, 4, 2, 2, 3 },
-        { "Flat Mastering Init",   -14.0f, 0, 5, 5, 5, 5 }
+    static const std::array<GlobalPresetSpec, 21> presets {{
+        { "Mastering", "Transparent Streaming", -14.0f,
+          { "Mastering", "Transparent Streaming", true, true, 28.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 0.8f, 0.3f, -0.9f, 0.0f, 0.6f, 0.5f, 1.3f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+          { "Mastering", "Transparent Streaming", true, -15.0f, 2.0f, 24.0f, 170.0f, 10.0f, 1.2f, 70.0f },
+          { "Mastering", "Transparent Streaming", true, 0, 14.0f, 0.2f, 25.0f },
+          { "Mastering", "Transparent Streaming", true, 108.0f, true, 110.0f, 0.5f },
+          { "Mastering", "Transparent Streaming", true, 4.0f, -1.0f, 90.0f } },
+        { "Mastering", "Tweed Warmth & Glue", -13.0f,
+          { "Mastering", "Tweed Warmth & Glue", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.4f, 0.9f, -1.2f, 0.2f, 1.1f, 0.6f, 1.5f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+          { "Mastering", "Tweed Warmth & Glue", true, -18.0f, 2.5f, 28.0f, 210.0f, 12.0f, 2.2f, 80.0f },
+          { "Mastering", "Tweed Warmth & Glue", true, 1, 36.0f, 0.8f, 48.0f },
+          { "Mastering", "Tweed Warmth & Glue", true, 112.0f, true, 120.0f, 0.8f },
+          { "Mastering", "Tweed Warmth & Glue", true, 5.2f, -1.0f, 110.0f } },
+        { "Mastering", "Modern Rock Punch", -11.0f,
+          { "Mastering", "Modern Rock Punch", true, true, 34.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 1.4f, -2.0f, -0.5f, 1.5f, 1.2f, 1.8f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+          { "Mastering", "Modern Rock Punch", true, -18.0f, 3.0f, 30.0f, 110.0f, 6.0f, 2.2f, 85.0f },
+          { "Mastering", "Modern Rock Punch", true, 3, 44.0f, 1.2f, 45.0f },
+          { "Mastering", "Modern Rock Punch", true, 118.0f, true, 135.0f, 1.0f },
+          { "Mastering", "Modern Rock Punch", true, 7.0f, -0.3f, 65.0f } },
+        { "Mastering", "Tape 15 IPS Indie", -14.0f,
+          { "Mastering", "Tape 15 IPS Indie", true, true, 26.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.0f, 0.6f, -0.6f, 0.2f, 0.5f, 0.4f, 1.9f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+          { "Mastering", "Tape 15 IPS Indie", true, -14.0f, 1.7f, 35.0f, 280.0f, 16.0f, 1.0f, 65.0f },
+          { "Mastering", "Tape 15 IPS Indie", true, 2, 32.0f, -0.4f, 55.0f },
+          { "Mastering", "Tape 15 IPS Indie", true, 122.0f, true, 95.0f, 1.4f },
+          { "Mastering", "Tape 15 IPS Indie", true, 4.5f, -1.0f, 120.0f } },
+        { "Mastering", "Club & Electronic Push", -9.0f,
+          { "Mastering", "Club & Electronic Push", true, true, 28.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 2.4f, 0.8f, -1.6f, -0.4f, 0.8f, 1.1f, 2.2f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+          { "Mastering", "Club & Electronic Push", true, -21.0f, 3.5f, 12.0f, 120.0f, 5.0f, 3.2f, 85.0f },
+          { "Mastering", "Club & Electronic Push", true, 2, 28.0f, 0.8f, 35.0f },
+          { "Mastering", "Club & Electronic Push", true, 118.0f, true, 145.0f, 0.9f },
+          { "Mastering", "Club & Electronic Push", true, 9.5f, -0.5f, 45.0f } },
+        { "Mastering", "Flat Mastering Init", -14.0f,
+          { "Mastering", "Flat Mastering Init", true, false, 25.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+          { "Mastering", "Flat Mastering Init", false, -16.0f, 2.0f, 20.0f, 180.0f, 8.0f, 0.0f, 100.0f },
+          { "Mastering", "Flat Mastering Init", false, 0, 0.0f, 0.0f, 0.0f },
+          { "Mastering", "Flat Mastering Init", false, 100.0f, false, 100.0f, 0.0f },
+          { "Mastering", "Flat Mastering Init", true, 0.0f, -1.0f, 80.0f } },
+        { "Vocals", "Lead Vocal Presence & Air", -14.0f,
+          { "Vocals", "Lead Vocal Presence & Air", true, true, 85.0f, { 60.0f, 145.0f, 260.0f, 1100.0f, 3200.0f, 6500.0f, 12000.0f }, { -0.8f, 0.6f, -2.2f, 0.5f, 2.1f, -0.9f, 2.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+          { "Vocals", "Lead Vocal Presence & Air", true, -19.0f, 3.0f, 12.0f, 145.0f, 14.0f, 2.6f, 85.0f },
+          { "Vocals", "Lead Vocal Presence & Air", true, 1, 26.0f, 1.6f, 36.0f },
+          { "Vocals", "Lead Vocal Presence & Air", true, 94.0f, true, 160.0f, 1.0f },
+          { "Vocals", "Lead Vocal Presence & Air", true, 2.8f, -1.0f, 110.0f } },
+        { "Vocals", "Intimate Acoustic Vocal", -16.0f,
+          { "Vocals", "Intimate Acoustic Vocal", true, true, 75.0f, { 55.0f, 140.0f, 290.0f, 1050.0f, 2900.0f, 6200.0f, 12500.0f }, { -0.5f, 1.3f, -1.2f, 0.6f, 1.1f, -1.5f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+          { "Vocals", "Intimate Acoustic Vocal", true, -16.0f, 2.2f, 22.0f, 210.0f, 16.0f, 1.8f, 75.0f },
+          { "Vocals", "Intimate Acoustic Vocal", true, 2, 24.0f, 0.4f, 38.0f },
+          { "Vocals", "Intimate Acoustic Vocal", true, 92.0f, true, 160.0f, 0.6f },
+          { "Vocals", "Intimate Acoustic Vocal", true, 1.8f, -1.0f, 135.0f } },
+        { "Vocals", "Rock & Pop Vocal Cut", -11.0f,
+          { "Vocals", "Rock & Pop Vocal Cut", true, true, 95.0f, { 60.0f, 150.0f, 310.0f, 1250.0f, 2800.0f, 6400.0f, 12000.0f }, { -1.2f, 0.4f, -2.5f, 0.9f, 2.5f, -0.7f, 2.2f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+          { "Vocals", "Rock & Pop Vocal Cut", true, -21.0f, 3.8f, 8.0f, 110.0f, 8.0f, 3.6f, 90.0f },
+          { "Vocals", "Rock & Pop Vocal Cut", true, 3, 34.0f, 1.4f, 36.0f },
+          { "Vocals", "Rock & Pop Vocal Cut", true, 96.0f, true, 170.0f, 1.2f },
+          { "Vocals", "Rock & Pop Vocal Cut", true, 4.2f, -0.6f, 75.0f } },
+        { "Guitar", "Fender Clean Sparkle", -14.0f,
+          { "Guitar", "Fender Clean Sparkle", true, true, 85.0f, { 55.0f, 130.0f, 280.0f, 1150.0f, 2500.0f, 5600.0f, 11000.0f }, { -1.0f, 0.7f, -2.0f, 1.2f, 1.9f, 0.8f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+          { "Guitar", "Fender Clean Sparkle", true, -17.0f, 2.6f, 22.0f, 150.0f, 9.0f, 1.8f, 80.0f },
+          { "Guitar", "Fender Clean Sparkle", true, 1, 42.0f, 1.1f, 52.0f },
+          { "Guitar", "Fender Clean Sparkle", true, 124.0f, true, 125.0f, 1.2f },
+          { "Guitar", "Fender Clean Sparkle", true, 3.2f, -0.8f, 85.0f } },
+        { "Guitar", "Crunch & Rhythm Guitar Bus", -12.0f,
+          { "Guitar", "Crunch & Rhythm Guitar Bus", true, true, 92.0f, { 55.0f, 130.0f, 280.0f, 1200.0f, 2400.0f, 4500.0f, 10500.0f }, { -1.5f, 1.1f, -2.6f, 1.7f, 1.2f, -1.4f, 0.6f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+          { "Guitar", "Crunch & Rhythm Guitar Bus", true, -19.0f, 3.2f, 18.0f, 115.0f, 7.0f, 2.4f, 82.0f },
+          { "Guitar", "Crunch & Rhythm Guitar Bus", true, 3, 40.0f, 0.7f, 44.0f },
+          { "Guitar", "Crunch & Rhythm Guitar Bus", true, 126.0f, true, 130.0f, 1.0f },
+          { "Guitar", "Crunch & Rhythm Guitar Bus", true, 4.0f, -0.6f, 70.0f } },
+        { "Guitar", "Acoustic Strumming Shine", -15.0f,
+          { "Guitar", "Acoustic Strumming Shine", true, true, 85.0f, { 55.0f, 120.0f, 220.0f, 950.0f, 2800.0f, 5400.0f, 12500.0f }, { -1.0f, 0.4f, -2.2f, 0.5f, 1.3f, 1.8f, 2.3f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+          { "Guitar", "Acoustic Strumming Shine", true, -16.0f, 2.2f, 25.0f, 165.0f, 12.0f, 1.5f, 70.0f },
+          { "Guitar", "Acoustic Strumming Shine", true, 2, 20.0f, 1.2f, 32.0f },
+          { "Guitar", "Acoustic Strumming Shine", true, 128.0f, true, 120.0f, 1.5f },
+          { "Guitar", "Acoustic Strumming Shine", true, 2.4f, -1.0f, 100.0f } },
+        { "Piano", "Concert Grand Natural", -16.0f,
+          { "Piano", "Concert Grand Natural", true, true, 38.0f, { 48.0f, 125.0f, 340.0f, 1000.0f, 2600.0f, 5800.0f, 11500.0f }, { 0.6f, 0.8f, -1.5f, 0.4f, 1.1f, 1.3f, 1.5f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+          { "Piano", "Concert Grand Natural", true, -15.0f, 1.8f, 32.0f, 260.0f, 16.0f, 1.2f, 65.0f },
+          { "Piano", "Concert Grand Natural", true, 2, 22.0f, 0.4f, 34.0f },
+          { "Piano", "Concert Grand Natural", true, 122.0f, true, 100.0f, 0.9f },
+          { "Piano", "Concert Grand Natural", true, 1.6f, -1.0f, 160.0f } },
+        { "Piano", "Pop Upright Mix Cut", -13.0f,
+          { "Piano", "Pop Upright Mix Cut", true, true, 65.0f, { 50.0f, 130.0f, 320.0f, 1100.0f, 2400.0f, 4800.0f, 11500.0f }, { -0.8f, 0.5f, -2.0f, 1.4f, 1.9f, 1.6f, 1.2f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+          { "Piano", "Pop Upright Mix Cut", true, -18.0f, 3.0f, 16.0f, 135.0f, 9.0f, 2.4f, 80.0f },
+          { "Piano", "Pop Upright Mix Cut", true, 1, 26.0f, 0.9f, 36.0f },
+          { "Piano", "Pop Upright Mix Cut", true, 116.0f, true, 125.0f, 0.8f },
+          { "Piano", "Pop Upright Mix Cut", true, 3.4f, -0.8f, 90.0f } },
+        { "Piano", "Warm Felt & Lo-Fi Keys", -16.0f,
+          { "Piano", "Warm Felt & Lo-Fi Keys", true, true, 42.0f, { 50.0f, 125.0f, 310.0f, 900.0f, 2400.0f, 5600.0f, 11000.0f }, { 1.0f, 1.6f, 0.8f, 0.2f, -0.9f, -1.8f, -2.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+          { "Piano", "Warm Felt & Lo-Fi Keys", true, -17.0f, 2.3f, 28.0f, 250.0f, 15.0f, 1.8f, 72.0f },
+          { "Piano", "Warm Felt & Lo-Fi Keys", true, 2, 44.0f, -1.4f, 58.0f },
+          { "Piano", "Warm Felt & Lo-Fi Keys", true, 112.0f, true, 110.0f, -0.6f },
+          { "Piano", "Warm Felt & Lo-Fi Keys", true, 2.0f, -1.0f, 145.0f } },
+        { "Drums", "Punchy Drum Bus Smash", -11.0f,
+          { "Drums", "Punchy Drum Bus Smash", true, true, 32.0f, { 55.0f, 110.0f, 340.0f, 900.0f, 2400.0f, 4500.0f, 11000.0f }, { 2.2f, 1.1f, -2.4f, -0.4f, 1.2f, 1.9f, 1.6f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+          { "Drums", "Punchy Drum Bus Smash", true, -22.0f, 4.2f, 30.0f, 95.0f, 5.0f, 3.8f, 55.0f },
+          { "Drums", "Punchy Drum Bus Smash", true, 3, 48.0f, 0.9f, 42.0f },
+          { "Drums", "Punchy Drum Bus Smash", true, 116.0f, true, 135.0f, 1.1f },
+          { "Drums", "Punchy Drum Bus Smash", true, 5.5f, -0.5f, 45.0f } },
+        { "Drums", "Vintage Room Kit", -13.0f,
+          { "Drums", "Vintage Room Kit", true, true, 38.0f, { 55.0f, 115.0f, 350.0f, 900.0f, 2500.0f, 6200.0f, 11500.0f }, { 1.4f, 1.6f, -1.4f, 0.5f, 0.9f, -0.6f, 0.8f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+          { "Drums", "Vintage Room Kit", true, -20.0f, 3.2f, 24.0f, 150.0f, 9.0f, 2.8f, 68.0f },
+          { "Drums", "Vintage Room Kit", true, 2, 38.0f, -0.5f, 50.0f },
+          { "Drums", "Vintage Room Kit", true, 118.0f, true, 120.0f, 0.7f },
+          { "Drums", "Vintage Room Kit", true, 3.8f, -0.8f, 80.0f } },
+        { "Drums", "Tight Modern Transient Kit", -10.0f,
+          { "Drums", "Tight Modern Transient Kit", true, true, 35.0f, { 52.0f, 105.0f, 360.0f, 950.0f, 2800.0f, 5200.0f, 12500.0f }, { 2.0f, 0.8f, -2.8f, -0.5f, 1.6f, 2.1f, 2.2f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+          { "Drums", "Tight Modern Transient Kit", true, -21.0f, 3.6f, 28.0f, 85.0f, 4.0f, 3.2f, 65.0f },
+          { "Drums", "Tight Modern Transient Kit", true, 3, 34.0f, 1.5f, 36.0f },
+          { "Drums", "Tight Modern Transient Kit", true, 120.0f, true, 145.0f, 1.4f },
+          { "Drums", "Tight Modern Transient Kit", true, 6.2f, -0.4f, 40.0f } },
+        { "Bass", "P-Bass Warmth & Growl", -12.0f,
+          { "Bass", "P-Bass Warmth & Growl", true, true, 32.0f, { 55.0f, 120.0f, 320.0f, 1100.0f, 2600.0f, 5200.0f, 10500.0f }, { 2.4f, 1.5f, -1.8f, 1.9f, 1.1f, -0.6f, -1.2f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+          { "Bass", "P-Bass Warmth & Growl", true, -20.0f, 3.8f, 15.0f, 130.0f, 7.0f, 3.0f, 90.0f },
+          { "Bass", "P-Bass Warmth & Growl", true, 1, 46.0f, -0.6f, 48.0f },
+          { "Bass", "P-Bass Warmth & Growl", true, 20.0f, true, 220.0f, -1.5f },
+          { "Bass", "P-Bass Warmth & Growl", true, 4.2f, -0.8f, 120.0f } },
+        { "Bass", "Modern Sub & Synth Bass", -10.0f,
+          { "Bass", "Modern Sub & Synth Bass", true, true, 28.0f, { 45.0f, 100.0f, 290.0f, 850.0f, 2100.0f, 4800.0f, 10000.0f }, { 2.9f, 1.2f, -2.0f, 0.6f, 0.4f, -1.2f, -2.0f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+          { "Bass", "Modern Sub & Synth Bass", true, -22.0f, 4.4f, 12.0f, 125.0f, 6.0f, 3.6f, 95.0f },
+          { "Bass", "Modern Sub & Synth Bass", true, 2, 38.0f, -1.0f, 44.0f },
+          { "Bass", "Modern Sub & Synth Bass", true, 0.0f, true, 240.0f, -2.0f },
+          { "Bass", "Modern Sub & Synth Bass", true, 5.0f, -0.6f, 110.0f } },
+        { "Bass", "Slap & Pick Bass Definition", -12.0f,
+          { "Bass", "Slap & Pick Bass Definition", true, true, 36.0f, { 52.0f, 115.0f, 400.0f, 1000.0f, 2600.0f, 5400.0f, 11000.0f }, { 1.8f, 1.2f, -2.4f, 0.8f, 2.4f, 1.6f, 0.8f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+          { "Bass", "Slap & Pick Bass Definition", true, -19.0f, 3.5f, 18.0f, 110.0f, 6.0f, 2.8f, 85.0f },
+          { "Bass", "Slap & Pick Bass Definition", true, 3, 36.0f, 1.2f, 40.0f },
+          { "Bass", "Slap & Pick Bass Definition", true, 35.0f, true, 190.0f, 0.4f },
+          { "Bass", "Slap & Pick Bass Definition", true, 4.0f, -0.7f, 90.0f } }
     }};
     return presets;
 }
@@ -125,19 +240,15 @@ const std::array<CalibreMasterAudioProcessor::LoudnessTargetSpec, 5>&
 CalibreMasterAudioProcessor::getLoudnessTargets()
 {
     static const std::array<LoudnessTargetSpec, 5> targets {{
-        { "Streaming Standard (Spotify / YouTube)", "Streaming -14", -14.0f, -1.0f, 1.5f,
-          "Optimized for loudness normalization without codec overs." },
-        { "Apple Digital Masters", "Apple -16", -16.0f, -1.0f, 1.5f,
-          "Preserves full transient punch for AAC & Lossless playback." },
-        { "CD / Bandcamp Master", "CD -11", -11.0f, -0.3f, 1.5f,
-          "Competitive commercial density for uncompressed Red Book release." },
-        { "Club & Modern Pop Loud", "Club -9", -9.0f, -0.5f, 1.5f,
-          "High RMS energy with tight low-end mono focus for PA systems." },
-        { "Broadcast EBU R128 / ATSC", "Broadcast -23", -23.0f, -1.0f, 1.0f,
-          "Strict broadcast television & film sync loudness compliance." }
+        { "Streaming Standard (Spotify / YouTube)", "Streaming -14", -14.0f, -1.0f, 1.5f, "Optimized for loudness normalization without harsh codec overs." },
+        { "Apple Digital Masters", "Apple -16", -16.0f, -1.0f, 1.5f, "Preserves full transient punch for AAC/Lossless spatial playback." },
+        { "CD / Bandcamp Master", "CD -11", -11.0f, -0.3f, 1.5f, "Competitive commercial density for uncompressed Red Book release." },
+        { "Club & Modern Pop Loud", "Club -9", -9.0f, -0.5f, 1.5f, "High RMS energy with tight low-end mono focus for PA systems." },
+        { "Broadcast EBU R128 / ATSC", "Broadcast -23", -23.0f, -1.0f, 1.0f, "Strict broadcast television & film sync loudness compliance." }
     }};
     return targets;
 }
+
 
 CalibreMasterAudioProcessor::CalibreMasterAudioProcessor()
     : AudioProcessor(BusesProperties()
@@ -145,6 +256,11 @@ CalibreMasterAudioProcessor::CalibreMasterAudioProcessor()
         .withOutput("Output", juce::AudioChannelSet::stereo(), true)),
       apvts(*this, nullptr, "CalibreMasterState", createParameterLayout())
 {
+    formatManager.registerBasicFormats();
+    gatedBlockEnergies.reserve(kMaxGatedBlocks);
+    lraSortScratch.reserve(kMaxGatedBlocks);
+    buildSyntheticReferenceMix(48000.0);
+
     slotStateA = apvts.copyState();
     slotStateB = apvts.copyState();
 }
@@ -155,92 +271,58 @@ CalibreMasterAudioProcessor::createParameterLayout()
     std::vector<std::unique_ptr<juce::RangedAudioParameter>> p;
     auto pid = [](const char* id) { return juce::ParameterID { id, 1 }; };
 
-    // Global, Input & Output Trim
+    // Global, Input & Output Trim + Loudness-Matched Bypass & Delta Solo
     p.push_back(std::make_unique<juce::AudioParameterBool>(pid("globalBypass"), "Global Bypass", false));
+    p.push_back(std::make_unique<juce::AudioParameterBool>(pid("autoGainMatch"), "Loudness Auto-Gain", false));
+    p.push_back(std::make_unique<juce::AudioParameterBool>(pid("deltaSolo"), "Delta Monitor", false));
     p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("inGain"), "Input Gain",
-  juce::NormalisableRange<float>(-12.0f, 12.0f, 0.1f), 0.0f));
+        juce::NormalisableRange<float>(-12.0f, 12.0f, 0.1f), 0.0f));
     p.push_back(std::make_unique<juce::AudioParameterBool>(pid("monoCheck"), "Mono Check", false));
     p.push_back(std::make_unique<juce::AudioParameterBool>(pid("phaseInvert"), "Phase Invert", false));
     p.push_back(std::make_unique<juce::AudioParameterBool>(pid("swapLR"), "Swap L/R", false));
     p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("outGain"), "Output Trim",
         juce::NormalisableRange<float>(-12.0f, 6.0f, 0.1f), 0.0f));
     p.push_back(std::make_unique<juce::AudioParameterBool>(pid("dimEnabled"), "Monitor Dim -12 dB", false));
+    p.push_back(std::make_unique<juce::AudioParameterChoice>(pid("ditherMode"), "Output Dither",
+        juce::StringArray { "Dither Off", "24-Bit TPDF", "16-Bit Shaped" }, 0));
 
-    // 01. 7-Band Multi-Band Parametric Mastering EQ + HPF
+    // 01. 7-Band Multi-Band Parametric Mastering EQ + HPF (with Per-Band M/S, Dynamic EQ & Solo)
     p.push_back(std::make_unique<juce::AudioParameterBool>(pid("eqEnabled"), "EQ Active", true));
+    p.push_back(std::make_unique<juce::AudioParameterInt>(pid("eqSoloBand"), "EQ Solo Band", 0, 8, 0));
     p.push_back(std::make_unique<juce::AudioParameterBool>(pid("hpEnabled"), "HPF Active", true));
     p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("hpFreq"), "HPF Cutoff",
         juce::NormalisableRange<float>(20.0f, 160.0f, 1.0f, 0.5f), 28.0f));
 
-    p.push_back(std::make_unique<juce::AudioParameterBool>(pid("eqB1On"), "EQ Band 1 Active", true));
-    p.push_back(std::make_unique<juce::AudioParameterChoice>(pid("eqB1Type"), "EQ Band 1 Type",
-        juce::StringArray { "Low Shelf", "Bell", "High Shelf" }, 0));
-    p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("eqB1Freq"), "EQ Band 1 Freq",
-        juce::NormalisableRange<float>(25.0f, 18000.0f, 1.0f, 0.30f), 48.0f));
-    p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("eqB1Gain"), "EQ Band 1 Gain",
-        juce::NormalisableRange<float>(-12.0f, 12.0f, 0.1f), 0.8f));
-    p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("eqB1Q"), "EQ Band 1 Q",
-        juce::NormalisableRange<float>(0.4f, 8.0f, 0.05f, 0.5f), 0.7f));
+    struct BandDefault { int type; float freq; float gain; float q; };
+    const std::array<BandDefault, kNumEqBands> defs {{
+        { 0,    48.0f,  0.8f, 0.7f },
+        { 1,   115.0f,  0.3f, 1.0f },
+        { 1,   310.0f, -0.9f, 1.2f },
+        { 1,   950.0f,  0.0f, 1.1f },
+        { 1,  2600.0f,  0.6f, 1.0f },
+        { 1,  6200.0f,  0.5f, 1.1f },
+        { 2, 12500.0f,  1.3f, 0.7f }
+    }};
 
-    p.push_back(std::make_unique<juce::AudioParameterBool>(pid("eqB2On"), "EQ Band 2 Active", true));
-    p.push_back(std::make_unique<juce::AudioParameterChoice>(pid("eqB2Type"), "EQ Band 2 Type",
-        juce::StringArray { "Low Shelf", "Bell", "High Shelf" }, 1));
-    p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("eqB2Freq"), "EQ Band 2 Freq",
-        juce::NormalisableRange<float>(25.0f, 18000.0f, 1.0f, 0.30f), 115.0f));
-    p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("eqB2Gain"), "EQ Band 2 Gain",
-        juce::NormalisableRange<float>(-12.0f, 12.0f, 0.1f), 0.3f));
-    p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("eqB2Q"), "EQ Band 2 Q",
-        juce::NormalisableRange<float>(0.4f, 8.0f, 0.05f, 0.5f), 1.0f));
-
-    p.push_back(std::make_unique<juce::AudioParameterBool>(pid("eqB3On"), "EQ Band 3 Active", true));
-    p.push_back(std::make_unique<juce::AudioParameterChoice>(pid("eqB3Type"), "EQ Band 3 Type",
-        juce::StringArray { "Low Shelf", "Bell", "High Shelf" }, 1));
-    p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("eqB3Freq"), "EQ Band 3 Freq",
-        juce::NormalisableRange<float>(25.0f, 18000.0f, 1.0f, 0.30f), 310.0f));
-    p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("eqB3Gain"), "EQ Band 3 Gain",
-        juce::NormalisableRange<float>(-12.0f, 12.0f, 0.1f), -0.9f));
-    p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("eqB3Q"), "EQ Band 3 Q",
-        juce::NormalisableRange<float>(0.4f, 8.0f, 0.05f, 0.5f), 1.2f));
-
-    p.push_back(std::make_unique<juce::AudioParameterBool>(pid("eqB4On"), "EQ Band 4 Active", true));
-    p.push_back(std::make_unique<juce::AudioParameterChoice>(pid("eqB4Type"), "EQ Band 4 Type",
-        juce::StringArray { "Low Shelf", "Bell", "High Shelf" }, 1));
-    p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("eqB4Freq"), "EQ Band 4 Freq",
-        juce::NormalisableRange<float>(25.0f, 18000.0f, 1.0f, 0.30f), 950.0f));
-    p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("eqB4Gain"), "EQ Band 4 Gain",
-        juce::NormalisableRange<float>(-12.0f, 12.0f, 0.1f), 0.0f));
-    p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("eqB4Q"), "EQ Band 4 Q",
-        juce::NormalisableRange<float>(0.4f, 8.0f, 0.05f, 0.5f), 1.1f));
-
-    p.push_back(std::make_unique<juce::AudioParameterBool>(pid("eqB5On"), "EQ Band 5 Active", true));
-    p.push_back(std::make_unique<juce::AudioParameterChoice>(pid("eqB5Type"), "EQ Band 5 Type",
-        juce::StringArray { "Low Shelf", "Bell", "High Shelf" }, 1));
-    p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("eqB5Freq"), "EQ Band 5 Freq",
-        juce::NormalisableRange<float>(25.0f, 18000.0f, 1.0f, 0.30f), 2600.0f));
-    p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("eqB5Gain"), "EQ Band 5 Gain",
-        juce::NormalisableRange<float>(-12.0f, 12.0f, 0.1f), 0.6f));
-    p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("eqB5Q"), "EQ Band 5 Q",
-        juce::NormalisableRange<float>(0.4f, 8.0f, 0.05f, 0.5f), 1.0f));
-
-    p.push_back(std::make_unique<juce::AudioParameterBool>(pid("eqB6On"), "EQ Band 6 Active", true));
-    p.push_back(std::make_unique<juce::AudioParameterChoice>(pid("eqB6Type"), "EQ Band 6 Type",
-        juce::StringArray { "Low Shelf", "Bell", "High Shelf" }, 1));
-    p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("eqB6Freq"), "EQ Band 6 Freq",
-        juce::NormalisableRange<float>(25.0f, 18000.0f, 1.0f, 0.30f), 6200.0f));
-    p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("eqB6Gain"), "EQ Band 6 Gain",
-        juce::NormalisableRange<float>(-12.0f, 12.0f, 0.1f), 0.5f));
-    p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("eqB6Q"), "EQ Band 6 Q",
-        juce::NormalisableRange<float>(0.4f, 8.0f, 0.05f, 0.5f), 1.1f));
-
-    p.push_back(std::make_unique<juce::AudioParameterBool>(pid("eqB7On"), "EQ Band 7 Active", true));
-    p.push_back(std::make_unique<juce::AudioParameterChoice>(pid("eqB7Type"), "EQ Band 7 Type",
-        juce::StringArray { "Low Shelf", "Bell", "High Shelf" }, 2));
-    p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("eqB7Freq"), "EQ Band 7 Freq",
-        juce::NormalisableRange<float>(25.0f, 18000.0f, 1.0f, 0.30f), 12500.0f));
-    p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("eqB7Gain"), "EQ Band 7 Gain",
-        juce::NormalisableRange<float>(-12.0f, 12.0f, 0.1f), 1.3f));
-    p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("eqB7Q"), "EQ Band 7 Q",
-        juce::NormalisableRange<float>(0.4f, 8.0f, 0.05f, 0.5f), 0.7f));
+    for (int i = 0; i < kNumEqBands; ++i)
+    {
+        const auto& d = defs[static_cast<size_t>(i)];
+        const juce::String num(i + 1);
+        p.push_back(std::make_unique<juce::AudioParameterBool>(pid(("eqB" + num + "On").toRawUTF8()),
+            "EQ Band " + num + " Active", true));
+        p.push_back(std::make_unique<juce::AudioParameterChoice>(pid(("eqB" + num + "Type").toRawUTF8()),
+            "EQ Band " + num + " Type", juce::StringArray { "Low Shelf", "Bell", "High Shelf" }, d.type));
+        p.push_back(std::make_unique<juce::AudioParameterFloat>(pid(("eqB" + num + "Freq").toRawUTF8()),
+            "EQ Band " + num + " Freq", juce::NormalisableRange<float>(25.0f, 18000.0f, 1.0f, 0.30f), d.freq));
+        p.push_back(std::make_unique<juce::AudioParameterFloat>(pid(("eqB" + num + "Gain").toRawUTF8()),
+            "EQ Band " + num + " Gain", juce::NormalisableRange<float>(-12.0f, 12.0f, 0.1f), d.gain));
+        p.push_back(std::make_unique<juce::AudioParameterFloat>(pid(("eqB" + num + "Q").toRawUTF8()),
+            "EQ Band " + num + " Q", juce::NormalisableRange<float>(0.4f, 8.0f, 0.05f, 0.5f), d.q));
+        p.push_back(std::make_unique<juce::AudioParameterChoice>(pid(("eqB" + num + "Ms").toRawUTF8()),
+            "EQ Band " + num + " Routing", juce::StringArray { "Stereo", "Mid Only", "Side Only" }, 0));
+        p.push_back(std::make_unique<juce::AudioParameterFloat>(pid(("eqB" + num + "Dyn").toRawUTF8()),
+            "EQ Band " + num + " Dynamic", juce::NormalisableRange<float>(-12.0f, 12.0f, 0.1f), 0.0f));
+    }
 
     // 02. Glue Bus Compressor (with Knee)
     p.push_back(std::make_unique<juce::AudioParameterBool>(pid("compEnabled"), "Compressor Active", true));
@@ -258,6 +340,9 @@ CalibreMasterAudioProcessor::createParameterLayout()
         juce::NormalisableRange<float>(0.0f, 12.0f, 0.1f), 1.2f));
     p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("compMix"), "Comp Mix",
         juce::NormalisableRange<float>(0.0f, 100.0f, 1.0f), 70.0f));
+    p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("compScFreq"), "Comp SC HPF",
+        juce::NormalisableRange<float>(20.0f, 160.0f, 1.0f, 0.5f), 60.0f));
+    p.push_back(std::make_unique<juce::AudioParameterBool>(pid("compAutoRel"), "Comp Auto-Release", true));
 
     // 03. Harmonic Exciter (4x Oversampled)
     p.push_back(std::make_unique<juce::AudioParameterBool>(pid("satEnabled"), "Exciter Active", true));
@@ -267,7 +352,7 @@ CalibreMasterAudioProcessor::createParameterLayout()
         juce::NormalisableRange<float>(0.0f, 100.0f, 1.0f), 14.0f));
     p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("satTone"), "Exciter Tone",
         juce::NormalisableRange<float>(-6.0f, 6.0f, 0.1f), 0.2f));
-  p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("satMix"), "Exciter Mix",
+    p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("satMix"), "Exciter Mix",
         juce::NormalisableRange<float>(0.0f, 100.0f, 1.0f), 25.0f));
 
     // 04. M/S Stereo Imager + Low-End Mono Maker
@@ -280,8 +365,9 @@ CalibreMasterAudioProcessor::createParameterLayout()
     p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("sideTilt"), "Side Air",
         juce::NormalisableRange<float>(-6.0f, 6.0f, 0.1f), 0.5f));
 
-    // 05. True-Peak Brickwall Maximizer
+    // 05. True-Peak 3.0 ms Lookahead Brickwall Maximizer
     p.push_back(std::make_unique<juce::AudioParameterBool>(pid("limEnabled"), "Maximizer Active", true));
+    p.push_back(std::make_unique<juce::AudioParameterBool>(pid("limLookahead"), "Lookahead True-Peak", true));
     p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("limDrive"), "Maximizer Push",
         juce::NormalisableRange<float>(0.0f, 18.0f, 0.1f), 4.0f));
     p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("limCeiling"), "True-Peak Ceiling",
@@ -292,53 +378,251 @@ CalibreMasterAudioProcessor::createParameterLayout()
     return { p.begin(), p.end() };
 }
 
+void CalibreMasterAudioProcessor::buildSyntheticReferenceMix(double sr)
+{
+    const double safeSr = sr > 1000.0 ? sr : 48000.0;
+    const int totalSamples = static_cast<int>(safeSr * 8.0); // 8-second seamless loop @ 120 BPM
+    juce::AudioBuffer<float> synth(2, totalSamples);
+    auto* l = synth.getWritePointer(0);
+    auto* r = synth.getWritePointer(1);
+
+    const double twoPi = juce::MathConstants<double>::twoPi;
+    const double beatDur = 0.5; // 120 BPM
+
+    for (int i = 0; i < totalSamples; ++i)
+    {
+        const double t = static_cast<double>(i) / safeSr;
+        const double beatPos = std::fmod(t, beatDur) / beatDur;
+        const int beatIdx = static_cast<int>(std::floor(t / beatDur)) % 16;
+
+        // 1. Punchy 808/Studio Kick on beats 0, 2, 4, 6...
+        double kick = 0.0;
+        if ((beatIdx % 2) == 0)
+        {
+            const double env = std::exp(-beatPos * 9.5);
+            const double pitch = 46.0 + 135.0 * std::exp(-beatPos * 28.0);
+            kick = 0.34 * env * std::sin(twoPi * pitch * (beatPos * beatDur));
+        }
+
+        // 2. Crisp Stereo Snare / Clap on beats 1, 3, 5, 7...
+        double snare = 0.0;
+        if ((beatIdx % 2) == 1)
+        {
+            const double sEnv = std::exp(-beatPos * 14.0);
+            const double body = 0.14 * std::sin(twoPi * 195.0 * t) * std::exp(-beatPos * 22.0);
+            const double nL = std::sin(t * 19453.7) * 43758.5453;
+            const double nR = std::sin(t * 23171.3) * 39123.1271;
+            const double whiteL = (nL - std::floor(nL)) * 2.0 - 1.0;
+            const double whiteR = (nR - std::floor(nR)) * 2.0 - 1.0;
+            snare = body + 0.15 * sEnv * whiteL;
+            r[i] = static_cast<float>(0.15 * sEnv * whiteR);
+        }
+        else
+        {
+            r[i] = 0.0f;
+        }
+
+        // 3. Warm Bassline (Am - F - C - G)
+        static constexpr std::array<double, 4> bassRoots { 55.0, 43.65, 65.41, 49.0 };
+        const double root = bassRoots[static_cast<size_t>((beatIdx / 4) % 4)];
+        const double bassEnv = 0.75 + 0.25 * std::cos(twoPi * beatPos);
+        const double bass = 0.18 * bassEnv * (std::sin(twoPi * root * t) + 0.35 * std::sin(twoPi * root * 2.0 * t));
+
+        // 4. Wide Stereo Synth Pad + Air Shimmer
+        const double padL = 0.09 * (std::sin(twoPi * (root * 4.0) * t)
+                                  + 0.7 * std::sin(twoPi * (root * 5.0 + 0.6) * t)
+                                  + 0.4 * std::sin(twoPi * (root * 8.0) * t));
+        const double padR = 0.09 * (std::sin(twoPi * (root * 4.0 - 0.5) * t)
+                                  + 0.7 * std::sin(twoPi * (root * 5.0) * t)
+                                  + 0.4 * std::sin(twoPi * (root * 8.0 + 0.8) * t));
+
+        // 5. 16th-note Hi-Hat Air
+        const double sixteenthPos = std::fmod(t, beatDur * 0.25) / (beatDur * 0.25);
+        const double hatEnv = std::exp(-sixteenthPos * 26.0);
+        const double hatNoise = std::sin(t * 47123.9) * 19283.7;
+        const double hat = 0.045 * hatEnv * ((hatNoise - std::floor(hatNoise)) * 2.0 - 1.0);
+
+        l[i] = static_cast<float>(kick + snare + bass + padL + hat);
+        r[i] = static_cast<float>(kick + r[i] + bass + padR - hat * 0.85);
+    }
+
+    const juce::SpinLock::ScopedLockType sl(refBufferLock);
+    referenceBuffer = std::move(synth);
+    referenceSampleRate = safeSr;
+    referenceReadPos = 0.0;
+    atomicRefTotalFrames.store(referenceBuffer.getNumSamples(), std::memory_order_relaxed);
+    atomicRefSampleRate.store(safeSr, std::memory_order_relaxed);
+    atomicRefReadPos.store(0.0, std::memory_order_relaxed);
+}
+
+void CalibreMasterAudioProcessor::useBuiltInReferenceMix()
+{
+    hasCustomRefFile.store(false);
+    buildSyntheticReferenceMix(currentSampleRate.load());
+    const juce::SpinLock::ScopedLockType sl(refBufferLock);
+    activeSourceLabel = "Built-In Stereo Reference Mix";
+}
+
+bool CalibreMasterAudioProcessor::loadReferenceAudioFile(const juce::File& file)
+{
+    if (!file.existsAsFile())
+        return false;
+
+    std::unique_ptr<juce::AudioFormatReader> reader(formatManager.createReaderFor(file));
+    if (reader == nullptr || reader->lengthInSamples <= 0)
+        return false;
+
+    const double fileSr = reader->sampleRate > 1000.0 ? reader->sampleRate : 48000.0;
+    const int maxFrames = static_cast<int>(std::min<juce::int64>(reader->lengthInSamples,
+        static_cast<juce::int64>(fileSr * 300.0))); // Up to 5 mins in RAM
+    juce::AudioBuffer<float> loaded(2, maxFrames);
+    loaded.clear();
+    reader->read(&loaded, 0, maxFrames, 0, true, reader->numChannels > 1);
+    if (reader->numChannels == 1)
+        loaded.copyFrom(1, 0, loaded, 0, 0, maxFrames);
+
+    {
+        const juce::SpinLock::ScopedLockType sl(refBufferLock);
+        referenceBuffer = std::move(loaded);
+        referenceSampleRate = fileSr;
+        referenceReadPos = 0.0;
+        atomicRefTotalFrames.store(referenceBuffer.getNumSamples(), std::memory_order_relaxed);
+        atomicRefSampleRate.store(fileSr, std::memory_order_relaxed);
+        atomicRefReadPos.store(0.0, std::memory_order_relaxed);
+        activeSourceLabel = file.getFileName() + " (" + juce::String(fileSr / 1000.0, 1) + " kHz)";
+    }
+    hasCustomRefFile.store(true);
+    auditionPlaying.store(true);
+    return true;
+}
+
+juce::String CalibreMasterAudioProcessor::getActiveSourceName() const
+{
+    if (auditionPlaying.load())
+    {
+        const juce::SpinLock::ScopedLockType sl(refBufferLock);
+        return activeSourceLabel;
+    }
+    if (wrapperType == wrapperType_Standalone)
+        return liveInputEnabled.load() ? "Hardware Live In" : "Standalone Idle";
+    return "DAW / Live Input";
+}
+
+float CalibreMasterAudioProcessor::getAuditionNormalizedPosition() const
+{
+    const int total = atomicRefTotalFrames.load(std::memory_order_relaxed);
+    if (total <= 1) return 0.0f;
+    return juce::jlimit(0.0f, 1.0f,
+        static_cast<float>(atomicRefReadPos.load(std::memory_order_relaxed) / static_cast<double>(total)));
+}
+
+void CalibreMasterAudioProcessor::setAuditionNormalizedPosition(float normPos)
+{
+    const juce::SpinLock::ScopedLockType sl(refBufferLock);
+    const int total = referenceBuffer.getNumSamples();
+    if (total > 1)
+    {
+        referenceReadPos = juce::jlimit(0.0, static_cast<double>(total - 1),
+            static_cast<double>(juce::jlimit(0.0f, 1.0f, normPos)) * static_cast<double>(total));
+        atomicRefReadPos.store(referenceReadPos, std::memory_order_relaxed);
+    }
+}
+
+double CalibreMasterAudioProcessor::getAuditionCurrentSeconds() const
+{
+    const double sr = atomicRefSampleRate.load(std::memory_order_relaxed);
+    return sr > 1000.0 ? (atomicRefReadPos.load(std::memory_order_relaxed) / sr) : 0.0;
+}
+
+double CalibreMasterAudioProcessor::getAuditionTotalSeconds() const
+{
+    const double sr = atomicRefSampleRate.load(std::memory_order_relaxed);
+    const int total = atomicRefTotalFrames.load(std::memory_order_relaxed);
+    return sr > 1000.0 ? (static_cast<double>(total) / sr) : 0.0;
+}
+
 void CalibreMasterAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
 {
     const double sr = sampleRate > 1000.0 ? sampleRate : 48000.0;
     currentSampleRate.store(sr);
     lufsHopTargetSamples = std::max(1, static_cast<int>(std::round(sr * 0.1)));
 
+    if (!hasCustomRefFile.load())
+        buildSyntheticReferenceMix(sr);
+
     juce::dsp::ProcessSpec stereoSpec { sr, static_cast<juce::uint32>(samplesPerBlock), 2 };
     juce::dsp::ProcessSpec monoSpec   { sr, static_cast<juce::uint32>(samplesPerBlock), 1 };
 
-    eqHp.prepare(stereoSpec);
-    for (auto& band : eqBands)
-        band.prepare(stereoSpec);
+    eqHp64.reset();
+    eqSoloFilter64.reset();
+    lastSoloBand = -1;
+    lastSoloFreq = -1.0f;
+    lastSoloQ    = -1.0f;
+    compScHp64.reset();
+    lastCompScFreq = -1.0f;
+    for (int i = 0; i < kNumEqBands; ++i)
+    {
+        const auto idx = static_cast<size_t>(i);
+        eqBands64[idx].reset();
+        eqMidBands64[idx].reset();
+        eqSideBands64[idx].reset();
+        eqDynDetFilters[idx].prepare(monoSpec);
+        eqDynEnvDb[idx] = -96.0f;
+        lastEqFreq[idx] = -1.0f;
+        lastEqGain[idx] = -999.0f;
+        lastEqQ[idx]    = -1.0f;
+        lastEqType[idx] = -1;
+    }
+    lastHpFreq = -1.0f;
 
     satOversampling.initProcessing(static_cast<size_t>(samplesPerBlock));
     satOversampling.reset();
     satToneFilter.prepare(stereoSpec);
+    lastSatTone = -999.0f;
 
     sideMonoMakerHp.prepare(monoSpec);
     sideAirTilt.prepare(monoSpec);
+    lastMmFreq   = -1.0f;
+    lastSideTilt = -999.0f;
 
-    kShelfL.prepare(monoSpec);
-    kShelfR.prepare(monoSpec);
-    kHpL.prepare(monoSpec);
-    kHpR.prepare(monoSpec);
+    limOversampling.initProcessing(static_cast<size_t>(samplesPerBlock));
+    limOversampling.reset();
+    limDelaySamples = juce::jlimit(64, kMaxLookaheadSamples - 1, static_cast<int>(std::round(sr * 4.0 * 0.003)));
+    limDelayL.fill(0.0f);
+    limDelayR.fill(0.0f);
+    limDelayPos = 0;
 
+    kShelf64.reset();
+    kHp64.reset();
     auto kShelfCoeff = juce::dsp::IIR::Coefficients<float>::makeHighShelf(
         sr, 1681.97f, 0.71f, juce::Decibels::decibelsToGain(4.0f));
     auto kHpCoeff = juce::dsp::IIR::Coefficients<float>::makeHighPass(sr, 38.14f, 0.5f);
-    kShelfL.coefficients = kShelfCoeff;
-    kShelfR.coefficients = kShelfCoeff;
-    kHpL.coefficients = kHpCoeff;
-    kHpR.coefficients = kHpCoeff;
+    kShelf64.setFromJuceCoeffs(*kShelfCoeff);
+    kHp64.setFromJuceCoeffs(*kHpCoeff);
 
     dryScratchBuffer.setSize(2, samplesPerBlock);
     preBypassBuffer.setSize(2, samplesPerBlock);
 
     compEnvDb = -96.0f;
+    compFastEnvDb = -96.0f;
     limEnvGain = 1.0f;
+    ditherErrL = 0.0f;
+    ditherErrR = 0.0f;
+    preEnergySmooth = 1e-6;
+    postEnergySmooth = 1e-6;
+    autoGainSmoothDb = 0.0f;
     resetMeters();
     updateFilters();
 
-    setLatencySamples(static_cast<int>(std::round(satOversampling.getLatencyInSamples())));
+    const bool laOn = apvts.getRawParameterValue("limLookahead")->load() > 0.5f;
+    const int osLat = static_cast<int>(std::round(satOversampling.getLatencyInSamples() + limOversampling.getLatencyInSamples()));
+    setLatencySamples(osLat + (laOn ? (limDelaySamples / 4) : 0));
 }
 
 void CalibreMasterAudioProcessor::releaseResources()
 {
     satOversampling.reset();
+    limOversampling.reset();
 }
 
 bool CalibreMasterAudioProcessor::isBusesLayoutSupported(const BusesLayout& layouts) const
@@ -366,16 +650,13 @@ const juce::String CalibreMasterAudioProcessor::getProgramName(int index)
 {
     const auto& presets = getFactoryPresets();
     const int clamped = juce::jlimit(0, static_cast<int>(presets.size()) - 1, index);
-    return presets[static_cast<size_t>(clamped)].name;
+    const auto& pr = presets[static_cast<size_t>(clamped)];
+    return juce::String(pr.category) + " - " + pr.name;
 }
 
-void CalibreMasterAudioProcessor::applyEqPreset(int index)
+void CalibreMasterAudioProcessor::applyEqSpec(const EqModulePreset& pr)
 {
-    const auto& presets = getEqPresets();
-    if (index < 0 || index >= static_cast<int>(presets.size())) return;
-    const auto& pr = presets[static_cast<size_t>(index)];
-
-    setParameterValue("eqEnabled", 1.0f);
+    setParameterValue("eqEnabled", pr.enabled ? 1.0f : 0.0f);
     setParameterValue("hpEnabled", pr.hpEnabled ? 1.0f : 0.0f);
     setParameterValue("hpFreq", pr.hpFreq);
     for (int i = 0; i < kNumEqBands; ++i)
@@ -385,14 +666,13 @@ void CalibreMasterAudioProcessor::applyEqPreset(int index)
         setParameterValue(eqParamId(i, "Freq"), pr.freqs[static_cast<size_t>(i)]);
         setParameterValue(eqParamId(i, "Gain"), pr.gains[static_cast<size_t>(i)]);
         setParameterValue(eqParamId(i, "Q"),    pr.qs[static_cast<size_t>(i)]);
+        setParameterValue(eqParamId(i, "Ms"),   0.0f);
+        setParameterValue(eqParamId(i, "Dyn"),  0.0f);
     }
 }
 
-void CalibreMasterAudioProcessor::applyCompPreset(int index)
+void CalibreMasterAudioProcessor::applyCompSpec(const CompModulePreset& pr)
 {
-    const auto& presets = getCompPresets();
-    if (index < 0 || index >= static_cast<int>(presets.size())) return;
-    const auto& pr = presets[static_cast<size_t>(index)];
     setParameterValue("compEnabled", pr.enabled ? 1.0f : 0.0f);
     setParameterValue("compThresh",  pr.thresh);
     setParameterValue("compRatio",   pr.ratio);
@@ -403,11 +683,8 @@ void CalibreMasterAudioProcessor::applyCompPreset(int index)
     setParameterValue("compMix",     pr.mix);
 }
 
-void CalibreMasterAudioProcessor::applySatPreset(int index)
+void CalibreMasterAudioProcessor::applySatSpec(const SatModulePreset& pr)
 {
-    const auto& presets = getSatPresets();
-    if (index < 0 || index >= static_cast<int>(presets.size())) return;
-    const auto& pr = presets[static_cast<size_t>(index)];
     setParameterValue("satEnabled", pr.enabled ? 1.0f : 0.0f);
     setParameterValue("satMode",    static_cast<float>(pr.mode));
     setParameterValue("satDrive",   pr.drive);
@@ -415,11 +692,8 @@ void CalibreMasterAudioProcessor::applySatPreset(int index)
     setParameterValue("satMix",     pr.mix);
 }
 
-void CalibreMasterAudioProcessor::applyImgPreset(int index)
+void CalibreMasterAudioProcessor::applyImgSpec(const ImgModulePreset& pr)
 {
-    const auto& presets = getImgPresets();
-    if (index < 0 || index >= static_cast<int>(presets.size())) return;
-    const auto& pr = presets[static_cast<size_t>(index)];
     setParameterValue("imgEnabled",    pr.enabled ? 1.0f : 0.0f);
     setParameterValue("imgWidth",      pr.width);
     setParameterValue("monoMakerOn",   pr.monoMakerOn ? 1.0f : 0.0f);
@@ -427,15 +701,47 @@ void CalibreMasterAudioProcessor::applyImgPreset(int index)
     setParameterValue("sideTilt",      pr.sideTilt);
 }
 
-void CalibreMasterAudioProcessor::applyLimPreset(int index)
+void CalibreMasterAudioProcessor::applyLimSpec(const LimModulePreset& pr)
 {
-    const auto& presets = getLimPresets();
-    if (index < 0 || index >= static_cast<int>(presets.size())) return;
-    const auto& pr = presets[static_cast<size_t>(index)];
     setParameterValue("limEnabled", pr.enabled ? 1.0f : 0.0f);
     setParameterValue("limDrive",   pr.drive);
     setParameterValue("limCeiling", pr.ceiling);
     setParameterValue("limRelease", pr.release);
+}
+
+void CalibreMasterAudioProcessor::applyEqPreset(int index)
+{
+    const auto& presets = getEqPresets();
+    if (index < 0 || index >= static_cast<int>(presets.size())) return;
+    applyEqSpec(presets[static_cast<size_t>(index)]);
+}
+
+void CalibreMasterAudioProcessor::applyCompPreset(int index)
+{
+    const auto& presets = getCompPresets();
+    if (index < 0 || index >= static_cast<int>(presets.size())) return;
+    applyCompSpec(presets[static_cast<size_t>(index)]);
+}
+
+void CalibreMasterAudioProcessor::applySatPreset(int index)
+{
+    const auto& presets = getSatPresets();
+    if (index < 0 || index >= static_cast<int>(presets.size())) return;
+    applySatSpec(presets[static_cast<size_t>(index)]);
+}
+
+void CalibreMasterAudioProcessor::applyImgPreset(int index)
+{
+    const auto& presets = getImgPresets();
+    if (index < 0 || index >= static_cast<int>(presets.size())) return;
+    applyImgSpec(presets[static_cast<size_t>(index)]);
+}
+
+void CalibreMasterAudioProcessor::applyLimPreset(int index)
+{
+    const auto& presets = getLimPresets();
+    if (index < 0 || index >= static_cast<int>(presets.size())) return;
+    applyLimSpec(presets[static_cast<size_t>(index)]);
 }
 
 void CalibreMasterAudioProcessor::applyFactoryPreset(int index)
@@ -444,17 +750,21 @@ void CalibreMasterAudioProcessor::applyFactoryPreset(int index)
     if (index < 0 || index >= static_cast<int>(presets.size())) return;
     const auto& pr = presets[static_cast<size_t>(index)];
     activePresetIndex.store(index);
-    applyEqPreset(pr.eqIdx);
-    applyCompPreset(pr.compIdx);
-    applySatPreset(pr.satIdx);
-    applyImgPreset(pr.imgIdx);
-    applyLimPreset(pr.limIdx);
+    applyEqSpec(pr.eq);
+    applyCompSpec(pr.comp);
+    applySatSpec(pr.sat);
+    applyImgSpec(pr.img);
+    applyLimSpec(pr.lim);
 }
 
 void CalibreMasterAudioProcessor::flattenEqBands()
 {
     for (int i = 0; i < kNumEqBands; ++i)
+    {
         setParameterValue(eqParamId(i, "Gain"), 0.0f);
+        setParameterValue(eqParamId(i, "Dyn"),  0.0f);
+        setParameterValue(eqParamId(i, "Ms"),   0.0f);
+    }
 }
 
 void CalibreMasterAudioProcessor::selectSlot(int slotIndex)
@@ -486,11 +796,13 @@ void CalibreMasterAudioProcessor::resetMeters()
     meterShortTermLufs.store(-70.0f);
     meterIntegratedLufs.store(-70.0f);
     meterDynamicRange.store(0.0f);
+    meterLraLu.store(0.0f);
     meterClipCount.store(0);
 }
 
 void CalibreMasterAudioProcessor::copyLatestScopeSamples(
-    float* preMonoOut, float* postMonoOut, float* postLOut, float* postROut, int count) const
+    float* preMonoOut, float* postMonoOut, float* postLOut, float* postROut, int count,
+    float* refMonoOut) const
 {
     const int clampedCount = juce::jlimit(0, kScopeRingSize, count);
     const int head = scopeWritePos.load(std::memory_order_acquire);
@@ -498,10 +810,12 @@ void CalibreMasterAudioProcessor::copyLatestScopeSamples(
 
     for (int i = 0; i < clampedCount; ++i)
     {
-        if (preMonoOut != nullptr)  preMonoOut[i]  = ringPreMono[static_cast<size_t>(readPos)];
-        if (postMonoOut != nullptr) postMonoOut[i] = ringPostMono[static_cast<size_t>(readPos)];
-        if (postLOut != nullptr)    postLOut[i]    = ringPostL[static_cast<size_t>(readPos)];
-        if (postROut != nullptr)    postROut[i]    = ringPostR[static_cast<size_t>(readPos)];
+        const size_t rIdx = static_cast<size_t>(readPos);
+        if (preMonoOut != nullptr)  preMonoOut[i]  = ringPreMono[rIdx];
+        if (postMonoOut != nullptr) postMonoOut[i] = ringPostMono[rIdx];
+        if (postLOut != nullptr)    postLOut[i]    = ringPostL[rIdx];
+        if (postROut != nullptr)    postROut[i]    = ringPostR[rIdx];
+        if (refMonoOut != nullptr)  refMonoOut[i]  = ringRefMono[rIdx];
         readPos = (readPos + 1) % kScopeRingSize;
     }
 }
@@ -514,37 +828,93 @@ void CalibreMasterAudioProcessor::updateFilters()
     const bool hpOn = apvts.getRawParameterValue("hpEnabled")->load() > 0.5f;
     const float hpFreq = juce::jlimit(10.0f, nyquistLimit,
         hpOn ? apvts.getRawParameterValue("hpFreq")->load() : 10.0f);
-    *eqHp.state = *juce::dsp::IIR::Coefficients<float>::makeHighPass(sr, hpFreq, 0.707f);
+    if (std::abs(hpFreq - lastHpFreq) > 0.01f)
+    {
+        auto c = juce::dsp::IIR::Coefficients<float>::makeHighPass(sr, hpFreq, 0.707f);
+        eqHp64.setFromJuceCoeffs(*c);
+        lastHpFreq = hpFreq;
+    }
+
+    const float scFreq = juce::jlimit(20.0f, nyquistLimit, apvts.getRawParameterValue("compScFreq")->load());
+    if (std::abs(scFreq - lastCompScFreq) > 0.05f)
+    {
+        auto scC = juce::dsp::IIR::Coefficients<float>::makeHighPass(sr, scFreq, 0.707f);
+        compScHp64.setFromJuceCoeffs(*scC);
+        lastCompScFreq = scFreq;
+    }
 
     for (int i = 0; i < kNumEqBands; ++i)
     {
+        const auto idx = static_cast<size_t>(i);
         const bool on = apvts.getRawParameterValue(eqParamId(i, "On"))->load() > 0.5f;
         const int type = static_cast<int>(apvts.getRawParameterValue(eqParamId(i, "Type"))->load());
         const float freq = juce::jlimit(20.0f, nyquistLimit,
             apvts.getRawParameterValue(eqParamId(i, "Freq"))->load());
-        const float gainLin = juce::Decibels::decibelsToGain(
-            on ? apvts.getRawParameterValue(eqParamId(i, "Gain"))->load() : 0.0f);
+        const float baseGainDb = on ? apvts.getRawParameterValue(eqParamId(i, "Gain"))->load() : 0.0f;
+        const float dynRangeDb = on ? apvts.getRawParameterValue(eqParamId(i, "Dyn"))->load() : 0.0f;
+
+        float effectiveGainDb = baseGainDb;
+        if (std::abs(dynRangeDb) > 0.05f && on)
+        {
+            const float threshDb = -24.0f;
+            const float over = juce::jlimit(0.0f, 24.0f, eqDynEnvDb[idx] - threshDb);
+            const float normAmt = over / 24.0f;
+            effectiveGainDb = juce::jlimit(-18.0f, 18.0f, baseGainDb + dynRangeDb * normAmt);
+        }
+
         const float q = apvts.getRawParameterValue(eqParamId(i, "Q"))->load();
 
-        if (type == 0)
-            *eqBands[static_cast<size_t>(i)].state = *juce::dsp::IIR::Coefficients<float>::makeLowShelf(sr, freq, 0.707f, gainLin);
-        else if (type == 2)
-            *eqBands[static_cast<size_t>(i)].state = *juce::dsp::IIR::Coefficients<float>::makeHighShelf(sr, freq, 0.707f, gainLin);
-        else
-            *eqBands[static_cast<size_t>(i)].state = *juce::dsp::IIR::Coefficients<float>::makePeakFilter(sr, freq, q, gainLin);
+        if (std::abs(freq - lastEqFreq[idx]) > 0.05f
+            || std::abs(effectiveGainDb - lastEqGain[idx]) > 0.02f
+            || std::abs(q - lastEqQ[idx]) > 0.005f
+            || type != lastEqType[idx])
+        {
+            const float gainLin = juce::Decibels::decibelsToGain(effectiveGainDb);
+            juce::dsp::IIR::Coefficients<float>::Ptr coeff;
+            if (type == 0)
+                coeff = juce::dsp::IIR::Coefficients<float>::makeLowShelf(sr, freq, 0.707f, gainLin);
+            else if (type == 2)
+                coeff = juce::dsp::IIR::Coefficients<float>::makeHighShelf(sr, freq, 0.707f, gainLin);
+            else
+                coeff = juce::dsp::IIR::Coefficients<float>::makePeakFilter(sr, freq, q, gainLin);
+
+            eqBands64[idx].setFromJuceCoeffs(*coeff);
+            eqMidBands64[idx].setFromJuceCoeffs(*coeff);
+            eqSideBands64[idx].setFromJuceCoeffs(*coeff);
+
+            if (std::abs(freq - lastEqFreq[idx]) > 0.05f || std::abs(q - lastEqQ[idx]) > 0.005f)
+                eqDynDetFilters[idx].coefficients = juce::dsp::IIR::Coefficients<float>::makeBandPass(sr, freq, std::max(0.7f, q));
+
+            lastEqFreq[idx] = freq;
+            lastEqGain[idx] = effectiveGainDb;
+            lastEqQ[idx]    = q;
+            lastEqType[idx] = type;
+        }
     }
 
-    *satToneFilter.state = *juce::dsp::IIR::Coefficients<float>::makeHighShelf(
-        sr, 3200.0f, 0.707f,
-        juce::Decibels::decibelsToGain(apvts.getRawParameterValue("satTone")->load()));
+    const float satTone = apvts.getRawParameterValue("satTone")->load();
+    if (std::abs(satTone - lastSatTone) > 0.01f)
+    {
+        *satToneFilter.state = *juce::dsp::IIR::Coefficients<float>::makeHighShelf(
+            sr, 3200.0f, 0.707f, juce::Decibels::decibelsToGain(satTone));
+        lastSatTone = satTone;
+    }
 
     const bool monoMakerOn = apvts.getRawParameterValue("monoMakerOn")->load() > 0.5f;
     const float mmFreq = juce::jlimit(10.0f, nyquistLimit,
         monoMakerOn ? apvts.getRawParameterValue("monoMakerFreq")->load() : 10.0f);
-    sideMonoMakerHp.coefficients = juce::dsp::IIR::Coefficients<float>::makeHighPass(sr, mmFreq, 0.707f);
-    sideAirTilt.coefficients = juce::dsp::IIR::Coefficients<float>::makeHighShelf(
-        sr, 1800.0f, 0.707f,
-        juce::Decibels::decibelsToGain(apvts.getRawParameterValue("sideTilt")->load()));
+    const float sideTilt = apvts.getRawParameterValue("sideTilt")->load();
+    if (std::abs(mmFreq - lastMmFreq) > 0.05f)
+    {
+        sideMonoMakerHp.coefficients = juce::dsp::IIR::Coefficients<float>::makeHighPass(sr, mmFreq, 0.707f);
+        lastMmFreq = mmFreq;
+    }
+    if (std::abs(sideTilt - lastSideTilt) > 0.01f)
+    {
+        sideAirTilt.coefficients = juce::dsp::IIR::Coefficients<float>::makeHighShelf(
+            sr, 1800.0f, 0.707f, juce::Decibels::decibelsToGain(sideTilt));
+        lastSideTilt = sideTilt;
+    }
 }
 
 float CalibreMasterAudioProcessor::applySaturationSample(float x, int mode, float driveNorm)
@@ -576,7 +946,7 @@ float CalibreMasterAudioProcessor::applySaturationSample(float x, int mode, floa
 float CalibreMasterAudioProcessor::applyBrickwallSample(float x, float ceilingLin)
 {
     const float ceil = juce::jlimit(0.05f, 0.999f, ceilingLin);
-    const float kneeStart = ceil * 0.92f;
+    const float kneeStart = ceil * 0.94f;
     const float absX = std::abs(x);
     float out = absX;
     if (absX > kneeStart)
@@ -599,12 +969,11 @@ void CalibreMasterAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
     if (resetMetersFlag.exchange(false))
     {
         lufsBlocks.fill(0.0);
+        gatedBlockEnergies.clear();
         lufsBlockCursor = 0;
         lufsBlocksFilled = 0;
         lufsHopAccum = 0.0;
         lufsHopSamples = 0;
-        integratedEnergySum = 0.0;
-        integratedBlockCount = 0;
         runningTruePeakMax = -96.0f;
         runningClipCount = 0;
         smoothPeakL = -96.0f;
@@ -616,10 +985,76 @@ void CalibreMasterAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
     if (preBypassBuffer.getNumSamples() < numSamples)
         preBypassBuffer.setSize(2, numSamples, false, false, true);
 
+    // In Standalone mode, mute live hardware input preamps unless Audition or Live In is active
+    const bool playRef = auditionPlaying.load();
+    const bool liveIn  = liveInputEnabled.load();
+    if (wrapperType == wrapperType_Standalone && !playRef && !liveIn)
+    {
+        buffer.clear();
+    }
+
+    // Feed built-in reference mix or loaded audio file with automatic sample-rate adaptation
+    if (playRef)
+    {
+        const juce::SpinLock::ScopedTryLockType sl(refBufferLock);
+        if (sl.isLocked() && referenceBuffer.getNumSamples() > 1)
+        {
+            const int refLen = referenceBuffer.getNumSamples();
+            const double hostSr = currentSampleRate.load() > 1000.0 ? currentSampleRate.load() : 48000.0;
+            const double stepRatio = referenceSampleRate / hostSr;
+            const auto* refL = referenceBuffer.getReadPointer(0);
+            const auto* refR = referenceBuffer.getReadPointer(1);
+            auto* dstL = buffer.getWritePointer(0);
+            auto* dstR = buffer.getWritePointer(1);
+
+            const double pi = juce::MathConstants<double>::pi;
+            for (int i = 0; i < numSamples; ++i)
+            {
+                const int center = static_cast<int>(std::floor(referenceReadPos));
+                const double frac = referenceReadPos - static_cast<double>(center);
+                if (std::abs(frac) < 1e-7)
+                {
+                    const int idx = center % refLen;
+                    dstL[i] = refL[idx];
+                    dstR[i] = refR[idx];
+                }
+                else
+                {
+                    double accL = 0.0, accR = 0.0, wSum = 0.0;
+                    for (int tap = -3; tap <= 4; ++tap)
+                    {
+                        const double x = frac - static_cast<double>(tap);
+                        const double pix = pi * x;
+                        const double w = (std::sin(pix) / pix) * (std::sin(pix * 0.25) / (pix * 0.25));
+                        const int sIdx = (center + tap + refLen) % refLen;
+                        accL += w * static_cast<double>(refL[sIdx]);
+                        accR += w * static_cast<double>(refR[sIdx]);
+                        wSum += w;
+                    }
+                    const double invW = wSum > 1e-9 ? (1.0 / wSum) : 1.0;
+                    dstL[i] = static_cast<float>(accL * invW);
+                    dstR[i] = static_cast<float>(accR * invW);
+                }
+
+                referenceReadPos += stepRatio;
+                if (referenceReadPos >= static_cast<double>(refLen))
+                    referenceReadPos = std::fmod(referenceReadPos, static_cast<double>(refLen));
+            }
+            atomicRefReadPos.store(referenceReadPos, std::memory_order_relaxed);
+        }
+    }
+
     updateFilters();
 
     const double sr = currentSampleRate.load();
-    const bool bypassed = apvts.getRawParameterValue("globalBypass")->load() > 0.5f;
+    const bool bypassed  = apvts.getRawParameterValue("globalBypass")->load() > 0.5f;
+    const bool autoGain  = apvts.getRawParameterValue("autoGainMatch")->load() > 0.5f;
+    const bool deltaSolo = apvts.getRawParameterValue("deltaSolo")->load() > 0.5f;
+    const bool laEnabled = apvts.getRawParameterValue("limLookahead")->load() > 0.5f;
+
+    const int osLat = static_cast<int>(std::round(satOversampling.getLatencyInSamples() + limOversampling.getLatencyInSamples()));
+    setLatencySamples(osLat + (laEnabled ? (limDelaySamples / 4) : 0));
+
     const float inGain = juce::Decibels::decibelsToGain(apvts.getRawParameterValue("inGain")->load());
     const float polarity = apvts.getRawParameterValue("phaseInvert")->load() > 0.5f ? -1.0f : 1.0f;
     const bool monoCheck = apvts.getRawParameterValue("monoCheck")->load() > 0.5f;
@@ -659,42 +1094,149 @@ void CalibreMasterAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
         juce::dsp::AudioBlock<float> block(buffer);
         juce::dsp::ProcessContextReplacing<float> context(block);
 
-        // 01. 7-Band Multi-Band Parametric EQ + HPF
-        if (apvts.getRawParameterValue("eqEnabled")->load() > 0.5f)
+        // 01. 64-Bit 7-Band Parametric EQ + Sub HPF (Stereo / Mid / Side + Dynamic EQ + Band Solo)
+        const int soloBand = static_cast<int>(apvts.getRawParameterValue("eqSoloBand")->load());
+        if (soloBand >= 1 && soloBand <= 8 && apvts.getRawParameterValue("eqEnabled")->load() > 0.5f)
         {
-            eqHp.process(context);
-            for (auto& band : eqBands)
-                band.process(context);
+            const float nyq = static_cast<float>(sr * 0.47);
+            float sFreq = 1000.0f;
+            float sQ    = 2.0f;
+            int   sMs   = 0;
+
+            if (soloBand == 1)
+            {
+                sFreq = juce::jlimit(20.0f, nyq, apvts.getRawParameterValue("hpFreq")->load());
+                sQ    = 0.707f;
+            }
+            else
+            {
+                const int bIdx = soloBand - 2;
+                sFreq = juce::jlimit(20.0f, nyq, apvts.getRawParameterValue(eqParamId(bIdx, "Freq"))->load());
+                sQ    = std::max(0.7f, apvts.getRawParameterValue(eqParamId(bIdx, "Q"))->load());
+                sMs   = static_cast<int>(apvts.getRawParameterValue(eqParamId(bIdx, "Ms"))->load());
+            }
+
+            if (soloBand != lastSoloBand || std::abs(sFreq - lastSoloFreq) > 0.05f || std::abs(sQ - lastSoloQ) > 0.005f)
+            {
+                auto sc = (soloBand == 1)
+                    ? juce::dsp::IIR::Coefficients<float>::makeHighPass(sr, sFreq, sQ)
+                    : juce::dsp::IIR::Coefficients<float>::makeBandPass(sr, sFreq, sQ);
+                eqSoloFilter64.setFromJuceCoeffs(*sc);
+                lastSoloBand = soloBand;
+                lastSoloFreq = sFreq;
+                lastSoloQ    = sQ;
+            }
+
+            auto* l = buffer.getWritePointer(0);
+            auto* r = buffer.getWritePointer(1);
+            for (int i = 0; i < numSamples; ++i)
+            {
+                if (sMs == 0)
+                {
+                    eqSoloFilter64.processStereo(l[i], r[i]);
+                }
+                else
+                {
+                    float mid  = 0.5f * (l[i] + r[i]);
+                    float side = 0.5f * (l[i] - r[i]);
+                    if (sMs == 1) { mid = eqSoloFilter64.processMono(mid); side = 0.0f; }
+                    else          { side = eqSoloFilter64.processMono(side); mid = 0.0f; }
+                    l[i] = mid + side;
+                    r[i] = mid - side;
+                }
+            }
+        }
+        else if (apvts.getRawParameterValue("eqEnabled")->load() > 0.5f)
+        {
+            auto* l = buffer.getWritePointer(0);
+            auto* r = buffer.getWritePointer(1);
+            for (int i = 0; i < numSamples; ++i)
+                eqHp64.processStereo(l[i], r[i]);
+
+            const float dynAtt = std::exp(-1.0f / static_cast<float>(sr * 0.015));
+            const float dynRel = std::exp(-1.0f / static_cast<float>(sr * 0.140));
+
+            for (int b = 0; b < kNumEqBands; ++b)
+            {
+                const auto idx = static_cast<size_t>(b);
+                const bool on = apvts.getRawParameterValue(eqParamId(b, "On"))->load() > 0.5f;
+                if (!on) continue;
+
+                const float dynAmt = apvts.getRawParameterValue(eqParamId(b, "Dyn"))->load();
+                if (std::abs(dynAmt) > 0.05f)
+                {
+                    for (int i = 0; i < numSamples; ++i)
+                    {
+                        const float mono = 0.5f * (l[i] + r[i]);
+                        const float det = std::abs(eqDynDetFilters[idx].processSample(mono));
+                        const float dDb = juce::Decibels::gainToDecibels(det, -96.0f);
+                        eqDynEnvDb[idx] = (dDb > eqDynEnvDb[idx])
+                            ? (dynAtt * eqDynEnvDb[idx] + (1.0f - dynAtt) * dDb)
+                            : (dynRel * eqDynEnvDb[idx] + (1.0f - dynRel) * dDb);
+                    }
+                }
+
+                const int msMode = static_cast<int>(apvts.getRawParameterValue(eqParamId(b, "Ms"))->load());
+                if (msMode == 0)
+                {
+                    for (int i = 0; i < numSamples; ++i)
+                        eqBands64[idx].processStereo(l[i], r[i]);
+                }
+                else
+                {
+                    for (int i = 0; i < numSamples; ++i)
+                    {
+                        float mid  = 0.5f * (l[i] + r[i]);
+                        float side = 0.5f * (l[i] - r[i]);
+                        if (msMode == 1) mid  = eqMidBands64[idx].processMono(mid);
+                        else             side = eqSideBands64[idx].processMono(side);
+                        l[i] = mid + side;
+                        r[i] = mid - side;
+                    }
+                }
+            }
         }
 
-        // 02. Stereo-Linked Soft-Knee VCA Bus Compressor
+        // 02. Stereo-Linked Soft-Knee VCA Bus Compressor (Sidechain HPF + Program Auto-Release)
         if (apvts.getRawParameterValue("compEnabled")->load() > 0.5f)
         {
             const float threshDb = apvts.getRawParameterValue("compThresh")->load();
             const float ratio    = std::max(1.0f, apvts.getRawParameterValue("compRatio")->load());
             const float attMs    = std::max(0.5f, apvts.getRawParameterValue("compAttack")->load());
             const float relMs    = std::max(20.0f, apvts.getRawParameterValue("compRelease")->load());
+            const bool  autoRel  = apvts.getRawParameterValue("compAutoRel")->load() > 0.5f;
             const float kneeDb   = std::max(0.0f, apvts.getRawParameterValue("compKnee")->load());
             const float makeup   = juce::Decibels::decibelsToGain(apvts.getRawParameterValue("compMakeup")->load());
             const float wet      = apvts.getRawParameterValue("compMix")->load() * 0.01f;
             const float dry      = 1.0f - wet;
 
-            const float attCoeff = std::exp(-1.0f / static_cast<float>(sr * (attMs * 0.001)));
-            const float relCoeff = std::exp(-1.0f / static_cast<float>(sr * (relMs * 0.001)));
-            const float halfKnee = kneeDb * 0.5f;
+            const float attCoeff     = std::exp(-1.0f / static_cast<float>(sr * (attMs * 0.001)));
+            const float slowRelCoeff = std::exp(-1.0f / static_cast<float>(sr * (relMs * 0.001)));
+            const float fastRelCoeff = std::exp(-1.0f / static_cast<float>(sr * 0.045));
+            const float halfKnee     = kneeDb * 0.5f;
 
             auto* l = buffer.getWritePointer(0);
             auto* r = buffer.getWritePointer(1);
 
             for (int i = 0; i < numSamples; ++i)
             {
-                const float detector = std::max(std::abs(l[i]), std::abs(r[i]));
+                float scL = l[i], scR = r[i];
+                compScHp64.processStereo(scL, scR);
+                const float detector = std::max(std::abs(scL), std::abs(scR));
                 const float inDb = juce::Decibels::gainToDecibels(detector, -96.0f);
 
                 if (inDb > compEnvDb)
-                    compEnvDb = attCoeff * compEnvDb + (1.0f - attCoeff) * inDb;
+                {
+                    compEnvDb     = attCoeff * compEnvDb     + (1.0f - attCoeff) * inDb;
+                    compFastEnvDb = attCoeff * compFastEnvDb + (1.0f - attCoeff) * inDb;
+                }
                 else
-                    compEnvDb = relCoeff * compEnvDb + (1.0f - relCoeff) * inDb;
+                {
+                    compFastEnvDb = fastRelCoeff * compFastEnvDb + (1.0f - fastRelCoeff) * inDb;
+                    compEnvDb     = slowRelCoeff * compEnvDb     + (1.0f - slowRelCoeff) * inDb;
+                    if (autoRel)
+                        compEnvDb = 0.65f * compEnvDb + 0.35f * compFastEnvDb;
+                }
 
                 float grDb = 0.0f;
                 const float overDb = compEnvDb - threshDb;
@@ -767,44 +1309,138 @@ void CalibreMasterAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
             }
         }
 
-        // 05. True-Peak Brickwall Maximizer
+        // 05. 4x Oversampled 3.0 ms Lookahead True-Peak Brickwall Maximizer
         if (apvts.getRawParameterValue("limEnabled")->load() > 0.5f)
         {
             const float driveGain  = juce::Decibels::decibelsToGain(apvts.getRawParameterValue("limDrive")->load());
             const float ceilingDb  = apvts.getRawParameterValue("limCeiling")->load();
             const float ceilingLin = juce::Decibels::decibelsToGain(ceilingDb);
-            const float threshLin  = juce::Decibels::decibelsToGain(std::max(-24.0f, ceilingDb - 0.35f));
+            const float threshLin  = juce::Decibels::decibelsToGain(std::max(-24.0f, ceilingDb - 0.15f));
             const float relMs      = std::max(10.0f, apvts.getRawParameterValue("limRelease")->load());
-            const float relCoeff   = std::exp(-1.0f / static_cast<float>(sr * (relMs * 0.001)));
+            const double osSr      = sr * 4.0;
+            const float relCoeff   = std::exp(-1.0f / static_cast<float>(osSr * (relMs * 0.001)));
+            const float attCoeff   = laEnabled
+                ? std::exp(-1.0f / std::max(1.0f, static_cast<float>(limDelaySamples) * 0.35f))
+                : 0.0f;
 
-            auto* l = buffer.getWritePointer(0);
-            auto* r = buffer.getWritePointer(1);
+            auto osBlock = limOversampling.processSamplesUp(block);
+            const size_t osSamples = osBlock.getNumSamples();
+            auto* osL = osBlock.getChannelPointer(0);
+            auto* osR = osBlock.getChannelPointer(1);
 
-            for (int i = 0; i < numSamples; ++i)
+            for (size_t i = 0; i < osSamples; ++i)
             {
-                const float sl = l[i] * driveGain;
-                const float srSample = r[i] * driveGain;
-                const float peak = std::max(std::abs(sl), std::abs(srSample));
+                const float inL = osL[i] * driveGain;
+                const float inR = osR[i] * driveGain;
+
+                const float peak = std::max(std::abs(inL), std::abs(inR));
                 const float desiredGain = (peak > threshLin) ? (threshLin / std::max(peak, 1e-6f)) : 1.0f;
 
                 if (desiredGain < limEnvGain)
-                    limEnvGain = desiredGain;
+                {
+                    if (laEnabled)
+                        limEnvGain = std::min(desiredGain, attCoeff * limEnvGain + (1.0f - attCoeff) * desiredGain);
+                    else
+                        limEnvGain = desiredGain;
+                }
                 else
+                {
                     limEnvGain = relCoeff * limEnvGain + (1.0f - relCoeff) * desiredGain;
+                }
+
+                float procL = inL;
+                float procR = inR;
+                if (laEnabled)
+                {
+                    const size_t dIdx = static_cast<size_t>(limDelayPos);
+                    procL = limDelayL[dIdx];
+                    procR = limDelayR[dIdx];
+                    limDelayL[dIdx] = inL;
+                    limDelayR[dIdx] = inR;
+                    limDelayPos = (limDelayPos + 1) % limDelaySamples;
+                }
 
                 const float grDb = juce::Decibels::gainToDecibels(limEnvGain, -48.0f);
                 if (grDb < limGrBlockMin)
                     limGrBlockMin = grDb;
 
-                l[i] = applyBrickwallSample(sl * limEnvGain, ceilingLin);
-                r[i] = applyBrickwallSample(srSample * limEnvGain, ceilingLin);
+                osL[i] = applyBrickwallSample(procL * limEnvGain, ceilingLin);
+                osR[i] = applyBrickwallSample(procR * limEnvGain, ceilingLin);
             }
+            limOversampling.processSamplesDown(block);
         }
     }
 
+    // Loudness-Matched Auto-Gain Compensation
+    double blockPreSq = 0.0, blockPostSq = 0.0;
+    {
+        const auto* preL = preBypassBuffer.getReadPointer(0);
+        const auto* preR = preBypassBuffer.getReadPointer(1);
+        const auto* outL = buffer.getReadPointer(0);
+        const auto* outR = buffer.getReadPointer(1);
+        for (int i = 0; i < numSamples; ++i)
+        {
+            blockPreSq  += 0.5 * (static_cast<double>(preL[i]) * preL[i] + static_cast<double>(preR[i]) * preR[i]);
+            blockPostSq += 0.5 * (static_cast<double>(outL[i]) * outL[i] + static_cast<double>(outR[i]) * outR[i]);
+        }
+    }
+    const double agAlpha = std::exp(-static_cast<double>(numSamples) / (sr * 0.4));
+    preEnergySmooth  = agAlpha * preEnergySmooth  + (1.0 - agAlpha) * (blockPreSq / numSamples);
+    postEnergySmooth = agAlpha * postEnergySmooth + (1.0 - agAlpha) * (blockPostSq / numSamples);
+
+    float targetAutoGainDb = 0.0f;
+    if (preEnergySmooth > 1e-7 && postEnergySmooth > 1e-7 && !bypassed)
+    {
+        const float deltaDb = static_cast<float>(10.0 * std::log10(preEnergySmooth / postEnergySmooth));
+        targetAutoGainDb = juce::jlimit(-18.0f, 12.0f, deltaDb);
+    }
+    autoGainSmoothDb = 0.85f * autoGainSmoothDb + 0.15f * targetAutoGainDb;
+    meterAutoGainDb.store(autoGainSmoothDb);
+
     const float dimOffset = apvts.getRawParameterValue("dimEnabled")->load() > 0.5f ? -12.0f : 0.0f;
-    const float outGain = juce::Decibels::decibelsToGain(apvts.getRawParameterValue("outGain")->load() + dimOffset);
+    const float autoGainOffset = autoGain ? autoGainSmoothDb : 0.0f;
+    const float outGain = juce::Decibels::decibelsToGain(
+        apvts.getRawParameterValue("outGain")->load() + dimOffset + autoGainOffset);
     buffer.applyGain(outGain);
+
+    // Delta Monitor Solo (Outputs Post - Pre difference signal)
+    if (deltaSolo && !bypassed)
+    {
+        const auto* preL = preBypassBuffer.getReadPointer(0);
+        const auto* preR = preBypassBuffer.getReadPointer(1);
+        auto* outL = buffer.getWritePointer(0);
+        auto* outR = buffer.getWritePointer(1);
+        for (int i = 0; i < numSamples; ++i)
+        {
+            outL[i] -= preL[i];
+            outR[i] -= preR[i];
+        }
+    }
+
+    // Mastering TPDF / Noise-Shaped Output Dithering (24-Bit or 16-Bit CD/Streaming)
+    const int ditherMode = static_cast<int>(apvts.getRawParameterValue("ditherMode")->load());
+    if (ditherMode > 0)
+    {
+        const float scale = (ditherMode == 1) ? 8388608.0f : 32768.0f; // 2^23 vs 2^15
+        const float invScale = 1.0f / scale;
+        const float shapeFb = (ditherMode == 2) ? 0.5f : 0.0f;
+        auto* outL = buffer.getWritePointer(0);
+        auto* outR = buffer.getWritePointer(1);
+        for (int i = 0; i < numSamples; ++i)
+        {
+            const float tpdfL = (ditherRng.nextFloat() - ditherRng.nextFloat()) * invScale;
+            const float inL   = outL[i] - shapeFb * ditherErrL;
+            const float qL    = std::round((inL + tpdfL) * scale) * invScale;
+            ditherErrL        = qL - inL;
+            outL[i]           = qL;
+
+            const float tpdfR = (ditherRng.nextFloat() - ditherRng.nextFloat()) * invScale;
+            const float inR   = outR[i] - shapeFb * ditherErrR;
+            const float qR    = std::round((inR + tpdfR) * scale) * invScale;
+            ditherErrR        = qR - inR;
+            outR[i]           = qR;
+        }
+    }
 
     // Telemetry + Scope Ring Buffer
     const auto* preL = preBypassBuffer.getReadPointer(0);
@@ -838,22 +1474,24 @@ void CalibreMasterAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
         prevL[0] = prevL[1]; prevL[1] = prevL[2]; prevL[2] = sl;
         prevR[0] = prevR[1]; prevR[1] = prevR[2]; prevR[2] = srSample;
 
-        const float kl = kHpL.processSample(kShelfL.processSample(sl));
-        const float kr = kHpR.processSample(kShelfR.processSample(srSample));
+        float kl = sl, kr = srSample;
+        kShelf64.processStereo(kl, kr);
+        kHp64.processStereo(kl, kr);
         lufsHopAccum += static_cast<double>(kl) * kl + static_cast<double>(kr) * kr;
         ++lufsHopSamples;
 
         if (lufsHopSamples >= lufsHopTargetSamples)
         {
-            const double meanSq = lufsHopAccum / static_cast<double>(lufsHopSamples);
+            const double hopMeanSq = lufsHopAccum / static_cast<double>(lufsHopSamples);
             lufsHopAccum = 0.0;
             lufsHopSamples = 0;
 
-            lufsBlocks[static_cast<size_t>(lufsBlockCursor)] = meanSq;
+            lufsBlocks[static_cast<size_t>(lufsBlockCursor)] = hopMeanSq;
             lufsBlockCursor = (lufsBlockCursor + 1) % kLufsWindowBlocks;
             if (lufsBlocksFilled < kLufsWindowBlocks)
                 ++lufsBlocksFilled;
 
+            // Momentary (400 ms = 4 hops)
             const int mCount = std::min(4, lufsBlocksFilled);
             double mSum = 0.0;
             for (int k = 0; k < mCount; ++k)
@@ -861,20 +1499,56 @@ void CalibreMasterAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
             const double mAvg = mCount > 0 ? mSum / mCount : 0.0;
             meterMomentaryLufs.store(mAvg > 1e-8 ? static_cast<float>(-0.691 + 10.0 * std::log10(mAvg)) : -70.0f);
 
+            // Short-Term (3.0 s = 30 hops)
             double sSum = 0.0;
             for (int k = 0; k < lufsBlocksFilled; ++k)
                 sSum += lufsBlocks[static_cast<size_t>(k)];
             const double sAvg = lufsBlocksFilled > 0 ? sSum / lufsBlocksFilled : 0.0;
             meterShortTermLufs.store(sAvg > 1e-8 ? static_cast<float>(-0.691 + 10.0 * std::log10(sAvg)) : -70.0f);
 
-            const double blockLufs = meanSq > 1e-8 ? (-0.691 + 10.0 * std::log10(meanSq)) : -120.0;
-            if (blockLufs > -68.0)
+            // ITU-R BS.1770-4 Two-Stage Gated Integrated LUFS (-70 LUFS abs + -10 LU rel) & LRA
+            if (mCount == 4 && mAvg > 1e-8)
             {
-                integratedEnergySum += meanSq;
-                ++integratedBlockCount;
+                const double blockLufs = -0.691 + 10.0 * std::log10(mAvg);
+                if (blockLufs > -70.0)
+                {
+                    if (static_cast<int>(gatedBlockEnergies.size()) >= kMaxGatedBlocks)
+                        gatedBlockEnergies.erase(gatedBlockEnergies.begin());
+                    gatedBlockEnergies.push_back(mAvg);
+
+                    double ungatedSum = 0.0;
+                    for (double e : gatedBlockEnergies) ungatedSum += e;
+                    const double ungatedAvg = ungatedSum / static_cast<double>(gatedBlockEnergies.size());
+                    const double relThreshLufs = (-0.691 + 10.0 * std::log10(std::max(1e-12, ungatedAvg))) - 10.0;
+                    const double relThreshLin  = std::pow(10.0, (relThreshLufs + 0.691) / 10.0);
+
+                    double gatedSum = 0.0;
+                    int gatedCount = 0;
+                    lraSortScratch.clear();
+                    for (double e : gatedBlockEnergies)
+                    {
+                        if (e >= relThreshLin)
+                        {
+                            gatedSum += e;
+                            ++gatedCount;
+                            lraSortScratch.push_back(-0.691 + 10.0 * std::log10(e));
+                        }
+                    }
+                    if (gatedCount > 0)
+                    {
+                        const double iAvg = gatedSum / static_cast<double>(gatedCount);
+                        meterIntegratedLufs.store(static_cast<float>(-0.691 + 10.0 * std::log10(iAvg)));
+                    }
+                    if (lraSortScratch.size() >= 4)
+                    {
+                        std::sort(lraSortScratch.begin(), lraSortScratch.end());
+                        const size_t p10 = static_cast<size_t>(lraSortScratch.size() * 0.10);
+                        const size_t p95 = std::min(lraSortScratch.size() - 1,
+                            static_cast<size_t>(lraSortScratch.size() * 0.95));
+                        meterLraLu.store(static_cast<float>(std::max(0.0, lraSortScratch[p95] - lraSortScratch[p10])));
+                    }
+                }
             }
-            const double iAvg = integratedBlockCount > 0 ? (integratedEnergySum / integratedBlockCount) : 0.0;
-            meterIntegratedLufs.store(iAvg > 1e-8 ? static_cast<float>(-0.691 + 10.0 * std::log10(iAvg)) : -70.0f);
         }
 
         const size_t idx = static_cast<size_t>(wPos);
@@ -882,6 +1556,7 @@ void CalibreMasterAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
         ringPostMono[idx] = 0.5f * (sl + srSample);
         ringPostL[idx]    = sl;
         ringPostR[idx]    = srSample;
+        ringRefMono[idx]  = playRef ? ringPreMono[idx] : 0.0f;
         wPos = (wPos + 1) % kScopeRingSize;
     }
 
@@ -930,6 +1605,7 @@ void CalibreMasterAudioProcessor::getStateInformation(juce::MemoryBlock& destDat
     auto state = apvts.copyState();
     state.setProperty("activeTargetIndex", activeTargetIndex.load(), nullptr);
     state.setProperty("activePresetIndex", activePresetIndex.load(), nullptr);
+    state.setProperty("tonalZoneIndex",    tonalZoneIndex.load(), nullptr);
     std::unique_ptr<juce::XmlElement> xml(state.createXml());
     copyXmlToBinary(*xml, destData);
 }
@@ -944,6 +1620,8 @@ void CalibreMasterAudioProcessor::setStateInformation(const void* data, int size
             activeTargetIndex.store(static_cast<int>(tree.getProperty("activeTargetIndex")));
         if (tree.hasProperty("activePresetIndex"))
             activePresetIndex.store(static_cast<int>(tree.getProperty("activePresetIndex")));
+        if (tree.hasProperty("tonalZoneIndex"))
+            tonalZoneIndex.store(static_cast<int>(tree.getProperty("tonalZoneIndex")));
         apvts.replaceState(tree);
         slotStateA = apvts.copyState();
         slotStateB = apvts.copyState();
