@@ -12,6 +12,18 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Fetch Steinberg ASIO SDK
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path "third_party" | Out-Null
+          Invoke-WebRequest -Uri "https://www.steinberg.net/asiosdk" -OutFile "third_party/asiosdk.zip" -MaximumRedirection 5
+          Expand-Archive -Path "third_party/asiosdk.zip" -DestinationPath "third_party/_asio_tmp" -Force
+          $sdkDir = Get-ChildItem -Path "third_party/_asio_tmp" -Directory | Select-Object -First 1
+          if (Test-Path "third_party/asiosdk") { Remove-Item -Recurse -Force "third_party/asiosdk" }
+          Move-Item -Path $sdkDir.FullName -Destination "third_party/asiosdk"
+          Remove-Item -Recurse -Force "third_party/_asio_tmp", "third_party/asiosdk.zip"
+          Test-Path "third_party/asiosdk/common/iasiodrv.h"
+
       - name: Configure CMake (JUCE 8 + VST3)
         run: cmake -B build -A x64
 
