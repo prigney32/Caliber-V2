@@ -22,6 +22,7 @@ jobs:
           if (Test-Path "third_party/asiosdk") { Remove-Item -Recurse -Force "third_party/asiosdk" }
           Move-Item -Path $sdkDir.FullName -Destination "third_party/asiosdk"
           Remove-Item -Recurse -Force "third_party/_asio_tmp", "third_party/asiosdk.zip"
+          (Get-Content "third_party/asiosdk/common/iasiodrv.h") -replace '\bASIOInt32\b', 'long' | Set-Content "third_party/asiosdk/common/iasiodrv.h"
           Test-Path "third_party/asiosdk/common/iasiodrv.h"
 
       - name: Configure CMake (JUCE 8 + VST3)
