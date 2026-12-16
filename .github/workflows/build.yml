@@ -2,7 +2,6 @@ name: Build Windows VST3 & Installer (.exe)
 
 on:
   workflow_dispatch:
-  push:
     branches: [ main, master ]
 
 jobs:
