@@ -44,7 +44,7 @@ juce_add_binary_data(CalibreMasterAssets
         Assets/jetbrains_mono.ttf
 )
 
-target_include_directories(CalibreMaster PRIVATE "C:/Dev/Caliber-Master/third_party/asiosdk/common" "C:/Dev/Caliber-Master/third_party/asiosdk/ASIOSDK" "C:/Dev/Caliber-Master/third_party/asiosdk/ASIOSDK/common")
+target_include_directories(CalibreMaster PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/third_party/asiosdk/common" "${CMAKE_CURRENT_SOURCE_DIR}/third_party/asiosdk/ASIOSDK" "${CMAKE_CURRENT_SOURCE_DIR}/third_party/asiosdk/ASIOSDK/common")
 
 target_sources(CalibreMaster
     PRIVATE
