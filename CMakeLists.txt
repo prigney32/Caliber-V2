@@ -23,8 +23,8 @@ endif()
 juce_add_plugin(CalibreMaster
     COMPANY_NAME "Calibre Audio"
     PRODUCT_NAME "Calibre Master"
-    ICON_BIG "C:/Dev/Caliber-Master/Assets/icon.png"
-    ICON_SMALL "C:/Dev/Caliber-Master/Assets/icon.png"
+    ICON_BIG "${CMAKE_CURRENT_SOURCE_DIR}/Assets/icon.png"
+    ICON_SMALL "${CMAKE_CURRENT_SOURCE_DIR}/Assets/icon.png"
     BUNDLE_ID "com.calibreaudio.calibremaster"
     IS_SYNTH FALSE
     NEEDS_MIDI_INPUT FALSE
