@@ -1,3 +1,4 @@
+#include "TonalZones.h"
 #include "PluginEditor.h"
 #include "BinaryData.h"
 #include <cmath>
@@ -425,16 +426,10 @@ void SpectrumEqComponent::paint(juce::Graphics& g)
     }
 
     const int zoneIdx = processor.tonalZoneIndex.load();
-    if (zoneIdx >= 1 && zoneIdx <= 4)
+    if (zoneIdx >= 1 && zoneIdx <= kNumTonalZones)
     {
-        static constexpr std::array<float, 8> zoneFreqs { 30.0f, 60.0f, 150.0f, 400.0f, 1000.0f, 3000.0f, 8000.0f, 16000.0f };
-        static constexpr std::array<std::array<float, 8>, 4> zoneCenters {{
-            { -25.0f, -22.0f, -24.0f, -28.0f, -31.0f, -34.0f, -39.0f, -47.0f },
-            { -20.0f, -18.5f, -23.0f, -29.0f, -32.0f, -35.0f, -38.0f, -45.0f },
-            { -31.0f, -26.0f, -25.0f, -27.0f, -30.0f, -35.0f, -42.0f, -52.0f },
-            { -32.0f, -28.0f, -26.0f, -27.0f, -29.0f, -33.0f, -40.0f, -50.0f }
-        }};
-        const auto& targetDb = zoneCenters[static_cast<size_t>(zoneIdx - 1)];
+        const auto& zoneFreqs = kTonalZoneFreqs;
+        const auto& targetDb  = kTonalZones[static_cast<size_t>(zoneIdx - 1)].db;
         juce::Path zoneBand;
         for (size_t k = 0; k < 8; ++k)
         {
@@ -1314,22 +1309,25 @@ CalibreMasterAudioProcessorEditor::CalibreMasterAudioProcessorEditor(CalibreMast
     addAndMakeVisible(auditionScrubSlider);
     addAndMakeVisible(auditionTimeLabel);
 
-    // Global Factory Presets Dropdown (Grouped: Mastering, Vocals, Guitar, Piano, Drums, Bass)
+    // Global Factory Presets Dropdown (Nested Folders: Mastering, Vocals, Guitar, Keys, Bass, Drums)
     const auto& presets = CalibreMasterAudioProcessor::getFactoryPresets();
-    juce::String lastCategory;
-    for (int i = 0; i < static_cast<int>(presets.size()); ++i)
+    presetBox.clear(juce::dontSendNotification);
+    if (auto* root = presetBox.getRootMenu())
     {
-        const auto& pr = presets[static_cast<size_t>(i)];
-        const juce::String cat(pr.category);
-        if (cat != lastCategory)
+        static constexpr std::array<const char*, 6> categories {
+            "Mastering", "Vocals", "Guitar", "Keys", "Bass", "Drums"
+        };
+        for (const char* cat : categories)
         {
-            if (lastCategory.isNotEmpty())
-                presetBox.addSeparator();
-            presetBox.addSectionHeading(cat);
-            lastCategory = cat;
+            juce::PopupMenu sub;
+            for (int i = 0; i < static_cast<int>(presets.size()); ++i)
+            {
+                const auto& pr = presets[static_cast<size_t>(i)];
+                if (std::strcmp(pr.category, cat) == 0)
+                    sub.addItem(i + 1, juce::String(pr.name) + " (" + juce::String(pr.targetLufs, 0) + " LUFS)");
+            }
+            root->addSubMenu(cat, sub);
         }
-        presetBox.addItem(juce::String(pr.name)
-                          + " (" + juce::String(static_cast<int>(pr.targetLufs)) + " LUFS)", i + 1);
     }
     presetBox.setSelectedId(processor.activePresetIndex.load() + 1, juce::dontSendNotification);
     presetBox.onChange = [this]() {
@@ -1337,6 +1335,68 @@ CalibreMasterAudioProcessorEditor::CalibreMasterAudioProcessorEditor(CalibreMast
         if (idx >= 0) processor.applyFactoryPreset(idx);
     };
     addAndMakeVisible(presetBox);
+    addAndMakeVisible(savePresetBtn);
+    addAndMakeVisible(loadPresetBtn);
+    addAndMakeVisible(userPresetBox);
+
+    userPresetBox.setTextWhenNothingSelected("User Presets...");
+    userPresetBox.onChange = [this]
+    {
+        const int idx = userPresetBox.getSelectedItemIndex();
+        if (idx >= 0 && idx < userPresetFiles.size())
+            processor.loadPresetFromFile(userPresetFiles[idx]);
+    };
+
+    savePresetBtn.onClick = [this]
+    {
+        auto dir = juce::File::getSpecialLocation(juce::File::userDocumentsDirectory)
+                       .getChildFile("Calibre Master").getChildFile("Presets");
+        if (!dir.exists()) dir.createDirectory();
+
+        presetFileChooser = std::make_unique<juce::FileChooser>(
+            "Save Calibre Master Preset",
+            dir.getChildFile("MyPreset.xml"),
+            "*.xml");
+
+        auto flags = juce::FileBrowserComponent::saveMode
+                   | juce::FileBrowserComponent::canSelectFiles
+                   | juce::FileBrowserComponent::warnAboutOverwriting;
+
+        presetFileChooser->launchAsync(flags, [this](const juce::FileChooser& fc)
+        {
+            auto file = fc.getResult();
+            if (file != juce::File{})
+            {
+                auto saved = file.withFileExtension(".xml");
+                if (processor.savePresetToFile(saved))
+                    refreshUserPresets();
+            }
+        });
+    };
+
+    loadPresetBtn.onClick = [this]
+    {
+        auto dir = juce::File::getSpecialLocation(juce::File::userDocumentsDirectory)
+                       .getChildFile("Calibre Master").getChildFile("Presets");
+        if (!dir.exists()) dir.createDirectory();
+
+        presetFileChooser = std::make_unique<juce::FileChooser>(
+            "Load Calibre Master Preset",
+            dir,
+            "*.xml");
+
+        auto flags = juce::FileBrowserComponent::openMode
+                   | juce::FileBrowserComponent::canSelectFiles;
+
+        presetFileChooser->launchAsync(flags, [this](const juce::FileChooser& fc)
+        {
+            auto file = fc.getResult();
+            if (file.existsAsFile())
+                processor.loadPresetFromFile(file);
+        });
+    };
+
+    refreshUserPresets();
 
     // Loudness Target Spec Dropdown
     const auto& targets = CalibreMasterAudioProcessor::getLoudnessTargets();
@@ -1351,34 +1411,28 @@ CalibreMasterAudioProcessorEditor::CalibreMasterAudioProcessorEditor(CalibreMast
     addAndMakeVisible(targetBox);
 
     // Per-Module Preset Pickers (Modules 1-5: Mastering + Vocals, Guitar, Piano, Drums, Bass)
-    auto setupModulePresetBox = [this](juce::ComboBox& box, const auto& list, auto applyFn) {
-        box.setTextWhenNothingSelected("Presets...");
-        bool addedMasteringHeading = false;
-        bool addedInstrumentsHeading = false;
-        for (int i = 0; i < static_cast<int>(list.size()); ++i)
+    auto setupModulePresetBox = [this](juce::ComboBox& box, const auto& presets, auto applyFn) {
+        box.clear(juce::dontSendNotification);
+        if (auto* root = box.getRootMenu())
         {
-            const auto& item = list[static_cast<size_t>(i)];
-            const bool isMastering = juce::String(item.category) == "Mastering";
-            if (isMastering && !addedMasteringHeading)
+            static constexpr std::array<const char*, 6> categories {
+            "Mastering", "Vocals", "Guitar", "Keys", "Bass", "Drums"
+        };
+            for (const char* cat : categories)
             {
-                box.addSectionHeading("Mastering Bus");
-                addedMasteringHeading = true;
+                juce::PopupMenu sub;
+                for (int i = 0; i < static_cast<int>(presets.size()); ++i)
+                {
+                    if (std::strcmp(presets[static_cast<size_t>(i)].category, cat) == 0)
+                        sub.addItem(i + 1, presets[static_cast<size_t>(i)].name);
+                }
+                root->addSubMenu(cat, sub);
             }
-            else if (!isMastering && !addedInstrumentsHeading)
-            {
-                box.addSeparator();
-                box.addSectionHeading("Instruments (Vocals, Guitar, Piano, Drums, Bass)");
-                addedInstrumentsHeading = true;
-            }
-            box.addItem(item.name, i + 1);
         }
+        box.setTextWhenNothingSelected("Presets...");
         box.onChange = [&box, applyFn]() {
             const int idx = box.getSelectedId() - 1;
-            if (idx >= 0)
-            {
-                applyFn(idx);
-                box.setSelectedId(0, juce::dontSendNotification);
-            }
+            if (idx >= 0) applyFn(idx);
         };
         addAndMakeVisible(box);
     };
@@ -1438,14 +1492,43 @@ CalibreMasterAudioProcessorEditor::CalibreMasterAudioProcessorEditor(CalibreMast
     addAndMakeVisible(eqBandMsBox);
 
     tonalZoneBtn.onClick = [this]() {
-        const int next = (processor.tonalZoneIndex.load() + 1) % 5;
-        processor.tonalZoneIndex.store(next);
-        static constexpr std::array<const char*, 5> zNames {
-            "Zone: Off", "Zone: Pop/Rock", "Zone: HipHop/EDM", "Zone: Acoustic", "Zone: Broadcast"
+        juce::PopupMenu menu;
+        const int current = processor.tonalZoneIndex.load();
+        menu.addItem(1000, "Zone: Off", true, current == 0);
+        menu.addSeparator();
+
+        static constexpr std::array<const char*, 6> categories {
+            "Mastering", "Vocals", "Guitar", "Keys", "Bass", "Drums"
         };
-        tonalZoneBtn.setButtonText(zNames[static_cast<size_t>(next)]);
-        tonalZoneBtn.setToggleState(next > 0, juce::dontSendNotification);
-        spectrumEq.repaint();
+
+        for (const char* cat : categories)
+        {
+            juce::PopupMenu sub;
+            for (int i = 0; i < kNumTonalZones; ++i)
+            {
+                if (std::strcmp(kTonalZones[static_cast<size_t>(i)].category, cat) == 0)
+                    sub.addItem(i + 1, kTonalZones[static_cast<size_t>(i)].name, true, current == (i + 1));
+            }
+            menu.addSubMenu(cat, sub);
+        }
+
+        menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&tonalZoneBtn),
+            [this](int result) {
+                if (result == 1000)
+                {
+                    processor.tonalZoneIndex.store(0);
+                    tonalZoneBtn.setButtonText("Zone: Off");
+                    tonalZoneBtn.setToggleState(false, juce::dontSendNotification);
+                    spectrumEq.repaint();
+                }
+                else if (result >= 1 && result <= kNumTonalZones)
+                {
+                    processor.tonalZoneIndex.store(result);
+                    tonalZoneBtn.setButtonText(kTonalZones[static_cast<size_t>(result - 1)].name);
+                    tonalZoneBtn.setToggleState(true, juce::dontSendNotification);
+                    spectrumEq.repaint();
+                }
+            });
     };
     preTraceBtn.onClick = [this]() {
         const bool next = !spectrumEq.getShowPreSpectrum();
@@ -1892,6 +1975,9 @@ void CalibreMasterAudioProcessorEditor::resized()
 
     presetBox.setBounds(62, 51, 240, 28);
     targetBox.setBounds(354, 51, 182, 28);
+    savePresetBtn.setBounds(544, 51, 52, 28);
+    loadPresetBtn.setBounds(600, 51, 52, 28);
+    userPresetBox.setBounds(658, 51, 148, 28);
 
     int rx = w - 16;
     bypassBtn.setBounds(rx - 98, 51, 98, 28);      rx -= 104;
@@ -2034,4 +2120,19 @@ void CalibreMasterAudioProcessorEditor::resized()
     ceilClubBtn.setBounds(ceilRow.getRight() - cw * 2 - 4, ceilRow.getY(), cw, 22);
     ceilStreamBtn.setBounds(ceilRow.getRight() - cw * 3 - 8, ceilRow.getY(), cw + 4, 22);
     placeKnobRow({ &limDriveK, &limCeilingK, &limReleaseK }, limInner);
+}
+
+void CalibreMasterAudioProcessorEditor::refreshUserPresets()
+{
+    auto dir = juce::File::getSpecialLocation(juce::File::userDocumentsDirectory)
+                   .getChildFile("Calibre Master").getChildFile("Presets");
+    if (!dir.exists())
+        dir.createDirectory();
+
+    userPresetFiles = dir.findChildFiles(juce::File::findFiles, false, "*.xml");
+    userPresetFiles.sort();
+
+    userPresetBox.clear(juce::dontSendNotification);
+    for (int i = 0; i < userPresetFiles.size(); ++i)
+        userPresetBox.addItem(userPresetFiles[i].getFileNameWithoutExtension(), i + 1);
 }

@@ -85,12 +85,12 @@ public:
         const char* notes;
     };
 
-    static const std::array<EqModulePreset, 10>&    getEqPresets();
-    static const std::array<CompModulePreset, 11>&  getCompPresets();
-    static const std::array<SatModulePreset, 11>&   getSatPresets();
-    static const std::array<ImgModulePreset, 11>&   getImgPresets();
-    static const std::array<LimModulePreset, 11>&   getLimPresets();
-    static const std::array<GlobalPresetSpec, 21>&  getFactoryPresets();
+    static const std::array<EqModulePreset, 60>&    getEqPresets();
+    static const std::array<CompModulePreset, 60>&  getCompPresets();
+    static const std::array<SatModulePreset, 60>&   getSatPresets();
+    static const std::array<ImgModulePreset, 60>&   getImgPresets();
+    static const std::array<LimModulePreset, 60>&   getLimPresets();
+    static const std::array<GlobalPresetSpec, 60>&  getFactoryPresets();
     static const std::array<LoudnessTargetSpec, 5>& getLoudnessTargets();
 
     static juce::String eqParamId(int bandIndex, const char* suffix);
@@ -121,6 +121,8 @@ public:
 
     void getStateInformation(juce::MemoryBlock& destData) override;
     void setStateInformation(const void* data, int sizeInBytes) override;
+    bool savePresetToFile(const juce::File& file);
+    bool loadPresetFromFile(const juce::File& file);
 
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
 

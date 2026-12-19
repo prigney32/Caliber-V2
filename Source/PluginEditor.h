@@ -214,6 +214,12 @@ private:
     juce::Label      auditionTimeLabel;
     bool             isScrubbingAudition = false;
     juce::ComboBox   presetBox;
+    juce::TextButton savePresetBtn { "Save" };
+    juce::TextButton loadPresetBtn { "Load" };
+    std::unique_ptr<juce::FileChooser> presetFileChooser;
+    juce::ComboBox   userPresetBox;
+    juce::Array<juce::File> userPresetFiles;
+    void refreshUserPresets();
     juce::ComboBox   targetBox;
     juce::TextButton slotABtn      { "A" };
     juce::TextButton slotBBtn      { "B" };

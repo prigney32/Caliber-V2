@@ -8,231 +8,381 @@ juce::String CalibreMasterAudioProcessor::eqParamId(int bandIndex, const char* s
     return "eqB" + juce::String(bandIndex + 1) + suffix;
 }
 
-const std::array<CalibreMasterAudioProcessor::EqModulePreset, 10>&
+const std::array<CalibreMasterAudioProcessor::EqModulePreset, 60>&
 CalibreMasterAudioProcessor::getEqPresets()
 {
-    static const std::array<EqModulePreset, 10> presets {{
-        { "Mastering", "Flat Mastering Init", true, true, 28.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-        { "Mastering", "Sub Clean & Air Lift", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 0.9f, 0.4f, -1.1f, 0.0f, 0.6f, 0.5f, 1.6f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-        { "Mastering", "Warm Analog Tilt", true, true, 26.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.4f, 0.9f, -0.7f, 0.3f, -0.5f, 0.4f, 1.1f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-        { "Mastering", "Modern Rock Punch", true, true, 34.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 1.4f, -2.0f, -0.5f, 1.5f, 1.2f, 1.8f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-        { "Mastering", "Club Sub Weight", true, true, 28.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 2.4f, 0.8f, -1.6f, -0.4f, 0.8f, 1.1f, 2.2f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-        { "Vocals", "Vocals: Presence & Air", true, true, 85.0f, { 60.0f, 145.0f, 260.0f, 1100.0f, 3200.0f, 6500.0f, 12000.0f }, { -0.8f, 0.6f, -2.2f, 0.5f, 2.1f, -0.9f, 2.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-        { "Guitar", "Guitar: Fender Chime & Bite", true, true, 85.0f, { 55.0f, 130.0f, 280.0f, 1150.0f, 2500.0f, 5600.0f, 11000.0f }, { -1.0f, 0.7f, -2.0f, 1.2f, 1.9f, 0.8f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-        { "Piano", "Piano: Concert Clarity", true, true, 38.0f, { 48.0f, 125.0f, 340.0f, 1000.0f, 2600.0f, 5800.0f, 11500.0f }, { 0.6f, 0.8f, -1.5f, 0.4f, 1.1f, 1.3f, 1.5f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-        { "Drums", "Drums: Kick Thump & Snare Crack", true, true, 32.0f, { 55.0f, 110.0f, 340.0f, 900.0f, 2400.0f, 4500.0f, 11000.0f }, { 2.2f, 1.1f, -2.4f, -0.4f, 1.2f, 1.9f, 1.6f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-        { "Bass", "Bass: Sub Weight & Growl", true, true, 32.0f, { 55.0f, 120.0f, 320.0f, 1100.0f, 2600.0f, 5200.0f, 10500.0f }, { 2.4f, 1.5f, -1.8f, 1.9f, 1.1f, -0.6f, -1.2f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } }
+    static const std::array<EqModulePreset, 60> presets {{
+        { "Mastering", "Flat Mastering Init",      true, true, 28.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, {  0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Mastering", "Sub Clean & Air Lift",     true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, {  0.9f,  0.4f, -1.1f,  0.0f,  0.6f,  0.5f,  1.6f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Mastering", "Warm Analog Tilt",         true, true, 26.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, {  1.4f,  0.9f, -0.7f,  0.3f, -0.5f,  0.4f,  1.1f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Mastering", "Modern Rock Punch",        true, true, 34.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, {  1.2f,  1.4f, -2.0f, -0.5f,  1.5f,  1.2f,  1.8f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Mastering", "Club Sub Weight",          true, true, 28.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, {  2.4f,  0.8f, -1.6f, -0.4f,  0.8f,  1.1f,  2.2f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Mastering", "Open & Airy Highs",        true, true, 32.0f, { 50.0f, 120.0f, 300.0f, 900.0f, 2800.0f, 6800.0f, 13000.0f }, {  0.5f,  0.0f, -0.9f, -0.2f,  0.7f,  1.1f,  2.3f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Mastering", "Mud Cut & Clarity",        true, true, 34.0f, { 52.0f, 130.0f, 280.0f, 800.0f, 2500.0f, 5800.0f, 12000.0f }, {  0.4f,  0.0f, -2.2f, -0.6f,  1.0f,  0.8f,  1.4f }, { 0.7f, 1.0f, 1.4f, 1.2f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Mastering", "Vinyl Roll-Off Warm",      true, true, 38.0f, { 55.0f, 125.0f, 320.0f, 950.0f, 2400.0f, 6000.0f, 11500.0f }, {  1.0f,  0.8f, -0.5f,  0.2f, -0.6f, -0.9f, -1.5f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Mastering", "Gentle Mid Smile",         true, true, 28.0f, { 48.0f, 115.0f, 310.0f, 1000.0f,2600.0f, 6200.0f, 12500.0f }, {  1.3f,  0.5f, -0.8f, -0.9f,  0.6f,  0.9f,  1.5f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Mastering", "Broadcast Safe Balance",   true, true, 36.0f, { 55.0f, 120.0f, 290.0f, 950.0f, 2800.0f, 6000.0f, 12000.0f }, { -0.5f,  0.3f, -1.2f,  0.4f,  1.1f,  0.5f,  0.8f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Vocals", "Pop Lead Presence & Air",    true, true, 85.0f, { 60.0f, 145.0f, 260.0f, 1100.0f, 3200.0f, 6500.0f, 12000.0f }, { -0.8f,  0.6f, -2.2f,  0.5f,  2.1f, -0.9f,  2.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Vocals", "Warm Intimate Ballad",       true, true, 75.0f, { 58.0f, 140.0f, 280.0f, 950.0f,  2800.0f, 6200.0f, 11500.0f }, { -0.6f,  1.2f, -1.4f,  0.4f,  1.0f, -0.6f,  1.6f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Vocals", "Modern Rap Forward",         true, true, 90.0f, { 62.0f, 150.0f, 250.0f, 1050.0f, 3000.0f, 6000.0f, 12500.0f }, { -1.2f,  0.4f, -2.6f,  0.8f,  2.4f,  0.6f,  2.2f }, { 0.7f, 1.0f, 1.3f, 1.1f, 1.1f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Vocals", "Rock Vocal Grit Cut",        true, true, 95.0f, { 65.0f, 160.0f, 290.0f, 1150.0f, 2800.0f, 5200.0f, 11000.0f }, { -1.4f,  0.2f, -2.4f,  1.2f,  2.6f,  0.8f,  1.4f }, { 0.7f, 1.0f, 1.3f, 1.1f, 1.1f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Vocals", "R&B Silky Top Air",          true, true, 80.0f, { 60.0f, 145.0f, 270.0f, 950.0f,  2900.0f, 6800.0f, 13000.0f }, { -0.8f,  0.8f, -1.8f,  0.2f,  1.2f, -0.8f,  2.8f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Vocals", "Country Twang Presence",     true, true, 85.0f, { 60.0f, 150.0f, 280.0f, 1100.0f, 3100.0f, 6000.0f, 11500.0f }, { -1.0f,  0.4f, -2.0f,  0.8f,  2.2f,  0.6f,  1.8f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.1f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Vocals", "Broadcast / Podcast Voice",  true, true, 80.0f, { 60.0f, 135.0f, 260.0f, 900.0f,  2800.0f, 6200.0f, 11500.0f }, { -0.6f,  1.4f, -2.2f,  0.4f,  1.6f, -0.6f,  1.2f }, { 0.7f, 1.0f, 1.3f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Vocals", "Backing Vocal Tuck",         true, true, 120.0f,{ 70.0f, 180.0f, 320.0f, 1000.0f, 2600.0f, 5800.0f, 11500.0f }, { -2.0f, -1.0f, -2.2f, -0.8f,  0.6f, -1.0f,  1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Vocals", "De-Ess Harshness Tamer",     true, true, 85.0f, { 60.0f, 145.0f, 270.0f, 1000.0f, 3000.0f, 6800.0f, 12500.0f }, { -0.8f,  0.6f, -1.8f,  0.4f,  1.0f, -2.6f,  1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.6f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Vocals", "Choir / Harmony Air",        true, true, 100.0f,{ 65.0f, 160.0f, 300.0f, 950.0f,  2800.0f, 6600.0f, 12500.0f }, { -1.6f, -0.6f, -1.8f, -0.4f,  0.8f,  0.4f,  2.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Guitar", "Fender Chime & Bite",         true, true, 85.0f, { 55.0f, 130.0f, 280.0f, 1150.0f, 2500.0f, 5600.0f, 11000.0f }, { -1.0f,  0.7f, -2.0f,  1.2f,  1.9f,  0.8f,  1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Guitar", "Electric Rhythm Tight",       true, true, 90.0f, { 60.0f, 140.0f, 270.0f, 900.0f,  2400.0f, 4800.0f, 10000.0f }, { -1.5f,  0.4f, -2.4f,  0.6f,  1.5f,  1.0f, -0.5f }, { 0.7f, 1.0f, 1.3f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Guitar", "Lead Guitar Solo Cut",        true, true, 95.0f, { 65.0f, 160.0f, 320.0f, 1200.0f, 2800.0f, 5200.0f, 10500.0f }, { -2.0f,  0.0f, -1.8f,  1.8f,  2.6f,  1.2f,  0.8f }, { 0.7f, 1.0f, 1.2f, 1.2f, 1.2f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Guitar", "Acoustic Strum Body",         true, true, 75.0f, { 55.0f, 130.0f, 260.0f, 850.0f,  2600.0f, 6500.0f, 12000.0f }, { -1.2f,  1.4f, -2.2f,  0.3f,  1.2f,  1.4f,  2.0f }, { 0.7f, 1.0f, 1.3f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Guitar", "Acoustic Fingerstyle Air",    true, true, 70.0f, { 55.0f, 135.0f, 290.0f, 950.0f,  3000.0f, 7000.0f, 13000.0f }, { -0.8f,  0.8f, -1.6f,  0.5f,  1.0f,  1.6f,  2.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Guitar", "Heavy Rhythm Chunk",          true, true, 80.0f, { 60.0f, 135.0f, 260.0f, 750.0f,  2300.0f, 4600.0f, 9500.0f  }, { -0.5f,  1.8f, -2.6f, -1.0f,  1.8f,  1.4f, -0.8f }, { 0.7f, 1.1f, 1.4f, 1.2f, 1.1f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Guitar", "Warm Jazz Archtop",           true, true, 75.0f, { 55.0f, 140.0f, 320.0f, 900.0f,  2200.0f, 4800.0f, 9500.0f  }, { -0.8f,  1.2f, -1.0f,  0.9f, -0.6f, -1.2f, -2.0f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Guitar", "Vintage British Bite",        true, true, 85.0f, { 60.0f, 145.0f, 300.0f, 1050.0f, 2600.0f, 5000.0f, 10000.0f }, { -1.4f,  0.6f, -1.8f,  1.5f,  2.2f,  1.0f,  0.2f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.1f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Guitar", "Modern Metal Scoop",          true, true, 85.0f, { 60.0f, 130.0f, 250.0f, 650.0f,  2800.0f, 5500.0f, 10500.0f }, {  0.0f,  2.0f, -2.8f, -2.2f,  2.2f,  1.6f, -0.5f }, { 0.7f, 1.1f, 1.3f, 1.3f, 1.1f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Guitar", "Slide / Resonator Twang",     true, true, 90.0f, { 60.0f, 150.0f, 320.0f, 1100.0f, 2900.0f, 6000.0f, 11500.0f }, { -1.5f,  0.3f, -2.0f,  1.4f,  2.4f,  1.5f,  1.0f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.1f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Keys", "Concert Grand Clarity",         true, true, 38.0f, { 48.0f, 125.0f, 340.0f, 1000.0f, 2600.0f, 5800.0f, 11500.0f }, {  0.6f,  0.8f, -1.5f,  0.4f,  1.1f,  1.3f,  1.5f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Keys", "Upright Piano Warmth",          true, true, 48.0f, { 55.0f, 140.0f, 320.0f, 900.0f,  2400.0f, 5200.0f, 10500.0f }, { -0.6f,  1.1f, -2.0f,  0.8f,  0.6f,  0.4f,  0.8f }, { 0.7f, 1.0f, 1.3f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Keys", "Rhodes Suitcase Silk",          true, true, 45.0f, { 55.0f, 130.0f, 290.0f, 850.0f,  2200.0f, 5400.0f, 11000.0f }, {  0.4f,  1.4f, -1.8f,  0.6f,  1.2f,  0.7f,  0.5f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Keys", "Wurlitzer Bark & Mid",          true, true, 55.0f, { 60.0f, 145.0f, 310.0f, 950.0f,  2500.0f, 5000.0f, 10000.0f }, { -0.8f,  0.8f, -1.5f,  1.5f,  1.8f,  0.5f, -0.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.1f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Keys", "Clavinet Funk Clack",           true, true, 65.0f, { 60.0f, 150.0f, 300.0f, 1100.0f, 2800.0f, 5600.0f, 11000.0f }, { -1.4f,  0.2f, -2.0f,  1.2f,  2.2f,  1.4f,  1.0f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.1f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Keys", "Hammond B3 Organ Roar",         true, true, 42.0f, { 52.0f, 125.0f, 290.0f, 900.0f,  2300.0f, 5200.0f, 10500.0f }, {  0.8f,  1.0f, -1.4f,  1.1f,  1.4f,  0.9f,  0.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Keys", "Analog Polysynth Pad",          true, true, 50.0f, { 55.0f, 130.0f, 300.0f, 850.0f,  2500.0f, 6500.0f, 12500.0f }, { -0.5f,  0.5f, -1.8f, -0.4f,  0.6f,  1.2f,  2.0f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Keys", "EDM Pluck Synth Shine",         true, true, 70.0f, { 60.0f, 140.0f, 310.0f, 1000.0f, 3000.0f, 6800.0f, 13000.0f }, { -1.6f, -0.4f, -1.5f,  0.5f,  1.6f,  1.8f,  2.2f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Keys", "Lead Synth Solo Cut",           true, true, 80.0f, { 65.0f, 150.0f, 320.0f, 1100.0f, 2800.0f, 6000.0f, 12000.0f }, { -2.0f, -0.5f, -1.6f,  1.4f,  2.2f,  1.5f,  1.2f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.1f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Keys", "Sub Synth Bass Foundation",     true, true, 26.0f, { 45.0f, 95.0f,  260.0f, 800.0f,  2200.0f, 5000.0f, 10000.0f }, {  2.6f,  1.4f, -1.8f, -0.8f,  0.5f, -0.8f, -1.8f }, { 0.7f, 1.0f, 1.3f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Bass", "Sub Weight & Growl",            true, true, 32.0f, { 55.0f, 120.0f, 320.0f, 1100.0f, 2600.0f, 5200.0f, 10500.0f }, {  2.4f,  1.5f, -1.8f,  1.9f,  1.1f, -0.6f, -1.2f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Bass", "Sub Heavy 808 Anchor",          true, true, 26.0f, { 48.0f, 95.0f,  260.0f, 750.0f,  2000.0f, 4500.0f, 9500.0f  }, {  3.0f,  1.2f, -2.2f,  0.4f, -0.4f, -1.2f, -2.2f }, { 0.7f, 1.0f, 1.3f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Bass", "Fingerstyle Electric Low",      true, true, 34.0f, { 55.0f, 125.0f, 300.0f, 900.0f,  2200.0f, 4800.0f, 10000.0f }, {  1.8f,  1.2f, -1.6f,  0.8f,  0.4f, -0.8f, -1.6f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Bass", "Pick Attack & Clank",           true, true, 36.0f, { 55.0f, 120.0f, 290.0f, 1000.0f, 2800.0f, 5400.0f, 10500.0f }, {  1.4f,  0.8f, -2.2f,  1.2f,  2.2f,  1.2f, -0.4f }, { 0.7f, 1.0f, 1.3f, 1.1f, 1.1f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Bass", "Motown P-Bass Warmth",          true, true, 35.0f, { 55.0f, 130.0f, 280.0f, 750.0f,  1900.0f, 4200.0f, 9000.0f  }, {  1.6f,  1.8f, -1.2f,  0.5f, -0.8f, -1.6f, -2.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Bass", "Synth Bass Grunt",              true, true, 30.0f, { 50.0f, 110.0f, 270.0f, 950.0f,  2500.0f, 5000.0f, 10000.0f }, {  2.2f,  1.4f, -1.8f,  1.6f,  1.4f,  0.2f, -0.8f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Bass", "Upright Double Bass Round",     true, true, 38.0f, { 58.0f, 135.0f, 320.0f, 850.0f,  2100.0f, 4800.0f, 9800.0f  }, {  1.2f,  1.6f, -1.8f,  0.4f,  0.8f, -0.4f, -1.2f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Bass", "Modern Metal Djent Bass",       true, true, 35.0f, { 55.0f, 115.0f, 260.0f, 950.0f,  2600.0f, 5200.0f, 10000.0f }, {  2.0f,  1.0f, -2.6f,  1.4f,  2.4f,  1.5f, -0.6f }, { 0.7f, 1.0f, 1.4f, 1.1f, 1.2f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Bass", "Funk Slap & Pop Scoop",         true, true, 34.0f, { 52.0f, 110.0f, 320.0f, 650.0f,  2700.0f, 5800.0f, 11500.0f }, {  2.4f,  1.2f, -2.4f, -1.8f,  1.8f,  1.6f,  1.0f }, { 0.7f, 1.0f, 1.3f, 1.3f, 1.1f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Bass", "Distorted Fuzz Bass",           true, true, 38.0f, { 55.0f, 125.0f, 300.0f, 900.0f,  2400.0f, 4800.0f, 9500.0f  }, {  1.8f,  1.2f, -2.0f,  1.5f,  1.8f,  0.6f, -1.0f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.1f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Drums", "Kick Thump & Snare Crack",     true, true, 32.0f, { 55.0f, 110.0f, 340.0f, 900.0f,  2400.0f, 4500.0f, 11000.0f }, {  2.2f,  1.1f, -2.4f, -0.4f,  1.2f,  1.9f,  1.6f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Drums", "Modern Pop Drum Bus",          true, true, 30.0f, { 50.0f, 105.0f, 320.0f, 850.0f,  2500.0f, 5500.0f, 12000.0f }, {  2.0f,  0.8f, -2.2f, -0.6f,  1.0f,  1.5f,  2.0f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Drums", "Hip-Hop Boom Bap Kit",         true, true, 30.0f, { 55.0f, 110.0f, 300.0f, 800.0f,  2200.0f, 4800.0f, 10500.0f }, {  2.4f,  1.4f, -1.8f,  0.0f,  1.0f,  1.2f,  0.8f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Drums", "EDM Club Kick & Snare",        true, true, 28.0f, { 48.0f, 100.0f, 310.0f, 850.0f,  2600.0f, 6000.0f, 12500.0f }, {  2.8f,  1.0f, -2.6f, -0.8f,  1.2f,  1.6f,  2.2f }, { 0.7f, 1.0f, 1.3f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Drums", "Rock Kit Punch & Shells",      true, true, 34.0f, { 55.0f, 115.0f, 330.0f, 900.0f,  2400.0f, 4800.0f, 11000.0f }, {  1.8f,  1.2f, -2.2f, -0.4f,  1.4f,  1.6f,  1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Drums", "Vintage 70s Dry Kit",          true, true, 38.0f, { 58.0f, 125.0f, 320.0f, 900.0f,  2200.0f, 4600.0f, 10000.0f }, {  1.0f,  1.4f, -1.6f,  0.4f,  0.6f, -0.4f, -1.0f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Drums", "Metal Double Kick Clarity",    true, true, 36.0f, { 55.0f, 110.0f, 280.0f, 750.0f,  3000.0f, 5500.0f, 11500.0f }, {  2.2f,  0.6f, -2.8f, -1.2f,  2.2f,  2.0f,  1.4f }, { 0.7f, 1.0f, 1.4f, 1.2f, 1.1f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Drums", "Parallel Crush Bus",           true, true, 32.0f, { 52.0f, 110.0f, 300.0f, 850.0f,  2500.0f, 5200.0f, 11500.0f }, {  2.6f,  1.2f, -2.0f, -0.4f,  1.6f,  1.8f,  1.8f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Drums", "Airy Overhead Shimmer",        true, true, 65.0f, { 60.0f, 140.0f, 340.0f, 950.0f,  3000.0f, 7000.0f, 13000.0f }, { -1.5f, -0.8f, -1.8f, -0.4f,  0.8f,  1.6f,  2.6f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Drums", "Acoustic Jazz Room",           true, true, 36.0f, { 55.0f, 120.0f, 330.0f, 900.0f,  2400.0f, 5600.0f, 11500.0f }, {  0.8f,  0.6f, -1.4f,  0.2f,  0.6f,  0.8f,  1.2f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } }
     }};
     return presets;
 }
 
-const std::array<CalibreMasterAudioProcessor::CompModulePreset, 11>&
+const std::array<CalibreMasterAudioProcessor::CompModulePreset, 60>&
 CalibreMasterAudioProcessor::getCompPresets()
 {
-    static const std::array<CompModulePreset, 11> presets {{
-        { "Mastering", "Transparent Mastering Glue", true, -15.0f, 2.0f, 24.0f, 170.0f, 10.0f, 1.2f, 70.0f },
-        { "Mastering", "Console Bus 2 dB Punch", true, -18.0f, 3.0f, 30.0f, 110.0f, 6.0f, 2.2f, 85.0f },
-        { "Mastering", "Parallel Density Lift", true, -24.0f, 4.2f, 10.0f, 140.0f, 8.0f, 4.5f, 35.0f },
-        { "Mastering", "Opto Smooth Leveling", true, -14.0f, 1.7f, 35.0f, 280.0f, 16.0f, 1.0f, 65.0f },
-        { "Mastering", "Dense Commercial Master", true, -21.0f, 3.5f, 12.0f, 120.0f, 5.0f, 3.2f, 85.0f },
-        { "Mastering", "Bypass / Flat Init", false, -16.0f, 2.0f, 20.0f, 180.0f, 8.0f, 0.0f, 100.0f },
-        { "Vocals", "Vocals: Smooth Leveler", true, -19.0f, 3.0f, 12.0f, 145.0f, 14.0f, 2.6f, 85.0f },
-        { "Guitar", "Guitar: Sustain & Tightness", true, -17.0f, 2.6f, 22.0f, 150.0f, 9.0f, 1.8f, 80.0f },
-        { "Piano", "Piano: Natural Dynamic Cushion", true, -15.0f, 1.8f, 32.0f, 260.0f, 16.0f, 1.2f, 65.0f },
-        { "Drums", "Drums: Parallel Bus Smash", true, -22.0f, 4.2f, 30.0f, 95.0f, 5.0f, 3.8f, 55.0f },
-        { "Bass", "Bass: Rock-Solid Anchor", true, -20.0f, 3.8f, 15.0f, 130.0f, 7.0f, 3.0f, 90.0f }
+    static const std::array<CompModulePreset, 60> presets {{
+        { "Mastering", "Transparent Mastering Glue", true, -15.0f, 2.0f, 24.0f, 170.0f, 10.0f, 1.2f,  70.0f },
+        { "Mastering", "Console Bus 2 dB Punch",     true, -18.0f, 3.0f, 30.0f, 110.0f,  6.0f, 2.2f,  85.0f },
+        { "Mastering", "Parallel Density Lift",      true, -24.0f, 4.2f, 10.0f, 140.0f,  8.0f, 4.5f,  35.0f },
+        { "Mastering", "Opto Smooth Leveling",       true, -14.0f, 1.7f, 35.0f, 280.0f, 16.0f, 1.0f,  65.0f },
+        { "Mastering", "Dense Commercial Master",    true, -21.0f, 3.5f, 12.0f, 120.0f,  5.0f, 3.2f,  85.0f },
+        { "Mastering", "Bypass / Flat Init",         false,-16.0f, 2.0f, 20.0f, 180.0f,  8.0f, 0.0f, 100.0f },
+        { "Mastering", "Gentle 1.5:1 Kiss",          true, -13.0f, 1.5f, 28.0f, 220.0f, 12.0f, 0.8f,  60.0f },
+        { "Mastering", "Club Glue & Pump",           true, -20.0f, 4.0f, 18.0f,  95.0f,  6.0f, 2.8f,  75.0f },
+        { "Mastering", "Warm Vintage Tape Glue",     true, -17.0f, 2.2f, 22.0f, 240.0f, 14.0f, 1.5f,  70.0f },
+        { "Mastering", "Broadcast Tight Leveler",    true, -22.0f, 3.8f,  8.0f, 160.0f,  6.0f, 3.4f,  90.0f },
+        { "Vocals", "Smooth Leveler",             true, -19.0f, 3.0f, 12.0f, 145.0f, 14.0f, 2.6f,  85.0f },
+        { "Vocals", "Pop Lead Lock",              true, -22.0f, 4.0f,  8.0f, 105.0f,  8.0f, 3.6f,  90.0f },
+        { "Vocals", "Intimate Opto Cushion",      true, -16.0f, 2.2f, 20.0f, 220.0f, 16.0f, 1.8f,  75.0f },
+        { "Vocals", "Modern Rap Punch",           true, -21.0f, 4.2f,  6.0f,  95.0f,  6.0f, 3.4f,  90.0f },
+        { "Vocals", "Rock Vocal Aggression",      true, -23.0f, 4.8f, 10.0f, 110.0f,  8.0f, 4.0f,  85.0f },
+        { "Vocals", "R&B Silky Glue",             true, -18.0f, 2.6f, 16.0f, 180.0f, 14.0f, 2.2f,  80.0f },
+        { "Vocals", "Broadcast Voice Leveler",    true, -22.0f, 3.8f,  8.0f, 130.0f, 10.0f, 3.2f,  90.0f },
+        { "Vocals", "Parallel Vocal Density",     true, -26.0f, 5.0f,  8.0f, 120.0f,  8.0f, 4.5f,  35.0f },
+        { "Vocals", "Backing Vocal Control",      true, -20.0f, 3.4f, 14.0f, 140.0f, 10.0f, 2.6f,  85.0f },
+        { "Vocals", "Gentle Dynamic Kiss",        true, -15.0f, 1.8f, 24.0f, 240.0f, 16.0f, 1.2f,  65.0f },
+        { "Guitar", "Sustain & Tightness",           true, -17.0f, 2.6f, 22.0f, 150.0f,  9.0f, 1.8f,  80.0f },
+        { "Guitar", "Country Chicken Pickin",        true, -22.0f, 4.5f,  8.0f, 110.0f,  6.0f, 3.5f,  85.0f },
+        { "Guitar", "Acoustic Strum Control",        true, -18.0f, 2.8f, 18.0f, 160.0f, 10.0f, 2.0f,  75.0f },
+        { "Guitar", "Fingerstyle Smooth",            true, -16.0f, 2.2f, 26.0f, 210.0f, 12.0f, 1.4f,  70.0f },
+        { "Guitar", "Heavy Rhythm Glue",             true, -19.0f, 3.2f, 20.0f, 120.0f,  7.0f, 2.2f,  80.0f },
+        { "Guitar", "Lead Solo Sustain",             true, -21.0f, 3.6f, 14.0f, 190.0f,  8.0f, 3.0f,  85.0f },
+        { "Guitar", "Funk Clean Snap",               true, -20.0f, 4.0f, 12.0f,  95.0f,  5.0f, 2.8f,  80.0f },
+        { "Guitar", "Warm Jazz Archtop",             true, -15.0f, 2.0f, 30.0f, 240.0f, 14.0f, 1.2f,  65.0f },
+        { "Guitar", "Parallel Acoustic Body",        true, -26.0f, 4.5f, 10.0f, 140.0f,  8.0f, 4.2f,  40.0f },
+        { "Guitar", "Rock Rhythm Punch",             true, -18.0f, 3.0f, 25.0f, 130.0f,  7.0f, 2.0f,  85.0f },
+        { "Keys", "Piano Dynamic Cushion",           true, -15.0f, 1.8f, 32.0f, 260.0f, 16.0f, 1.2f,  65.0f },
+        { "Keys", "Pop Piano Forward",               true, -19.0f, 3.2f, 16.0f, 150.0f,  9.0f, 2.4f,  85.0f },
+        { "Keys", "Upright Felt Tamer",              true, -17.0f, 2.4f, 24.0f, 200.0f, 12.0f, 1.6f,  75.0f },
+        { "Keys", "Rhodes Smooth Level",             true, -18.0f, 2.6f, 20.0f, 220.0f, 12.0f, 1.8f,  75.0f },
+        { "Keys", "Wurlitzer Bite Control",          true, -19.0f, 3.4f, 14.0f, 130.0f,  8.0f, 2.5f,  85.0f },
+        { "Keys", "Clavinet Funk Clamp",             true, -21.0f, 4.2f,  9.0f,  95.0f,  6.0f, 3.0f,  85.0f },
+        { "Keys", "Hammond B3 Glue",                 true, -17.0f, 2.5f, 22.0f, 180.0f, 10.0f, 1.6f,  75.0f },
+        { "Keys", "Synth Pad Lush Hold",             true, -16.0f, 2.0f, 28.0f, 300.0f, 14.0f, 1.2f,  60.0f },
+        { "Keys", "Pluck Synth Snap",                true, -18.0f, 3.0f, 20.0f, 110.0f,  7.0f, 2.0f,  80.0f },
+        { "Keys", "Mono Lead Anchor",                true, -20.0f, 3.5f, 12.0f, 140.0f,  8.0f, 2.6f,  85.0f },
+        { "Bass", "Rock-Solid Anchor",               true, -20.0f, 3.8f, 15.0f, 130.0f,  7.0f, 3.0f,  90.0f },
+        { "Bass", "808 Sub Consistency",             true, -21.0f, 4.0f, 18.0f, 140.0f,  6.0f, 2.8f,  90.0f },
+        { "Bass", "Fingerstyle Even Low",            true, -18.0f, 3.2f, 20.0f, 160.0f,  9.0f, 2.2f,  85.0f },
+        { "Bass", "Pick Attack Tightener",           true, -19.0f, 3.6f, 12.0f, 115.0f,  6.0f, 2.6f,  85.0f },
+        { "Bass", "Motown Opto Level",               true, -17.0f, 2.5f, 28.0f, 240.0f, 14.0f, 1.8f,  80.0f },
+        { "Bass", "Funk Slap Peak Tamer",            true, -22.0f, 4.5f,  6.0f, 100.0f,  5.0f, 3.4f,  90.0f },
+        { "Bass", "Synth Bass Punch",                true, -19.0f, 3.4f, 16.0f, 125.0f,  7.0f, 2.4f,  85.0f },
+        { "Bass", "Upright Bass Cushion",            true, -16.0f, 2.4f, 26.0f, 220.0f, 12.0f, 1.6f,  75.0f },
+        { "Bass", "Metal Djent Clamp",               true, -22.0f, 4.2f, 10.0f, 105.0f,  6.0f, 3.2f,  90.0f },
+        { "Bass", "Parallel Bass Grit",              true, -26.0f, 5.0f,  8.0f, 120.0f,  7.0f, 4.5f,  40.0f },
+        { "Drums", "Parallel Bus Smash",             true, -22.0f, 4.2f, 30.0f,  95.0f,  5.0f, 3.8f,  55.0f },
+        { "Drums", "SSL Style Bus Glue",             true, -17.0f, 3.0f, 30.0f, 100.0f,  6.0f, 2.0f,  80.0f },
+        { "Drums", "Boom Bap Knock",                 true, -20.0f, 3.8f, 22.0f, 110.0f,  6.0f, 3.0f,  75.0f },
+        { "Drums", "EDM Kit Punch",                  true, -19.0f, 3.5f, 25.0f,  90.0f,  5.0f, 2.6f,  75.0f },
+        { "Drums", "Rock Room Crush",                true, -24.0f, 4.8f, 12.0f, 120.0f,  6.0f, 4.2f,  45.0f },
+        { "Drums", "Vintage 70s Thump",              true, -18.0f, 2.6f, 24.0f, 170.0f, 10.0f, 2.0f,  75.0f },
+        { "Drums", "Snappy Transient Lift",          true, -18.0f, 3.2f, 35.0f,  85.0f,  5.0f, 2.2f,  80.0f },
+        { "Drums", "New York Parallel Pump",         true, -25.0f, 5.0f, 10.0f, 130.0f,  6.0f, 4.5f,  35.0f },
+        { "Drums", "Overhead Smooth Glue",           true, -16.0f, 2.2f, 28.0f, 210.0f, 12.0f, 1.4f,  70.0f },
+        { "Drums", "Jazz Kit Light Touch",           true, -14.0f, 1.6f, 32.0f, 250.0f, 14.0f, 0.9f,  60.0f }
     }};
     return presets;
 }
 
-const std::array<CalibreMasterAudioProcessor::SatModulePreset, 11>&
+const std::array<CalibreMasterAudioProcessor::SatModulePreset, 60>&
 CalibreMasterAudioProcessor::getSatPresets()
 {
-    static const std::array<SatModulePreset, 11> presets {{
-        { "Mastering", "Subtle Mastering Polish", true, 0, 14.0f, 0.2f, 25.0f },
-        { "Mastering", "Fender Tweed Warmth", true, 1, 36.0f, 0.8f, 48.0f },
-        { "Mastering", "Tape 15 IPS Silk", true, 2, 32.0f, -0.4f, 55.0f },
-        { "Mastering", "Console Iron Grit", true, 3, 44.0f, 1.2f, 45.0f },
-        { "Mastering", "High-End Air Exciter", true, 1, 26.0f, 3.2f, 32.0f },
-        { "Mastering", "Bypass / Clean Path", false, 0, 0.0f, 0.0f, 0.0f },
-        { "Vocals", "Vocals: Tube Sheen & Silk", true, 1, 26.0f, 1.6f, 36.0f },
-        { "Guitar", "Guitar: Tweed Edge & Body", true, 1, 42.0f, 1.1f, 52.0f },
-        { "Piano", "Piano: Tape Harmonic Bloom", true, 2, 22.0f, 0.4f, 34.0f },
-        { "Drums", "Drums: Iron Console Crunch", true, 3, 48.0f, 0.9f, 42.0f },
-        { "Bass", "Bass: Harmonics for Small Speakers", true, 1, 46.0f, -0.6f, 48.0f }
+    static const std::array<SatModulePreset, 60> presets {{
+        { "Mastering", "Subtle Mastering Polish",    true, 0, 14.0f,  0.2f, 25.0f },
+        { "Mastering", "Fender Tweed Warmth",        true, 1, 36.0f,  0.8f, 48.0f },
+        { "Mastering", "Tape 15 IPS Silk",           true, 2, 32.0f, -0.4f, 55.0f },
+        { "Mastering", "Console Iron Grit",          true, 3, 44.0f,  1.2f, 45.0f },
+        { "Mastering", "High-End Air Exciter",       true, 1, 26.0f,  3.2f, 32.0f },
+        { "Mastering", "Bypass / Clean Path",        false,0,  0.0f,  0.0f,  0.0f },
+        { "Mastering", "Tape 30 IPS Clarity",        true, 2, 24.0f,  0.6f, 42.0f },
+        { "Mastering", "Warm Tube Bus Glue",         true, 1, 28.0f, -0.2f, 38.0f },
+        { "Mastering", "Modern Transformer Edge",    true, 3, 30.0f,  0.8f, 35.0f },
+        { "Mastering", "Gentle Harmonic Lift",       true, 0, 20.0f,  0.5f, 30.0f },
+        { "Vocals", "Tube Sheen & Silk",          true, 1, 26.0f,  1.6f, 36.0f },
+        { "Vocals", "Tape Warmth Body",           true, 2, 28.0f,  0.2f, 44.0f },
+        { "Vocals", "Airy Top-End Exciter",       true, 1, 22.0f,  3.2f, 30.0f },
+        { "Vocals", "Rock Grit Edge",             true, 3, 44.0f,  1.2f, 46.0f },
+        { "Vocals", "Rap Presence Push",          true, 3, 38.0f,  1.4f, 40.0f },
+        { "Vocals", "Subtle Console Polish",      true, 0, 16.0f,  0.4f, 28.0f },
+        { "Vocals", "Warm Radio Saturation",      true, 2, 42.0f, -0.8f, 52.0f },
+        { "Vocals", "R&B Gloss Harmonic",         true, 1, 24.0f,  2.2f, 34.0f },
+        { "Vocals", "Intimate Vintage Tape",      true, 2, 32.0f, -0.4f, 48.0f },
+        { "Vocals", "Clean Vocal Transparency",   true, 0, 12.0f,  0.2f, 20.0f },
+        { "Guitar", "Tweed Edge & Body",             true, 1, 42.0f,  1.1f, 52.0f },
+        { "Guitar", "Warm Tape Rhythm",              true, 2, 34.0f, -0.3f, 48.0f },
+        { "Guitar", "Iron Amp Bite",                 true, 3, 48.0f,  1.4f, 46.0f },
+        { "Guitar", "Clean Tube Sparkle",            true, 1, 22.0f,  2.2f, 35.0f },
+        { "Guitar", "Acoustic Tape Sheen",           true, 2, 20.0f,  1.0f, 32.0f },
+        { "Guitar", "Lead Sustain Drive",            true, 1, 52.0f,  1.0f, 55.0f },
+        { "Guitar", "Subtle Console Warmth",         true, 0, 18.0f,  0.4f, 30.0f },
+        { "Guitar", "Blues Crunch Harmonics",        true, 3, 50.0f,  0.6f, 50.0f },
+        { "Guitar", "Airy Acoustic Exciter",         true, 1, 24.0f,  3.0f, 30.0f },
+        { "Guitar", "Dark Vintage Tape",             true, 2, 40.0f, -1.2f, 55.0f },
+        { "Keys", "Piano Tape Harmonic Bloom",       true, 2, 22.0f,  0.4f, 34.0f },
+        { "Keys", "Rhodes Tube Warmth",              true, 1, 30.0f,  0.2f, 42.0f },
+        { "Keys", "Wurlitzer Bark Drive",            true, 3, 38.0f,  0.9f, 46.0f },
+        { "Keys", "Clavinet Grit & Snap",            true, 3, 42.0f,  1.4f, 40.0f },
+        { "Keys", "Hammond B3 Tube Roar",            true, 1, 46.0f,  0.8f, 52.0f },
+        { "Keys", "Analog Synth Tape Glue",          true, 2, 36.0f, -0.4f, 50.0f },
+        { "Keys", "Subtle Digital Polish",           true, 0, 16.0f,  0.6f, 28.0f },
+        { "Keys", "Bright Synth Air Exciter",        true, 1, 28.0f,  2.8f, 34.0f },
+        { "Keys", "Lo-Fi Piano Tape Wobble",         true, 2, 48.0f, -1.4f, 58.0f },
+        { "Keys", "Clean Grand Transparency",        true, 0, 12.0f,  0.2f, 20.0f },
+        { "Bass", "Harmonics for Small Speakers",    true, 1, 46.0f, -0.6f, 48.0f },
+        { "Bass", "Tube DI Warmth",                  true, 1, 34.0f,  0.0f, 44.0f },
+        { "Bass", "Tape Fat Low End",                true, 2, 40.0f, -0.8f, 55.0f },
+        { "Bass", "Iron Pick Growl",                 true, 3, 52.0f,  1.0f, 46.0f },
+        { "Bass", "808 Harmonic Buzz",               true, 1, 50.0f,  0.4f, 42.0f },
+        { "Bass", "Motown Tape Saturation",          true, 2, 38.0f, -1.0f, 52.0f },
+        { "Bass", "Subtle Console Thickener",        true, 0, 22.0f, -0.2f, 34.0f },
+        { "Bass", "Rock Bass Grit",                  true, 3, 58.0f,  0.8f, 50.0f },
+        { "Bass", "Clean Sub Polish",                true, 0, 14.0f, -0.4f, 24.0f },
+        { "Bass", "Heavy Fuzz Edge",                 true, 3, 68.0f,  1.2f, 54.0f },
+        { "Drums", "Iron Console Crunch",            true, 3, 48.0f,  0.9f, 42.0f },
+        { "Drums", "Tape 15 IPS Glue",               true, 2, 36.0f, -0.4f, 52.0f },
+        { "Drums", "Tube Parallel Fatness",          true, 1, 44.0f,  0.2f, 45.0f },
+        { "Drums", "Subtle Kit Polish",              true, 0, 18.0f,  0.4f, 28.0f },
+        { "Drums", "Cymbal Air Exciter",             true, 1, 24.0f,  3.2f, 30.0f },
+        { "Drums", "Lo-Fi Vinyl Crunch",             true, 2, 54.0f, -1.2f, 58.0f },
+        { "Drums", "Aggressive Bus Drive",           true, 3, 56.0f,  1.2f, 44.0f },
+        { "Drums", "Warm Analog Shells",             true, 2, 30.0f, -0.6f, 46.0f },
+        { "Drums", "Rock Drum Grit",                 true, 3, 46.0f,  0.6f, 40.0f },
+        { "Drums", "Clean Transient Sheen",          true, 0, 16.0f,  0.8f, 24.0f }
     }};
     return presets;
 }
 
-const std::array<CalibreMasterAudioProcessor::ImgModulePreset, 11>&
+const std::array<CalibreMasterAudioProcessor::ImgModulePreset, 60>&
 CalibreMasterAudioProcessor::getImgPresets()
 {
-    static const std::array<ImgModulePreset, 11> presets {{
-        { "Mastering", "Balanced Mastering Width", true, 108.0f, true, 110.0f, 0.5f },
-        { "Mastering", "Wide Acoustic Stage", true, 122.0f, true, 95.0f, 1.4f },
-        { "Mastering", "Club Mono Bass (<145 Hz)", true, 118.0f, true, 145.0f, 0.9f },
-        { "Mastering", "Focused Center Punch", true, 92.0f, true, 130.0f, -0.4f },
-        { "Mastering", "Extra Wide Side Air", true, 135.0f, true, 120.0f, 2.2f },
-        { "Mastering", "Unity Stereo Init", false, 100.0f, false, 100.0f, 0.0f },
-        { "Vocals", "Vocals: Center Focus + Air Halo", true, 94.0f, true, 160.0f, 1.0f },
-        { "Guitar", "Guitar: Wide Double-Track Spread", true, 124.0f, true, 125.0f, 1.2f },
-        { "Piano", "Piano: Concert Hall Width", true, 122.0f, true, 100.0f, 0.9f },
-        { "Drums", "Drums: Mono Kick + Wide Overheads", true, 116.0f, true, 135.0f, 1.1f },
-        { "Bass", "Bass: Dead-Center Mono Anchor", true, 20.0f, true, 220.0f, -1.5f }
+    static const std::array<ImgModulePreset, 60> presets {{
+        { "Mastering", "Balanced Mastering Width",   true, 108.0f, true,  110.0f,  0.5f },
+        { "Mastering", "Wide Acoustic Stage",        true, 122.0f, true,   95.0f,  1.4f },
+        { "Mastering", "Club Mono Bass (<145 Hz)",   true, 118.0f, true,  145.0f,  0.9f },
+        { "Mastering", "Focused Center Punch",       true,  92.0f, true,  130.0f, -0.4f },
+        { "Mastering", "Extra Wide Side Air",        true, 135.0f, true,  120.0f,  2.2f },
+        { "Mastering", "Unity Stereo Init",          false,100.0f, false, 100.0f,  0.0f },
+        { "Mastering", "Sub-Tight Vinyl Safe",       true, 104.0f, true,  180.0f,  0.3f },
+        { "Mastering", "Cinematic Wide Horizon",     true, 130.0f, true,  105.0f,  1.8f },
+        { "Mastering", "Modern Pop Radio Width",     true, 116.0f, true,  125.0f,  1.0f },
+        { "Mastering", "Intimate Narrow Focus",      true,  85.0f, true,  140.0f, -0.6f },
+        { "Vocals", "Center Focus + Air Halo",    true,  94.0f, true,  160.0f,  1.0f },
+        { "Vocals", "Dead-Center Lead Mono",      true,   0.0f, true,  200.0f, -1.2f },
+        { "Vocals", "Intimate Tight Focus",       true,  76.0f, true,  160.0f, -0.4f },
+        { "Vocals", "Wide Double-Track Spread",   true, 128.0f, true,  150.0f,  1.4f },
+        { "Vocals", "Backing Vocal Halo",         true, 134.0f, true,  180.0f,  1.8f },
+        { "Vocals", "Choir Wide Stage",           true, 138.0f, true,  140.0f,  2.0f },
+        { "Vocals", "Pop Lead Sheen Width",       true, 106.0f, true,  150.0f,  0.8f },
+        { "Vocals", "Podcast Clean Mono",         true,   0.0f, true,  220.0f, -1.5f },
+        { "Vocals", "Rock Vocal Focused Mid",     true,  84.0f, true,  170.0f, -0.2f },
+        { "Vocals", "Unity Vocal Stereo",         false,100.0f, false, 100.0f,  0.0f },
+        { "Guitar", "Wide Double-Track Spread",      true, 124.0f, true,  125.0f,  1.2f },
+        { "Guitar", "Lead Center Focus",             true,  80.0f, true,  150.0f, -0.5f },
+        { "Guitar", "Acoustic Stereo Bloom",         true, 118.0f, true,  115.0f,  1.0f },
+        { "Guitar", "Wall of Rhythm Guitars",        true, 136.0f, true,  140.0f,  1.8f },
+        { "Guitar", "Clean Fender Shimmer",          true, 114.0f, true,  120.0f,  0.8f },
+        { "Guitar", "Mono Rhythm Pocket",            true,  60.0f, true,  160.0f, -0.8f },
+        { "Guitar", "Fingerstyle Room Width",        true, 112.0f, true,  110.0f,  0.6f },
+        { "Guitar", "Jazz Archtop Natural",          true,  96.0f, true,  130.0f,  0.0f },
+        { "Guitar", "Wide Ambient Swell",            true, 140.0f, true,  100.0f,  2.0f },
+        { "Guitar", "Tight Riff Focus",              true,  90.0f, true,  150.0f, -0.2f },
+        { "Keys", "Concert Hall Piano Width",        true, 122.0f, true,  100.0f,  0.9f },
+        { "Keys", "Intimate Upright Center",         true,  92.0f, true,  120.0f, -0.2f },
+        { "Keys", "Rhodes Stereo Tremolo",           true, 120.0f, true,  115.0f,  1.0f },
+        { "Keys", "Wurlitzer Focused Mid",           true,  88.0f, true,  130.0f, -0.4f },
+        { "Keys", "Hammond Leslie Spread",           true, 128.0f, true,  110.0f,  1.2f },
+        { "Keys", "Lush Analog Pad Halo",            true, 138.0f, true,  105.0f,  2.0f },
+        { "Keys", "EDM Pluck Width",                 true, 124.0f, true,  140.0f,  1.4f },
+        { "Keys", "Mono Lead Synth Anchor",          true,  70.0f, true,  160.0f, -0.6f },
+        { "Keys", "Sub Synth Dead Mono",             true,  15.0f, true,  220.0f, -1.6f },
+        { "Keys", "Balanced Studio Keys",            true, 108.0f, true,  115.0f,  0.4f },
+        { "Bass", "Dead-Center Mono Anchor",         true,  20.0f, true,  220.0f, -1.5f },
+        { "Bass", "Pure Sub Mono (<250 Hz)",         true,   0.0f, true,  250.0f, -2.0f },
+        { "Bass", "Club 808 Tight Center",           true,  10.0f, true,  240.0f, -1.8f },
+        { "Bass", "Fingerstyle Solid Mono",          true,  25.0f, true,  200.0f, -1.2f },
+        { "Bass", "Stereo Chorus Bass Top",          true, 110.0f, true,  240.0f,  0.4f },
+        { "Bass", "Synth Bass Wide Upper",           true, 116.0f, true,  220.0f,  0.8f },
+        { "Bass", "Upright Natural Center",          true,  60.0f, true,  180.0f, -0.6f },
+        { "Bass", "Rock Bass Locked Low",            true,  30.0f, true,  210.0f, -1.0f },
+        { "Bass", "Djent Wide Grit Top",             true, 106.0f, true,  230.0f,  0.2f },
+        { "Bass", "Unity Bypass Bass",               false,100.0f, false, 100.0f,  0.0f },
+        { "Drums", "Mono Kick + Wide Overheads",     true, 116.0f, true,  135.0f,  1.1f },
+        { "Drums", "Tight Centered Groove",          true,  90.0f, true,  150.0f, -0.3f },
+        { "Drums", "Big Arena Room Spread",          true, 130.0f, true,  125.0f,  1.8f },
+        { "Drums", "Club Kit Mono Low",              true, 112.0f, true,  160.0f,  0.8f },
+        { "Drums", "Vintage Mono-ish Kit",           true,  72.0f, true,  150.0f, -0.8f },
+        { "Drums", "Wide Cymbal Air",                true, 126.0f, true,  140.0f,  1.6f },
+        { "Drums", "Pop Drum Bus Polish",            true, 110.0f, true,  130.0f,  0.6f },
+        { "Drums", "Jazz Natural Kit Stage",         true, 106.0f, true,  110.0f,  0.4f },
+        { "Drums", "Metal Kit Wide Toms",            true, 124.0f, true,  145.0f,  1.2f },
+        { "Drums", "Unity Stereo Kit",               false,100.0f, false, 100.0f,  0.0f }
     }};
     return presets;
 }
 
-const std::array<CalibreMasterAudioProcessor::LimModulePreset, 11>&
+const std::array<CalibreMasterAudioProcessor::LimModulePreset, 60>&
 CalibreMasterAudioProcessor::getLimPresets()
 {
-    static const std::array<LimModulePreset, 11> presets {{
-        { "Mastering", "Streaming Safe (-1.0 dBTP)", true, 4.0f, -1.0f, 90.0f },
-        { "Mastering", "Apple Digital Master (-1.0)", true, 2.5f, -1.0f, 125.0f },
-        { "Mastering", "CD Commercial Loud (-0.3)", true, 7.0f, -0.3f, 65.0f },
-        { "Mastering", "Club Maximum Push (-0.5)", true, 9.5f, -0.5f, 45.0f },
-        { "Mastering", "Broadcast EBU Safe (-1.0)", true, 1.0f, -1.0f, 180.0f },
-        { "Mastering", "Unity Ceiling Protection", true, 0.0f, -1.0f, 80.0f },
-        { "Vocals", "Vocals: Smooth Peak Catcher", true, 2.8f, -1.0f, 110.0f },
-        { "Guitar", "Guitar: Pick Transient Tamer", true, 3.2f, -0.8f, 85.0f },
-        { "Piano", "Piano: Gentle Safety Ceiling", true, 1.6f, -1.0f, 160.0f },
-        { "Drums", "Drums: Punchy Transient Clip", true, 5.5f, -0.5f, 45.0f },
-        { "Bass", "Bass: Consistent Sub Level", true, 4.2f, -0.8f, 120.0f }
+    static const std::array<LimModulePreset, 60> presets {{
+        { "Mastering", "Streaming Safe (-1.0 dBTP)", true, 4.0f, -1.0f,  90.0f },
+        { "Mastering", "Apple Digital Master (-1.0)",true, 2.5f, -1.0f, 125.0f },
+        { "Mastering", "CD Commercial Loud (-0.3)",  true, 7.0f, -0.3f,  65.0f },
+        { "Mastering", "Club Maximum Push (-0.5)",   true, 9.5f, -0.5f,  45.0f },
+        { "Mastering", "Broadcast EBU Safe (-1.0)",  true, 1.0f, -1.0f, 180.0f },
+        { "Mastering", "Unity Ceiling Protection",   true, 0.0f, -1.0f,  80.0f },
+        { "Mastering", "Gentle Dynamic Master",      true, 2.0f, -1.0f, 140.0f },
+        { "Mastering", "Loud Pop Reference (-0.4)",  true, 6.5f, -0.4f,  60.0f },
+        { "Mastering", "Vinyl Pre-Master Safe",      true, 1.5f, -1.5f, 160.0f },
+        { "Mastering", "YouTube / Web (-1.0 dBTP)",  true, 3.5f, -1.0f, 100.0f },
+        { "Vocals", "Smooth Peak Catcher",        true, 2.8f, -1.0f, 110.0f },
+        { "Vocals", "Pop Lead In-Your-Face",      true, 4.5f, -0.6f,  75.0f },
+        { "Vocals", "Intimate Safety Ceiling",    true, 1.8f, -1.0f, 150.0f },
+        { "Vocals", "Modern Rap Loud Lock",       true, 5.2f, -0.5f,  60.0f },
+        { "Vocals", "Rock Vocal Aggressive Cap",  true, 4.8f, -0.6f,  65.0f },
+        { "Vocals", "Broadcast Compliance (-1.0)",true, 3.0f, -1.0f, 120.0f },
+        { "Vocals", "R&B Silky Dynamic Limit",    true, 2.4f, -1.0f, 130.0f },
+        { "Vocals", "Backing Vocal Tuck Limit",   true, 3.6f, -0.8f,  95.0f },
+        { "Vocals", "Sibilant Spike Tamer",       true, 3.2f, -0.9f,  85.0f },
+        { "Vocals", "Unity Vocal Protection",     true, 0.0f, -1.0f,  80.0f },
+        { "Guitar", "Pick Transient Tamer",          true, 3.2f, -0.8f,  85.0f },
+        { "Guitar", "Acoustic Strum Ceiling",        true, 2.6f, -1.0f, 110.0f },
+        { "Guitar", "Electric Rhythm Control",       true, 3.8f, -0.7f,  75.0f },
+        { "Guitar", "Lead Solo Level Lock",          true, 4.2f, -0.6f,  90.0f },
+        { "Guitar", "Clean Spike Catcher",           true, 2.4f, -1.0f,  95.0f },
+        { "Guitar", "Heavy Chug Tightener",          true, 5.0f, -0.5f,  55.0f },
+        { "Guitar", "Fingerstyle Gentle Limit",      true, 1.8f, -1.0f, 130.0f },
+        { "Guitar", "Jazz Soft Safety",              true, 1.2f, -1.2f, 150.0f },
+        { "Guitar", "Funk Slap Transient Cap",       true, 4.0f, -0.8f,  65.0f },
+        { "Guitar", "Unity Guitar Safety",           true, 0.0f, -1.0f,  80.0f },
+        { "Keys", "Piano Gentle Safety Ceiling",     true, 1.6f, -1.0f, 160.0f },
+        { "Keys", "Pop Piano Forward Limit",         true, 3.6f, -0.8f,  95.0f },
+        { "Keys", "Rhodes Bark Catcher",             true, 2.8f, -1.0f, 115.0f },
+        { "Keys", "Wurlitzer Peak Tamer",            true, 3.2f, -0.8f,  90.0f },
+        { "Keys", "Clavinet Snap Limiter",           true, 4.0f, -0.7f,  70.0f },
+        { "Keys", "Hammond B3 Level Hold",           true, 3.0f, -0.9f, 120.0f },
+        { "Keys", "Synth Pad Smooth Cap",            true, 1.8f, -1.0f, 150.0f },
+        { "Keys", "EDM Pluck Peak Control",          true, 4.5f, -0.5f,  55.0f },
+        { "Keys", "Lead Synth Loud Push",            true, 4.8f, -0.6f,  70.0f },
+        { "Keys", "Sub Synth Steady Floor",          true, 4.0f, -0.8f, 110.0f },
+        { "Bass", "Consistent Sub Level",            true, 4.2f, -0.8f, 120.0f },
+        { "Bass", "808 Peak Maximizer",              true, 6.0f, -0.5f,  85.0f },
+        { "Bass", "Fingerstyle Smooth Cap",          true, 2.8f, -1.0f, 130.0f },
+        { "Bass", "Pick Attack Control",             true, 3.8f, -0.8f,  90.0f },
+        { "Bass", "Slap Bass Spike Tamer",           true, 4.6f, -0.6f,  65.0f },
+        { "Bass", "Synth Bass Dense Push",           true, 5.2f, -0.5f,  80.0f },
+        { "Bass", "Upright Safe Ceiling",            true, 2.0f, -1.0f, 150.0f },
+        { "Bass", "Metal Bass Solid Lock",           true, 5.0f, -0.6f,  75.0f },
+        { "Bass", "Motown Warm Leveler",             true, 3.0f, -1.0f, 140.0f },
+        { "Bass", "Unity Bass Protection",           true, 0.0f, -1.0f,  90.0f },
+        { "Drums", "Punchy Transient Clip",          true, 5.5f, -0.5f,  45.0f },
+        { "Drums", "Pop Drum Bus Loud",              true, 4.8f, -0.6f,  60.0f },
+        { "Drums", "Boom Bap Knock Cap",             true, 5.0f, -0.5f,  55.0f },
+        { "Drums", "EDM Club Kick Push",             true, 7.0f, -0.4f,  40.0f },
+        { "Drums", "Rock Kit Aggressive Cap",        true, 5.8f, -0.5f,  50.0f },
+        { "Drums", "Snare Spike Softener",           true, 3.6f, -0.8f,  70.0f },
+        { "Drums", "Vintage Dry Safe Limit",         true, 2.4f, -1.0f, 110.0f },
+        { "Drums", "Metal Double Kick Lock",         true, 6.2f, -0.4f,  42.0f },
+        { "Drums", "Jazz Room Light Catch",          true, 1.5f, -1.2f, 140.0f },
+        { "Drums", "Unity Drum Safety",              true, 0.0f, -1.0f,  80.0f }
     }};
     return presets;
 }
 
-const std::array<CalibreMasterAudioProcessor::GlobalPresetSpec, 21>&
+const std::array<CalibreMasterAudioProcessor::GlobalPresetSpec, 60>&
 CalibreMasterAudioProcessor::getFactoryPresets()
 {
-    static const std::array<GlobalPresetSpec, 21> presets {{
-        { "Mastering", "Transparent Streaming", -14.0f,
-          { "Mastering", "Transparent Streaming", true, true, 28.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 0.8f, 0.3f, -0.9f, 0.0f, 0.6f, 0.5f, 1.3f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-          { "Mastering", "Transparent Streaming", true, -15.0f, 2.0f, 24.0f, 170.0f, 10.0f, 1.2f, 70.0f },
-          { "Mastering", "Transparent Streaming", true, 0, 14.0f, 0.2f, 25.0f },
-          { "Mastering", "Transparent Streaming", true, 108.0f, true, 110.0f, 0.5f },
-          { "Mastering", "Transparent Streaming", true, 4.0f, -1.0f, 90.0f } },
-        { "Mastering", "Tweed Warmth & Glue", -13.0f,
-          { "Mastering", "Tweed Warmth & Glue", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.4f, 0.9f, -1.2f, 0.2f, 1.1f, 0.6f, 1.5f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-          { "Mastering", "Tweed Warmth & Glue", true, -18.0f, 2.5f, 28.0f, 210.0f, 12.0f, 2.2f, 80.0f },
-          { "Mastering", "Tweed Warmth & Glue", true, 1, 36.0f, 0.8f, 48.0f },
-          { "Mastering", "Tweed Warmth & Glue", true, 112.0f, true, 120.0f, 0.8f },
-          { "Mastering", "Tweed Warmth & Glue", true, 5.2f, -1.0f, 110.0f } },
-        { "Mastering", "Modern Rock Punch", -11.0f,
-          { "Mastering", "Modern Rock Punch", true, true, 34.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 1.4f, -2.0f, -0.5f, 1.5f, 1.2f, 1.8f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-          { "Mastering", "Modern Rock Punch", true, -18.0f, 3.0f, 30.0f, 110.0f, 6.0f, 2.2f, 85.0f },
-          { "Mastering", "Modern Rock Punch", true, 3, 44.0f, 1.2f, 45.0f },
-          { "Mastering", "Modern Rock Punch", true, 118.0f, true, 135.0f, 1.0f },
-          { "Mastering", "Modern Rock Punch", true, 7.0f, -0.3f, 65.0f } },
-        { "Mastering", "Tape 15 IPS Indie", -14.0f,
-          { "Mastering", "Tape 15 IPS Indie", true, true, 26.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.0f, 0.6f, -0.6f, 0.2f, 0.5f, 0.4f, 1.9f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-          { "Mastering", "Tape 15 IPS Indie", true, -14.0f, 1.7f, 35.0f, 280.0f, 16.0f, 1.0f, 65.0f },
-          { "Mastering", "Tape 15 IPS Indie", true, 2, 32.0f, -0.4f, 55.0f },
-          { "Mastering", "Tape 15 IPS Indie", true, 122.0f, true, 95.0f, 1.4f },
-          { "Mastering", "Tape 15 IPS Indie", true, 4.5f, -1.0f, 120.0f } },
-        { "Mastering", "Club & Electronic Push", -9.0f,
-          { "Mastering", "Club & Electronic Push", true, true, 28.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 2.4f, 0.8f, -1.6f, -0.4f, 0.8f, 1.1f, 2.2f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-          { "Mastering", "Club & Electronic Push", true, -21.0f, 3.5f, 12.0f, 120.0f, 5.0f, 3.2f, 85.0f },
-          { "Mastering", "Club & Electronic Push", true, 2, 28.0f, 0.8f, 35.0f },
-          { "Mastering", "Club & Electronic Push", true, 118.0f, true, 145.0f, 0.9f },
-          { "Mastering", "Club & Electronic Push", true, 9.5f, -0.5f, 45.0f } },
-        { "Mastering", "Flat Mastering Init", -14.0f,
-          { "Mastering", "Flat Mastering Init", true, false, 25.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-          { "Mastering", "Flat Mastering Init", false, -16.0f, 2.0f, 20.0f, 180.0f, 8.0f, 0.0f, 100.0f },
-          { "Mastering", "Flat Mastering Init", false, 0, 0.0f, 0.0f, 0.0f },
-          { "Mastering", "Flat Mastering Init", false, 100.0f, false, 100.0f, 0.0f },
-          { "Mastering", "Flat Mastering Init", true, 0.0f, -1.0f, 80.0f } },
-        { "Vocals", "Lead Vocal Presence & Air", -14.0f,
-          { "Vocals", "Lead Vocal Presence & Air", true, true, 85.0f, { 60.0f, 145.0f, 260.0f, 1100.0f, 3200.0f, 6500.0f, 12000.0f }, { -0.8f, 0.6f, -2.2f, 0.5f, 2.1f, -0.9f, 2.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-          { "Vocals", "Lead Vocal Presence & Air", true, -19.0f, 3.0f, 12.0f, 145.0f, 14.0f, 2.6f, 85.0f },
-          { "Vocals", "Lead Vocal Presence & Air", true, 1, 26.0f, 1.6f, 36.0f },
-          { "Vocals", "Lead Vocal Presence & Air", true, 94.0f, true, 160.0f, 1.0f },
-          { "Vocals", "Lead Vocal Presence & Air", true, 2.8f, -1.0f, 110.0f } },
-        { "Vocals", "Intimate Acoustic Vocal", -16.0f,
-          { "Vocals", "Intimate Acoustic Vocal", true, true, 75.0f, { 55.0f, 140.0f, 290.0f, 1050.0f, 2900.0f, 6200.0f, 12500.0f }, { -0.5f, 1.3f, -1.2f, 0.6f, 1.1f, -1.5f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-          { "Vocals", "Intimate Acoustic Vocal", true, -16.0f, 2.2f, 22.0f, 210.0f, 16.0f, 1.8f, 75.0f },
-          { "Vocals", "Intimate Acoustic Vocal", true, 2, 24.0f, 0.4f, 38.0f },
-          { "Vocals", "Intimate Acoustic Vocal", true, 92.0f, true, 160.0f, 0.6f },
-          { "Vocals", "Intimate Acoustic Vocal", true, 1.8f, -1.0f, 135.0f } },
-        { "Vocals", "Rock & Pop Vocal Cut", -11.0f,
-          { "Vocals", "Rock & Pop Vocal Cut", true, true, 95.0f, { 60.0f, 150.0f, 310.0f, 1250.0f, 2800.0f, 6400.0f, 12000.0f }, { -1.2f, 0.4f, -2.5f, 0.9f, 2.5f, -0.7f, 2.2f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-          { "Vocals", "Rock & Pop Vocal Cut", true, -21.0f, 3.8f, 8.0f, 110.0f, 8.0f, 3.6f, 90.0f },
-          { "Vocals", "Rock & Pop Vocal Cut", true, 3, 34.0f, 1.4f, 36.0f },
-          { "Vocals", "Rock & Pop Vocal Cut", true, 96.0f, true, 170.0f, 1.2f },
-          { "Vocals", "Rock & Pop Vocal Cut", true, 4.2f, -0.6f, 75.0f } },
-        { "Guitar", "Fender Clean Sparkle", -14.0f,
-          { "Guitar", "Fender Clean Sparkle", true, true, 85.0f, { 55.0f, 130.0f, 280.0f, 1150.0f, 2500.0f, 5600.0f, 11000.0f }, { -1.0f, 0.7f, -2.0f, 1.2f, 1.9f, 0.8f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-          { "Guitar", "Fender Clean Sparkle", true, -17.0f, 2.6f, 22.0f, 150.0f, 9.0f, 1.8f, 80.0f },
-          { "Guitar", "Fender Clean Sparkle", true, 1, 42.0f, 1.1f, 52.0f },
-          { "Guitar", "Fender Clean Sparkle", true, 124.0f, true, 125.0f, 1.2f },
-          { "Guitar", "Fender Clean Sparkle", true, 3.2f, -0.8f, 85.0f } },
-        { "Guitar", "Crunch & Rhythm Guitar Bus", -12.0f,
-          { "Guitar", "Crunch & Rhythm Guitar Bus", true, true, 92.0f, { 55.0f, 130.0f, 280.0f, 1200.0f, 2400.0f, 4500.0f, 10500.0f }, { -1.5f, 1.1f, -2.6f, 1.7f, 1.2f, -1.4f, 0.6f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-          { "Guitar", "Crunch & Rhythm Guitar Bus", true, -19.0f, 3.2f, 18.0f, 115.0f, 7.0f, 2.4f, 82.0f },
-          { "Guitar", "Crunch & Rhythm Guitar Bus", true, 3, 40.0f, 0.7f, 44.0f },
-          { "Guitar", "Crunch & Rhythm Guitar Bus", true, 126.0f, true, 130.0f, 1.0f },
-          { "Guitar", "Crunch & Rhythm Guitar Bus", true, 4.0f, -0.6f, 70.0f } },
-        { "Guitar", "Acoustic Strumming Shine", -15.0f,
-          { "Guitar", "Acoustic Strumming Shine", true, true, 85.0f, { 55.0f, 120.0f, 220.0f, 950.0f, 2800.0f, 5400.0f, 12500.0f }, { -1.0f, 0.4f, -2.2f, 0.5f, 1.3f, 1.8f, 2.3f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-          { "Guitar", "Acoustic Strumming Shine", true, -16.0f, 2.2f, 25.0f, 165.0f, 12.0f, 1.5f, 70.0f },
-          { "Guitar", "Acoustic Strumming Shine", true, 2, 20.0f, 1.2f, 32.0f },
-          { "Guitar", "Acoustic Strumming Shine", true, 128.0f, true, 120.0f, 1.5f },
-          { "Guitar", "Acoustic Strumming Shine", true, 2.4f, -1.0f, 100.0f } },
-        { "Piano", "Concert Grand Natural", -16.0f,
-          { "Piano", "Concert Grand Natural", true, true, 38.0f, { 48.0f, 125.0f, 340.0f, 1000.0f, 2600.0f, 5800.0f, 11500.0f }, { 0.6f, 0.8f, -1.5f, 0.4f, 1.1f, 1.3f, 1.5f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-          { "Piano", "Concert Grand Natural", true, -15.0f, 1.8f, 32.0f, 260.0f, 16.0f, 1.2f, 65.0f },
-          { "Piano", "Concert Grand Natural", true, 2, 22.0f, 0.4f, 34.0f },
-          { "Piano", "Concert Grand Natural", true, 122.0f, true, 100.0f, 0.9f },
-          { "Piano", "Concert Grand Natural", true, 1.6f, -1.0f, 160.0f } },
-        { "Piano", "Pop Upright Mix Cut", -13.0f,
-          { "Piano", "Pop Upright Mix Cut", true, true, 65.0f, { 50.0f, 130.0f, 320.0f, 1100.0f, 2400.0f, 4800.0f, 11500.0f }, { -0.8f, 0.5f, -2.0f, 1.4f, 1.9f, 1.6f, 1.2f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-          { "Piano", "Pop Upright Mix Cut", true, -18.0f, 3.0f, 16.0f, 135.0f, 9.0f, 2.4f, 80.0f },
-          { "Piano", "Pop Upright Mix Cut", true, 1, 26.0f, 0.9f, 36.0f },
-          { "Piano", "Pop Upright Mix Cut", true, 116.0f, true, 125.0f, 0.8f },
-          { "Piano", "Pop Upright Mix Cut", true, 3.4f, -0.8f, 90.0f } },
-        { "Piano", "Warm Felt & Lo-Fi Keys", -16.0f,
-          { "Piano", "Warm Felt & Lo-Fi Keys", true, true, 42.0f, { 50.0f, 125.0f, 310.0f, 900.0f, 2400.0f, 5600.0f, 11000.0f }, { 1.0f, 1.6f, 0.8f, 0.2f, -0.9f, -1.8f, -2.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-          { "Piano", "Warm Felt & Lo-Fi Keys", true, -17.0f, 2.3f, 28.0f, 250.0f, 15.0f, 1.8f, 72.0f },
-          { "Piano", "Warm Felt & Lo-Fi Keys", true, 2, 44.0f, -1.4f, 58.0f },
-          { "Piano", "Warm Felt & Lo-Fi Keys", true, 112.0f, true, 110.0f, -0.6f },
-          { "Piano", "Warm Felt & Lo-Fi Keys", true, 2.0f, -1.0f, 145.0f } },
-        { "Drums", "Punchy Drum Bus Smash", -11.0f,
-          { "Drums", "Punchy Drum Bus Smash", true, true, 32.0f, { 55.0f, 110.0f, 340.0f, 900.0f, 2400.0f, 4500.0f, 11000.0f }, { 2.2f, 1.1f, -2.4f, -0.4f, 1.2f, 1.9f, 1.6f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-          { "Drums", "Punchy Drum Bus Smash", true, -22.0f, 4.2f, 30.0f, 95.0f, 5.0f, 3.8f, 55.0f },
-          { "Drums", "Punchy Drum Bus Smash", true, 3, 48.0f, 0.9f, 42.0f },
-          { "Drums", "Punchy Drum Bus Smash", true, 116.0f, true, 135.0f, 1.1f },
-          { "Drums", "Punchy Drum Bus Smash", true, 5.5f, -0.5f, 45.0f } },
-        { "Drums", "Vintage Room Kit", -13.0f,
-          { "Drums", "Vintage Room Kit", true, true, 38.0f, { 55.0f, 115.0f, 350.0f, 900.0f, 2500.0f, 6200.0f, 11500.0f }, { 1.4f, 1.6f, -1.4f, 0.5f, 0.9f, -0.6f, 0.8f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-          { "Drums", "Vintage Room Kit", true, -20.0f, 3.2f, 24.0f, 150.0f, 9.0f, 2.8f, 68.0f },
-          { "Drums", "Vintage Room Kit", true, 2, 38.0f, -0.5f, 50.0f },
-          { "Drums", "Vintage Room Kit", true, 118.0f, true, 120.0f, 0.7f },
-          { "Drums", "Vintage Room Kit", true, 3.8f, -0.8f, 80.0f } },
-        { "Drums", "Tight Modern Transient Kit", -10.0f,
-          { "Drums", "Tight Modern Transient Kit", true, true, 35.0f, { 52.0f, 105.0f, 360.0f, 950.0f, 2800.0f, 5200.0f, 12500.0f }, { 2.0f, 0.8f, -2.8f, -0.5f, 1.6f, 2.1f, 2.2f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-          { "Drums", "Tight Modern Transient Kit", true, -21.0f, 3.6f, 28.0f, 85.0f, 4.0f, 3.2f, 65.0f },
-          { "Drums", "Tight Modern Transient Kit", true, 3, 34.0f, 1.5f, 36.0f },
-          { "Drums", "Tight Modern Transient Kit", true, 120.0f, true, 145.0f, 1.4f },
-          { "Drums", "Tight Modern Transient Kit", true, 6.2f, -0.4f, 40.0f } },
-        { "Bass", "P-Bass Warmth & Growl", -12.0f,
-          { "Bass", "P-Bass Warmth & Growl", true, true, 32.0f, { 55.0f, 120.0f, 320.0f, 1100.0f, 2600.0f, 5200.0f, 10500.0f }, { 2.4f, 1.5f, -1.8f, 1.9f, 1.1f, -0.6f, -1.2f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-          { "Bass", "P-Bass Warmth & Growl", true, -20.0f, 3.8f, 15.0f, 130.0f, 7.0f, 3.0f, 90.0f },
-          { "Bass", "P-Bass Warmth & Growl", true, 1, 46.0f, -0.6f, 48.0f },
-          { "Bass", "P-Bass Warmth & Growl", true, 20.0f, true, 220.0f, -1.5f },
-          { "Bass", "P-Bass Warmth & Growl", true, 4.2f, -0.8f, 120.0f } },
-        { "Bass", "Modern Sub & Synth Bass", -10.0f,
-          { "Bass", "Modern Sub & Synth Bass", true, true, 28.0f, { 45.0f, 100.0f, 290.0f, 850.0f, 2100.0f, 4800.0f, 10000.0f }, { 2.9f, 1.2f, -2.0f, 0.6f, 0.4f, -1.2f, -2.0f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-          { "Bass", "Modern Sub & Synth Bass", true, -22.0f, 4.4f, 12.0f, 125.0f, 6.0f, 3.6f, 95.0f },
-          { "Bass", "Modern Sub & Synth Bass", true, 2, 38.0f, -1.0f, 44.0f },
-          { "Bass", "Modern Sub & Synth Bass", true, 0.0f, true, 240.0f, -2.0f },
-          { "Bass", "Modern Sub & Synth Bass", true, 5.0f, -0.6f, 110.0f } },
-        { "Bass", "Slap & Pick Bass Definition", -12.0f,
-          { "Bass", "Slap & Pick Bass Definition", true, true, 36.0f, { 52.0f, 115.0f, 400.0f, 1000.0f, 2600.0f, 5400.0f, 11000.0f }, { 1.8f, 1.2f, -2.4f, 0.8f, 2.4f, 1.6f, 0.8f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-          { "Bass", "Slap & Pick Bass Definition", true, -19.0f, 3.5f, 18.0f, 110.0f, 6.0f, 2.8f, 85.0f },
-          { "Bass", "Slap & Pick Bass Definition", true, 3, 36.0f, 1.2f, 40.0f },
-          { "Bass", "Slap & Pick Bass Definition", true, 35.0f, true, 190.0f, 0.4f },
-          { "Bass", "Slap & Pick Bass Definition", true, 4.0f, -0.7f, 90.0f } }
-    }};
+    static const std::array<GlobalPresetSpec, 60> presets = []() {
+        std::array<GlobalPresetSpec, 60> arr {};
+        const auto& eqs   = getEqPresets();
+        const auto& comps = getCompPresets();
+        const auto& sats  = getSatPresets();
+        const auto& imgs  = getImgPresets();
+        const auto& lims  = getLimPresets();
+
+        for (size_t i = 0; i < 60; ++i)
+        {
+            const juce::String cat(eqs[i].category);
+            float lufs = -14.0f;
+            if      (cat == "Mastering") lufs = (i == 3 || i == 4) ? -9.0f : (i == 9 ? -23.0f : -14.0f);
+            else if (cat == "Vocals")    lufs = -16.0f;
+            else if (cat == "Guitar")    lufs = -16.0f;
+            else if (cat == "Keys")      lufs = -18.0f;
+            else if (cat == "Bass")      lufs = -14.0f;
+            else if (cat == "Drums")     lufs = -12.0f;
+
+            arr[i] = {
+                eqs[i].category,
+                eqs[i].name,
+                lufs,
+                eqs[i],
+                comps[i],
+                sats[i],
+                imgs[i],
+                lims[i]
+            };
+        }
+        return arr;
+    }();
     return presets;
 }
 
@@ -1631,4 +1781,24 @@ void CalibreMasterAudioProcessor::setStateInformation(const void* data, int size
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()
 {
     return new CalibreMasterAudioProcessor();
+}
+
+bool CalibreMasterAudioProcessor::savePresetToFile(const juce::File& file)
+{
+    auto state = apvts.copyState();
+    std::unique_ptr<juce::XmlElement> xml(state.createXml());
+    if (xml == nullptr)
+        return false;
+    return xml->writeTo(file);
+}
+
+bool CalibreMasterAudioProcessor::loadPresetFromFile(const juce::File& file)
+{
+    auto xml = juce::XmlDocument::parse(file);
+    if (xml == nullptr)
+        return false;
+    if (!xml->hasTagName(apvts.state.getType()))
+        return false;
+    apvts.replaceState(juce::ValueTree::fromXml(*xml));
+    return true;
 }
