@@ -1528,10 +1528,7 @@ CalibreMasterAudioProcessorEditor::CalibreMasterAudioProcessorEditor(CalibreMast
         box.clear(juce::dontSendNotification);
         if (auto* root = box.getRootMenu())
         {
-            static constexpr std::array<const char*, 6> categories {
-            "Mastering", "Vocals", "Guitar", "Keys", "Bass", "Drums"
-        };
-            for (const char* cat : categories)
+            auto addCatMenu = [&](juce::PopupMenu& parent, const char* cat)
             {
                 juce::PopupMenu sub;
                 for (int i = 0; i < static_cast<int>(presets.size()); ++i)
@@ -1539,8 +1536,20 @@ CalibreMasterAudioProcessorEditor::CalibreMasterAudioProcessorEditor(CalibreMast
                     if (std::strcmp(presets[static_cast<size_t>(i)].category, cat) == 0)
                         sub.addItem(i + 1, presets[static_cast<size_t>(i)].name);
                 }
-                root->addSubMenu(cat, sub);
-            }
+                if (sub.getNumItems() > 0)
+                    parent.addSubMenu(cat, sub);
+            };
+
+            addCatMenu(*root, "Mastering");
+
+            juce::PopupMenu instrumentsMenu;
+            for (const char* cat : { "Vocals", "Guitar", "Bass", "Keys", "Drums" })
+                addCatMenu(instrumentsMenu, cat);
+            if (instrumentsMenu.getNumItems() > 0)
+                root->addSubMenu("Instruments", instrumentsMenu);
+
+            for (const char* cat : { "Arena Rock", "Rock", "Alt Rock", "Modern Country", "Indie Rock", "Grunge Rock" })
+                addCatMenu(*root, cat);
         }
         box.setTextWhenNothingSelected("Presets...");
         box.onChange = [&box, applyFn]() {

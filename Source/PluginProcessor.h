@@ -298,6 +298,8 @@ private:
     float lastCompScFreq = -1.0f;
     float compEnvDb      = -96.0f;
     float compFastEnvDb  = -96.0f;
+    float compEnvDbR = -96.0f;
+    float compFastEnvDbR = -96.0f;
 
     // 03. 4x Oversampled Harmonic Exciter + Tone Filter
     juce::dsp::Oversampling<float> satOversampling {

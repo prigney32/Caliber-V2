@@ -73,66 +73,66 @@ CalibreMasterAudioProcessor::getEqPresets()
         { "Drums", "Parallel Crush Bus",           true, true, 32.0f, { 52.0f, 110.0f, 300.0f, 850.0f,  2500.0f, 5200.0f, 11500.0f }, {  2.6f,  1.2f, -2.0f, -0.4f,  1.6f,  1.8f,  1.8f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
         { "Drums", "Airy Overhead Shimmer",        true, true, 65.0f, { 60.0f, 140.0f, 340.0f, 950.0f,  3000.0f, 7000.0f, 13000.0f }, { -1.5f, -0.8f, -1.8f, -0.4f,  0.8f,  1.6f,  2.6f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
         { "Drums", "Acoustic Jazz Room",           true, true, 36.0f, { 55.0f, 120.0f, 330.0f, 900.0f,  2400.0f, 5600.0f, 11500.0f }, {  0.8f,  0.6f, -1.4f,  0.2f,  0.6f,  0.8f,  1.2f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-        { "Arena Rock", "Arena Rock Master 1", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-        { "Arena Rock", "Arena Rock Master 2", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-        { "Arena Rock", "Arena Rock Master 3", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-        { "Arena Rock", "Arena Rock Master 4", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-        { "Arena Rock", "Arena Rock Master 5", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-        { "Arena Rock", "Arena Rock Master 6", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-        { "Arena Rock", "Arena Rock Master 7", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-        { "Arena Rock", "Arena Rock Master 8", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-        { "Arena Rock", "Arena Rock Master 9", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-        { "Arena Rock", "Arena Rock Master 10", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-        { "Rock", "Rock Master 1", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-        { "Rock", "Rock Master 2", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-        { "Rock", "Rock Master 3", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-        { "Rock", "Rock Master 4", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-        { "Rock", "Rock Master 5", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-        { "Rock", "Rock Master 6", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-        { "Rock", "Rock Master 7", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-        { "Rock", "Rock Master 8", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-        { "Rock", "Rock Master 9", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-        { "Rock", "Rock Master 10", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-        { "Alt Rock", "Alt Rock Master 1", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-        { "Alt Rock", "Alt Rock Master 2", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-        { "Alt Rock", "Alt Rock Master 3", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-        { "Alt Rock", "Alt Rock Master 4", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-        { "Alt Rock", "Alt Rock Master 5", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-        { "Alt Rock", "Alt Rock Master 6", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-        { "Alt Rock", "Alt Rock Master 7", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-        { "Alt Rock", "Alt Rock Master 8", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-        { "Alt Rock", "Alt Rock Master 9", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-        { "Alt Rock", "Alt Rock Master 10", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-        { "Modern Country", "Modern Country Master 1", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-        { "Modern Country", "Modern Country Master 2", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-        { "Modern Country", "Modern Country Master 3", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-        { "Modern Country", "Modern Country Master 4", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-        { "Modern Country", "Modern Country Master 5", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-        { "Modern Country", "Modern Country Master 6", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-        { "Modern Country", "Modern Country Master 7", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-        { "Modern Country", "Modern Country Master 8", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-        { "Modern Country", "Modern Country Master 9", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-        { "Modern Country", "Modern Country Master 10", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-        { "Indie Rock", "Indie Rock Master 1", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-        { "Indie Rock", "Indie Rock Master 2", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-        { "Indie Rock", "Indie Rock Master 3", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-        { "Indie Rock", "Indie Rock Master 4", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-        { "Indie Rock", "Indie Rock Master 5", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-        { "Indie Rock", "Indie Rock Master 6", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-        { "Indie Rock", "Indie Rock Master 7", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-        { "Indie Rock", "Indie Rock Master 8", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-        { "Indie Rock", "Indie Rock Master 9", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-        { "Indie Rock", "Indie Rock Master 10", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-        { "Grunge Rock", "Grunge Rock Master 1", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-        { "Grunge Rock", "Grunge Rock Master 2", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-        { "Grunge Rock", "Grunge Rock Master 3", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-        { "Grunge Rock", "Grunge Rock Master 4", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-        { "Grunge Rock", "Grunge Rock Master 5", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-        { "Grunge Rock", "Grunge Rock Master 6", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-        { "Grunge Rock", "Grunge Rock Master 7", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-        { "Grunge Rock", "Grunge Rock Master 8", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-        { "Grunge Rock", "Grunge Rock Master 9", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
-        { "Grunge Rock", "Grunge Rock Master 10", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } }
+        { "Arena Rock", "Arena Rock - Open & Dynamic", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Arena Rock", "Arena Rock - Warm & Natural", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Arena Rock", "Arena Rock - Smooth Vintage Glue", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Arena Rock", "Arena Rock - Balanced Radio Ready", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Arena Rock", "Arena Rock - Punchy Mid-Forward", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Arena Rock", "Arena Rock - Wide & Polished", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Arena Rock", "Arena Rock - Bright & Airy Edge", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Arena Rock", "Arena Rock - Driven & Energetic", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Arena Rock", "Arena Rock - Thick & Aggressive", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Arena Rock", "Arena Rock - Loud Competitive", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Rock", "Rock - Open & Dynamic", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Rock", "Rock - Warm & Natural", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Rock", "Rock - Smooth Vintage Glue", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Rock", "Rock - Balanced Radio Ready", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Rock", "Rock - Punchy Mid-Forward", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Rock", "Rock - Wide & Polished", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Rock", "Rock - Bright & Airy Edge", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Rock", "Rock - Driven & Energetic", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Rock", "Rock - Thick & Aggressive", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Rock", "Rock - Loud Competitive", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Alt Rock", "Alt Rock - Open & Dynamic", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Alt Rock", "Alt Rock - Warm & Natural", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Alt Rock", "Alt Rock - Smooth Vintage Glue", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Alt Rock", "Alt Rock - Balanced Radio Ready", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Alt Rock", "Alt Rock - Punchy Mid-Forward", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Alt Rock", "Alt Rock - Wide & Polished", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Alt Rock", "Alt Rock - Bright & Airy Edge", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Alt Rock", "Alt Rock - Driven & Energetic", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Alt Rock", "Alt Rock - Thick & Aggressive", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Alt Rock", "Alt Rock - Loud Competitive", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Modern Country", "Modern Country - Open & Dynamic", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Modern Country", "Modern Country - Warm & Natural", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Modern Country", "Modern Country - Smooth Vintage Glue", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Modern Country", "Modern Country - Balanced Radio Ready", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Modern Country", "Modern Country - Punchy Mid-Forward", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Modern Country", "Modern Country - Wide & Polished", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Modern Country", "Modern Country - Bright & Airy Edge", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Modern Country", "Modern Country - Driven & Energetic", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Modern Country", "Modern Country - Thick & Aggressive", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Modern Country", "Modern Country - Loud Competitive", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Indie Rock", "Indie Rock - Open & Dynamic", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Indie Rock", "Indie Rock - Warm & Natural", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Indie Rock", "Indie Rock - Smooth Vintage Glue", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Indie Rock", "Indie Rock - Balanced Radio Ready", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Indie Rock", "Indie Rock - Punchy Mid-Forward", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Indie Rock", "Indie Rock - Wide & Polished", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Indie Rock", "Indie Rock - Bright & Airy Edge", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Indie Rock", "Indie Rock - Driven & Energetic", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Indie Rock", "Indie Rock - Thick & Aggressive", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Indie Rock", "Indie Rock - Loud Competitive", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Grunge Rock", "Grunge Rock - Open & Dynamic", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Grunge Rock", "Grunge Rock - Warm & Natural", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Grunge Rock", "Grunge Rock - Smooth Vintage Glue", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Grunge Rock", "Grunge Rock - Balanced Radio Ready", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Grunge Rock", "Grunge Rock - Punchy Mid-Forward", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Grunge Rock", "Grunge Rock - Wide & Polished", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Grunge Rock", "Grunge Rock - Bright & Airy Edge", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Grunge Rock", "Grunge Rock - Driven & Energetic", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Grunge Rock", "Grunge Rock - Thick & Aggressive", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
+        { "Grunge Rock", "Grunge Rock - Loud Competitive", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } }
     }};
     return presets;
 }
@@ -140,7 +140,7 @@ CalibreMasterAudioProcessor::getEqPresets()
 const std::array<CalibreMasterAudioProcessor::CompModulePreset, 120>&
 CalibreMasterAudioProcessor::getCompPresets()
 {
-    static const std::array<CompModulePreset, 120> presets {{
+    static std::array<CompModulePreset, 120> presets {{
         { "Mastering", "Transparent Mastering Glue", true, -15.0f, 2.0f, 24.0f, 170.0f, 10.0f, 1.2f,  70.0f },
         { "Mastering", "Console Bus 2 dB Punch",     true, -18.0f, 3.0f, 30.0f, 110.0f,  6.0f, 2.2f,  85.0f },
         { "Mastering", "Parallel Density Lift",      true, -24.0f, 4.2f, 10.0f, 140.0f,  8.0f, 4.5f,  35.0f },
@@ -201,74 +201,75 @@ CalibreMasterAudioProcessor::getCompPresets()
         { "Drums", "New York Parallel Pump",         true, -25.0f, 5.0f, 10.0f, 130.0f,  6.0f, 4.5f,  35.0f },
         { "Drums", "Overhead Smooth Glue",           true, -16.0f, 2.2f, 28.0f, 210.0f, 12.0f, 1.4f,  70.0f },
         { "Drums", "Jazz Kit Light Touch",           true, -14.0f, 1.6f, 32.0f, 250.0f, 14.0f, 0.9f,  60.0f },
-        { "Arena Rock", "Arena Rock Glue 1", true, -16.0f, 2.5f, 24.0f, 140.0f, 8.0f, 1.8f, 80.0f },
-        { "Arena Rock", "Arena Rock Glue 2", true, -16.0f, 2.5f, 24.0f, 140.0f, 8.0f, 1.8f, 80.0f },
-        { "Arena Rock", "Arena Rock Glue 3", true, -16.0f, 2.5f, 24.0f, 140.0f, 8.0f, 1.8f, 80.0f },
-        { "Arena Rock", "Arena Rock Glue 4", true, -16.0f, 2.5f, 24.0f, 140.0f, 8.0f, 1.8f, 80.0f },
-        { "Arena Rock", "Arena Rock Glue 5", true, -16.0f, 2.5f, 24.0f, 140.0f, 8.0f, 1.8f, 80.0f },
-        { "Arena Rock", "Arena Rock Glue 6", true, -16.0f, 2.5f, 24.0f, 140.0f, 8.0f, 1.8f, 80.0f },
-        { "Arena Rock", "Arena Rock Glue 7", true, -16.0f, 2.5f, 24.0f, 140.0f, 8.0f, 1.8f, 80.0f },
-        { "Arena Rock", "Arena Rock Glue 8", true, -16.0f, 2.5f, 24.0f, 140.0f, 8.0f, 1.8f, 80.0f },
-        { "Arena Rock", "Arena Rock Glue 9", true, -16.0f, 2.5f, 24.0f, 140.0f, 8.0f, 1.8f, 80.0f },
-        { "Arena Rock", "Arena Rock Glue 10", true, -16.0f, 2.5f, 24.0f, 140.0f, 8.0f, 1.8f, 80.0f },
-        { "Rock", "Rock Glue 1", true, -16.0f, 2.5f, 24.0f, 140.0f, 8.0f, 1.8f, 80.0f },
-        { "Rock", "Rock Glue 2", true, -16.0f, 2.5f, 24.0f, 140.0f, 8.0f, 1.8f, 80.0f },
-        { "Rock", "Rock Glue 3", true, -16.0f, 2.5f, 24.0f, 140.0f, 8.0f, 1.8f, 80.0f },
-        { "Rock", "Rock Glue 4", true, -16.0f, 2.5f, 24.0f, 140.0f, 8.0f, 1.8f, 80.0f },
-        { "Rock", "Rock Glue 5", true, -16.0f, 2.5f, 24.0f, 140.0f, 8.0f, 1.8f, 80.0f },
-        { "Rock", "Rock Glue 6", true, -16.0f, 2.5f, 24.0f, 140.0f, 8.0f, 1.8f, 80.0f },
-        { "Rock", "Rock Glue 7", true, -16.0f, 2.5f, 24.0f, 140.0f, 8.0f, 1.8f, 80.0f },
-        { "Rock", "Rock Glue 8", true, -16.0f, 2.5f, 24.0f, 140.0f, 8.0f, 1.8f, 80.0f },
-        { "Rock", "Rock Glue 9", true, -16.0f, 2.5f, 24.0f, 140.0f, 8.0f, 1.8f, 80.0f },
-        { "Rock", "Rock Glue 10", true, -16.0f, 2.5f, 24.0f, 140.0f, 8.0f, 1.8f, 80.0f },
-        { "Alt Rock", "Alt Rock Glue 1", true, -16.0f, 2.5f, 24.0f, 140.0f, 8.0f, 1.8f, 80.0f },
-        { "Alt Rock", "Alt Rock Glue 2", true, -16.0f, 2.5f, 24.0f, 140.0f, 8.0f, 1.8f, 80.0f },
-        { "Alt Rock", "Alt Rock Glue 3", true, -16.0f, 2.5f, 24.0f, 140.0f, 8.0f, 1.8f, 80.0f },
-        { "Alt Rock", "Alt Rock Glue 4", true, -16.0f, 2.5f, 24.0f, 140.0f, 8.0f, 1.8f, 80.0f },
-        { "Alt Rock", "Alt Rock Glue 5", true, -16.0f, 2.5f, 24.0f, 140.0f, 8.0f, 1.8f, 80.0f },
-        { "Alt Rock", "Alt Rock Glue 6", true, -16.0f, 2.5f, 24.0f, 140.0f, 8.0f, 1.8f, 80.0f },
-        { "Alt Rock", "Alt Rock Glue 7", true, -16.0f, 2.5f, 24.0f, 140.0f, 8.0f, 1.8f, 80.0f },
-        { "Alt Rock", "Alt Rock Glue 8", true, -16.0f, 2.5f, 24.0f, 140.0f, 8.0f, 1.8f, 80.0f },
-        { "Alt Rock", "Alt Rock Glue 9", true, -16.0f, 2.5f, 24.0f, 140.0f, 8.0f, 1.8f, 80.0f },
-        { "Alt Rock", "Alt Rock Glue 10", true, -16.0f, 2.5f, 24.0f, 140.0f, 8.0f, 1.8f, 80.0f },
-        { "Modern Country", "Modern Country Glue 1", true, -16.0f, 2.5f, 24.0f, 140.0f, 8.0f, 1.8f, 80.0f },
-        { "Modern Country", "Modern Country Glue 2", true, -16.0f, 2.5f, 24.0f, 140.0f, 8.0f, 1.8f, 80.0f },
-        { "Modern Country", "Modern Country Glue 3", true, -16.0f, 2.5f, 24.0f, 140.0f, 8.0f, 1.8f, 80.0f },
-        { "Modern Country", "Modern Country Glue 4", true, -16.0f, 2.5f, 24.0f, 140.0f, 8.0f, 1.8f, 80.0f },
-        { "Modern Country", "Modern Country Glue 5", true, -16.0f, 2.5f, 24.0f, 140.0f, 8.0f, 1.8f, 80.0f },
-        { "Modern Country", "Modern Country Glue 6", true, -16.0f, 2.5f, 24.0f, 140.0f, 8.0f, 1.8f, 80.0f },
-        { "Modern Country", "Modern Country Glue 7", true, -16.0f, 2.5f, 24.0f, 140.0f, 8.0f, 1.8f, 80.0f },
-        { "Modern Country", "Modern Country Glue 8", true, -16.0f, 2.5f, 24.0f, 140.0f, 8.0f, 1.8f, 80.0f },
-        { "Modern Country", "Modern Country Glue 9", true, -16.0f, 2.5f, 24.0f, 140.0f, 8.0f, 1.8f, 80.0f },
-        { "Modern Country", "Modern Country Glue 10", true, -16.0f, 2.5f, 24.0f, 140.0f, 8.0f, 1.8f, 80.0f },
-        { "Indie Rock", "Indie Rock Glue 1", true, -16.0f, 2.5f, 24.0f, 140.0f, 8.0f, 1.8f, 80.0f },
-        { "Indie Rock", "Indie Rock Glue 2", true, -16.0f, 2.5f, 24.0f, 140.0f, 8.0f, 1.8f, 80.0f },
-        { "Indie Rock", "Indie Rock Glue 3", true, -16.0f, 2.5f, 24.0f, 140.0f, 8.0f, 1.8f, 80.0f },
-        { "Indie Rock", "Indie Rock Glue 4", true, -16.0f, 2.5f, 24.0f, 140.0f, 8.0f, 1.8f, 80.0f },
-        { "Indie Rock", "Indie Rock Glue 5", true, -16.0f, 2.5f, 24.0f, 140.0f, 8.0f, 1.8f, 80.0f },
-        { "Indie Rock", "Indie Rock Glue 6", true, -16.0f, 2.5f, 24.0f, 140.0f, 8.0f, 1.8f, 80.0f },
-        { "Indie Rock", "Indie Rock Glue 7", true, -16.0f, 2.5f, 24.0f, 140.0f, 8.0f, 1.8f, 80.0f },
-        { "Indie Rock", "Indie Rock Glue 8", true, -16.0f, 2.5f, 24.0f, 140.0f, 8.0f, 1.8f, 80.0f },
-        { "Indie Rock", "Indie Rock Glue 9", true, -16.0f, 2.5f, 24.0f, 140.0f, 8.0f, 1.8f, 80.0f },
-        { "Indie Rock", "Indie Rock Glue 10", true, -16.0f, 2.5f, 24.0f, 140.0f, 8.0f, 1.8f, 80.0f },
-        { "Grunge Rock", "Grunge Rock Glue 1", true, -16.0f, 2.5f, 24.0f, 140.0f, 8.0f, 1.8f, 80.0f },
-        { "Grunge Rock", "Grunge Rock Glue 2", true, -16.0f, 2.5f, 24.0f, 140.0f, 8.0f, 1.8f, 80.0f },
-        { "Grunge Rock", "Grunge Rock Glue 3", true, -16.0f, 2.5f, 24.0f, 140.0f, 8.0f, 1.8f, 80.0f },
-        { "Grunge Rock", "Grunge Rock Glue 4", true, -16.0f, 2.5f, 24.0f, 140.0f, 8.0f, 1.8f, 80.0f },
-        { "Grunge Rock", "Grunge Rock Glue 5", true, -16.0f, 2.5f, 24.0f, 140.0f, 8.0f, 1.8f, 80.0f },
-        { "Grunge Rock", "Grunge Rock Glue 6", true, -16.0f, 2.5f, 24.0f, 140.0f, 8.0f, 1.8f, 80.0f },
-        { "Grunge Rock", "Grunge Rock Glue 7", true, -16.0f, 2.5f, 24.0f, 140.0f, 8.0f, 1.8f, 80.0f },
-        { "Grunge Rock", "Grunge Rock Glue 8", true, -16.0f, 2.5f, 24.0f, 140.0f, 8.0f, 1.8f, 80.0f },
-        { "Grunge Rock", "Grunge Rock Glue 9", true, -16.0f, 2.5f, 24.0f, 140.0f, 8.0f, 1.8f, 80.0f },
-        { "Grunge Rock", "Grunge Rock Glue 10", true, -16.0f, 2.5f, 24.0f, 140.0f, 8.0f, 1.8f, 80.0f }
+        { "Arena Rock", "Arena Rock Glue 1", true, -15.5f, 2.1f, 36.0f, 145.0f, 9.0f, 1.8f, 75.0f },
+        { "Arena Rock", "Arena Rock Glue 2", true, -16.1f, 2.2f, 34.7f, 139.4f, 8.6f, 1.9f, 77.2f },
+        { "Arena Rock", "Arena Rock Glue 3", true, -16.6f, 2.3f, 33.3f, 133.9f, 8.1f, 2.1f, 79.4f },
+        { "Arena Rock", "Arena Rock Glue 4", true, -17.2f, 2.4f, 32.0f, 128.3f, 7.7f, 2.2f, 81.7f },
+        { "Arena Rock", "Arena Rock Glue 5", true, -17.7f, 2.5f, 30.7f, 122.8f, 7.2f, 2.3f, 83.9f },
+        { "Arena Rock", "Arena Rock Glue 6", true, -18.3f, 2.7f, 29.3f, 117.2f, 6.8f, 2.5f, 86.1f },
+        { "Arena Rock", "Arena Rock Glue 7", true, -18.8f, 2.8f, 28.0f, 111.7f, 6.3f, 2.6f, 88.3f },
+        { "Arena Rock", "Arena Rock Glue 8", true, -19.4f, 2.9f, 26.7f, 106.1f, 5.9f, 2.7f, 90.6f },
+        { "Arena Rock", "Arena Rock Glue 9", true, -19.9f, 3.0f, 25.3f, 100.6f, 5.4f, 2.9f, 92.8f },
+        { "Arena Rock", "Arena Rock Glue 10", true, -20.5f, 3.1f, 24.0f, 95.0f, 5.0f, 3.0f, 95.0f },
+        { "Rock", "Rock Glue 1", true, -14.0f, 2.0f, 28.0f, 165.0f, 10.0f, 1.4f, 70.0f },
+        { "Rock", "Rock Glue 2", true, -14.6f, 2.1f, 26.7f, 159.4f, 9.6f, 1.5f, 72.2f },
+        { "Rock", "Rock Glue 3", true, -15.1f, 2.2f, 25.3f, 153.9f, 9.1f, 1.7f, 74.4f },
+        { "Rock", "Rock Glue 4", true, -15.7f, 2.3f, 24.0f, 148.3f, 8.7f, 1.8f, 76.7f },
+        { "Rock", "Rock Glue 5", true, -16.2f, 2.4f, 22.7f, 142.8f, 8.2f, 1.9f, 78.9f },
+        { "Rock", "Rock Glue 6", true, -16.8f, 2.6f, 21.3f, 137.2f, 7.8f, 2.1f, 81.1f },
+        { "Rock", "Rock Glue 7", true, -17.3f, 2.7f, 20.0f, 131.7f, 7.3f, 2.2f, 83.3f },
+        { "Rock", "Rock Glue 8", true, -17.9f, 2.8f, 18.7f, 126.1f, 6.9f, 2.3f, 85.6f },
+        { "Rock", "Rock Glue 9", true, -18.4f, 2.9f, 17.3f, 120.6f, 6.4f, 2.5f, 87.8f },
+        { "Rock", "Rock Glue 10", true, -19.0f, 3.0f, 16.0f, 115.0f, 6.0f, 2.6f, 90.0f },
+        { "Alt Rock", "Alt Rock Glue 1", true, -15.0f, 2.3f, 24.0f, 140.0f, 8.5f, 1.6f, 72.0f },
+        { "Alt Rock", "Alt Rock Glue 2", true, -15.6f, 2.4f, 22.7f, 134.4f, 8.1f, 1.7f, 74.2f },
+        { "Alt Rock", "Alt Rock Glue 3", true, -16.1f, 2.5f, 21.3f, 128.9f, 7.6f, 1.9f, 76.4f },
+        { "Alt Rock", "Alt Rock Glue 4", true, -16.7f, 2.6f, 20.0f, 123.3f, 7.2f, 2.0f, 78.7f },
+        { "Alt Rock", "Alt Rock Glue 5", true, -17.2f, 2.7f, 18.7f, 117.8f, 6.7f, 2.1f, 80.9f },
+        { "Alt Rock", "Alt Rock Glue 6", true, -17.8f, 2.9f, 17.3f, 112.2f, 6.3f, 2.3f, 83.1f },
+        { "Alt Rock", "Alt Rock Glue 7", true, -18.3f, 3.0f, 16.0f, 106.7f, 5.8f, 2.4f, 85.3f },
+        { "Alt Rock", "Alt Rock Glue 8", true, -18.9f, 3.1f, 14.7f, 101.1f, 5.4f, 2.5f, 87.6f },
+        { "Alt Rock", "Alt Rock Glue 9", true, -19.4f, 3.2f, 13.3f, 95.6f, 4.9f, 2.7f, 89.8f },
+        { "Alt Rock", "Alt Rock Glue 10", true, -20.0f, 3.3f, 12.0f, 90.0f, 4.5f, 2.8f, 92.0f },
+        { "Modern Country", "Modern Country Glue 1", true, -12.0f, 1.5f, 31.0f, 190.0f, 12.0f, 0.9f, 62.0f },
+        { "Modern Country", "Modern Country Glue 2", true, -12.6f, 1.6f, 29.7f, 184.4f, 11.6f, 1.0f, 64.2f },
+        { "Modern Country", "Modern Country Glue 3", true, -13.1f, 1.7f, 28.3f, 178.9f, 11.1f, 1.2f, 66.4f },
+        { "Modern Country", "Modern Country Glue 4", true, -13.7f, 1.8f, 27.0f, 173.3f, 10.7f, 1.3f, 68.7f },
+        { "Modern Country", "Modern Country Glue 5", true, -14.2f, 1.9f, 25.7f, 167.8f, 10.2f, 1.4f, 70.9f },
+        { "Modern Country", "Modern Country Glue 6", true, -14.8f, 2.1f, 24.3f, 162.2f, 9.8f, 1.6f, 73.1f },
+        { "Modern Country", "Modern Country Glue 7", true, -15.3f, 2.2f, 23.0f, 156.7f, 9.3f, 1.7f, 75.3f },
+        { "Modern Country", "Modern Country Glue 8", true, -15.9f, 2.3f, 21.7f, 151.1f, 8.9f, 1.8f, 77.6f },
+        { "Modern Country", "Modern Country Glue 9", true, -16.4f, 2.4f, 20.3f, 145.6f, 8.4f, 2.0f, 79.8f },
+        { "Modern Country", "Modern Country Glue 10", true, -17.0f, 2.5f, 19.0f, 140.0f, 8.0f, 2.1f, 82.0f },
+        { "Indie Rock", "Indie Rock Glue 1", true, -12.5f, 1.6f, 34.0f, 205.0f, 13.0f, 1.0f, 60.0f },
+        { "Indie Rock", "Indie Rock Glue 2", true, -13.1f, 1.7f, 32.7f, 199.4f, 12.6f, 1.1f, 62.2f },
+        { "Indie Rock", "Indie Rock Glue 3", true, -13.6f, 1.8f, 31.3f, 193.9f, 12.1f, 1.3f, 64.4f },
+        { "Indie Rock", "Indie Rock Glue 4", true, -14.2f, 1.9f, 30.0f, 188.3f, 11.7f, 1.4f, 66.7f },
+        { "Indie Rock", "Indie Rock Glue 5", true, -14.7f, 2.0f, 28.7f, 182.8f, 11.2f, 1.5f, 68.9f },
+        { "Indie Rock", "Indie Rock Glue 6", true, -15.3f, 2.2f, 27.3f, 177.2f, 10.8f, 1.7f, 71.1f },
+        { "Indie Rock", "Indie Rock Glue 7", true, -15.8f, 2.3f, 26.0f, 171.7f, 10.3f, 1.8f, 73.3f },
+        { "Indie Rock", "Indie Rock Glue 8", true, -16.4f, 2.4f, 24.7f, 166.1f, 9.9f, 1.9f, 75.6f },
+        { "Indie Rock", "Indie Rock Glue 9", true, -16.9f, 2.5f, 23.3f, 160.6f, 9.4f, 2.1f, 77.8f },
+        { "Indie Rock", "Indie Rock Glue 10", true, -17.5f, 2.6f, 22.0f, 155.0f, 9.0f, 2.2f, 80.0f },
+        { "Grunge Rock", "Grunge Rock Glue 1", true, -16.5f, 2.8f, 20.0f, 130.0f, 7.5f, 2.2f, 78.0f },
+        { "Grunge Rock", "Grunge Rock Glue 2", true, -17.1f, 2.9f, 18.7f, 124.4f, 7.1f, 2.3f, 80.2f },
+        { "Grunge Rock", "Grunge Rock Glue 3", true, -17.6f, 3.0f, 17.3f, 118.9f, 6.6f, 2.5f, 82.4f },
+        { "Grunge Rock", "Grunge Rock Glue 4", true, -18.2f, 3.1f, 16.0f, 113.3f, 6.2f, 2.6f, 84.7f },
+        { "Grunge Rock", "Grunge Rock Glue 5", true, -18.7f, 3.2f, 14.7f, 107.8f, 5.7f, 2.7f, 86.9f },
+        { "Grunge Rock", "Grunge Rock Glue 6", true, -19.3f, 3.4f, 13.3f, 102.2f, 5.3f, 2.9f, 89.1f },
+        { "Grunge Rock", "Grunge Rock Glue 7", true, -19.8f, 3.5f, 12.0f, 96.7f, 4.8f, 3.0f, 91.3f },
+        { "Grunge Rock", "Grunge Rock Glue 8", true, -20.4f, 3.6f, 10.7f, 91.1f, 4.4f, 3.1f, 93.6f },
+        { "Grunge Rock", "Grunge Rock Glue 9", true, -20.9f, 3.7f, 9.3f, 85.6f, 3.9f, 3.3f, 95.8f },
+        { "Grunge Rock", "Grunge Rock Glue 10", true, -21.5f, 3.8f, 8.0f, 80.0f, 3.5f, 3.4f, 98.0f },
     }};
+    static const bool getCompPresetsSynced = []() { const auto& eqs = getEqPresets(); for (size_t i = 0; i < 120; ++i) { presets[i].category = eqs[i].category; presets[i].name = eqs[i].name; } return true; }();
     return presets;
 }
 
 const std::array<CalibreMasterAudioProcessor::SatModulePreset, 120>&
 CalibreMasterAudioProcessor::getSatPresets()
 {
-    static const std::array<SatModulePreset, 120> presets {{
+    static std::array<SatModulePreset, 120> presets {{
         { "Mastering", "Subtle Mastering Polish",    true, 0, 14.0f,  0.2f, 25.0f },
         { "Mastering", "Fender Tweed Warmth",        true, 1, 36.0f,  0.8f, 48.0f },
         { "Mastering", "Tape 15 IPS Silk",           true, 2, 32.0f, -0.4f, 55.0f },
@@ -329,74 +330,75 @@ CalibreMasterAudioProcessor::getSatPresets()
         { "Drums", "Warm Analog Shells",             true, 2, 30.0f, -0.6f, 46.0f },
         { "Drums", "Rock Drum Grit",                 true, 3, 46.0f,  0.6f, 40.0f },
         { "Drums", "Clean Transient Sheen",          true, 0, 16.0f,  0.8f, 24.0f },
-        { "Arena Rock", "Arena Rock Drive 1", true, 1, 24.0f, 0.4f, 35.0f },
-        { "Arena Rock", "Arena Rock Drive 2", true, 1, 24.0f, 0.4f, 35.0f },
-        { "Arena Rock", "Arena Rock Drive 3", true, 1, 24.0f, 0.4f, 35.0f },
-        { "Arena Rock", "Arena Rock Drive 4", true, 1, 24.0f, 0.4f, 35.0f },
-        { "Arena Rock", "Arena Rock Drive 5", true, 1, 24.0f, 0.4f, 35.0f },
-        { "Arena Rock", "Arena Rock Drive 6", true, 1, 24.0f, 0.4f, 35.0f },
-        { "Arena Rock", "Arena Rock Drive 7", true, 1, 24.0f, 0.4f, 35.0f },
-        { "Arena Rock", "Arena Rock Drive 8", true, 1, 24.0f, 0.4f, 35.0f },
-        { "Arena Rock", "Arena Rock Drive 9", true, 1, 24.0f, 0.4f, 35.0f },
-        { "Arena Rock", "Arena Rock Drive 10", true, 1, 24.0f, 0.4f, 35.0f },
-        { "Rock", "Rock Drive 1", true, 1, 24.0f, 0.4f, 35.0f },
-        { "Rock", "Rock Drive 2", true, 1, 24.0f, 0.4f, 35.0f },
-        { "Rock", "Rock Drive 3", true, 1, 24.0f, 0.4f, 35.0f },
-        { "Rock", "Rock Drive 4", true, 1, 24.0f, 0.4f, 35.0f },
-        { "Rock", "Rock Drive 5", true, 1, 24.0f, 0.4f, 35.0f },
-        { "Rock", "Rock Drive 6", true, 1, 24.0f, 0.4f, 35.0f },
-        { "Rock", "Rock Drive 7", true, 1, 24.0f, 0.4f, 35.0f },
-        { "Rock", "Rock Drive 8", true, 1, 24.0f, 0.4f, 35.0f },
-        { "Rock", "Rock Drive 9", true, 1, 24.0f, 0.4f, 35.0f },
-        { "Rock", "Rock Drive 10", true, 1, 24.0f, 0.4f, 35.0f },
-        { "Alt Rock", "Alt Rock Drive 1", true, 1, 24.0f, 0.4f, 35.0f },
-        { "Alt Rock", "Alt Rock Drive 2", true, 1, 24.0f, 0.4f, 35.0f },
-        { "Alt Rock", "Alt Rock Drive 3", true, 1, 24.0f, 0.4f, 35.0f },
-        { "Alt Rock", "Alt Rock Drive 4", true, 1, 24.0f, 0.4f, 35.0f },
-        { "Alt Rock", "Alt Rock Drive 5", true, 1, 24.0f, 0.4f, 35.0f },
-        { "Alt Rock", "Alt Rock Drive 6", true, 1, 24.0f, 0.4f, 35.0f },
-        { "Alt Rock", "Alt Rock Drive 7", true, 1, 24.0f, 0.4f, 35.0f },
-        { "Alt Rock", "Alt Rock Drive 8", true, 1, 24.0f, 0.4f, 35.0f },
-        { "Alt Rock", "Alt Rock Drive 9", true, 1, 24.0f, 0.4f, 35.0f },
-        { "Alt Rock", "Alt Rock Drive 10", true, 1, 24.0f, 0.4f, 35.0f },
-        { "Modern Country", "Modern Country Drive 1", true, 1, 24.0f, 0.4f, 35.0f },
-        { "Modern Country", "Modern Country Drive 2", true, 1, 24.0f, 0.4f, 35.0f },
-        { "Modern Country", "Modern Country Drive 3", true, 1, 24.0f, 0.4f, 35.0f },
-        { "Modern Country", "Modern Country Drive 4", true, 1, 24.0f, 0.4f, 35.0f },
-        { "Modern Country", "Modern Country Drive 5", true, 1, 24.0f, 0.4f, 35.0f },
-        { "Modern Country", "Modern Country Drive 6", true, 1, 24.0f, 0.4f, 35.0f },
-        { "Modern Country", "Modern Country Drive 7", true, 1, 24.0f, 0.4f, 35.0f },
-        { "Modern Country", "Modern Country Drive 8", true, 1, 24.0f, 0.4f, 35.0f },
-        { "Modern Country", "Modern Country Drive 9", true, 1, 24.0f, 0.4f, 35.0f },
-        { "Modern Country", "Modern Country Drive 10", true, 1, 24.0f, 0.4f, 35.0f },
-        { "Indie Rock", "Indie Rock Drive 1", true, 1, 24.0f, 0.4f, 35.0f },
-        { "Indie Rock", "Indie Rock Drive 2", true, 1, 24.0f, 0.4f, 35.0f },
-        { "Indie Rock", "Indie Rock Drive 3", true, 1, 24.0f, 0.4f, 35.0f },
-        { "Indie Rock", "Indie Rock Drive 4", true, 1, 24.0f, 0.4f, 35.0f },
-        { "Indie Rock", "Indie Rock Drive 5", true, 1, 24.0f, 0.4f, 35.0f },
-        { "Indie Rock", "Indie Rock Drive 6", true, 1, 24.0f, 0.4f, 35.0f },
-        { "Indie Rock", "Indie Rock Drive 7", true, 1, 24.0f, 0.4f, 35.0f },
-        { "Indie Rock", "Indie Rock Drive 8", true, 1, 24.0f, 0.4f, 35.0f },
-        { "Indie Rock", "Indie Rock Drive 9", true, 1, 24.0f, 0.4f, 35.0f },
-        { "Indie Rock", "Indie Rock Drive 10", true, 1, 24.0f, 0.4f, 35.0f },
-        { "Grunge Rock", "Grunge Rock Drive 1", true, 1, 24.0f, 0.4f, 35.0f },
-        { "Grunge Rock", "Grunge Rock Drive 2", true, 1, 24.0f, 0.4f, 35.0f },
-        { "Grunge Rock", "Grunge Rock Drive 3", true, 1, 24.0f, 0.4f, 35.0f },
-        { "Grunge Rock", "Grunge Rock Drive 4", true, 1, 24.0f, 0.4f, 35.0f },
-        { "Grunge Rock", "Grunge Rock Drive 5", true, 1, 24.0f, 0.4f, 35.0f },
-        { "Grunge Rock", "Grunge Rock Drive 6", true, 1, 24.0f, 0.4f, 35.0f },
-        { "Grunge Rock", "Grunge Rock Drive 7", true, 1, 24.0f, 0.4f, 35.0f },
-        { "Grunge Rock", "Grunge Rock Drive 8", true, 1, 24.0f, 0.4f, 35.0f },
-        { "Grunge Rock", "Grunge Rock Drive 9", true, 1, 24.0f, 0.4f, 35.0f },
-        { "Grunge Rock", "Grunge Rock Drive 10", true, 1, 24.0f, 0.4f, 35.0f }
+        { "Arena Rock", "Arena Rock Drive 1", true, 0, 18.0f, 0.1f, 26.0f },
+        { "Arena Rock", "Arena Rock Drive 2", true, 3, 20.2f, 0.2f, 28.7f },
+        { "Arena Rock", "Arena Rock Drive 3", true, 0, 22.4f, 0.3f, 31.3f },
+        { "Arena Rock", "Arena Rock Drive 4", true, 3, 24.7f, 0.4f, 34.0f },
+        { "Arena Rock", "Arena Rock Drive 5", true, 0, 26.9f, 0.5f, 36.7f },
+        { "Arena Rock", "Arena Rock Drive 6", true, 3, 29.1f, 0.7f, 39.3f },
+        { "Arena Rock", "Arena Rock Drive 7", true, 0, 31.3f, 0.8f, 42.0f },
+        { "Arena Rock", "Arena Rock Drive 8", true, 3, 33.6f, 0.9f, 44.7f },
+        { "Arena Rock", "Arena Rock Drive 9", true, 0, 35.8f, 1.0f, 47.3f },
+        { "Arena Rock", "Arena Rock Drive 10", true, 3, 38.0f, 1.1f, 50.0f },
+        { "Rock", "Rock Drive 1", true, 3, 14.0f, -0.1f, 22.0f },
+        { "Rock", "Rock Drive 2", true, 2, 16.2f, 0.0f, 24.7f },
+        { "Rock", "Rock Drive 3", true, 3, 18.4f, 0.1f, 27.3f },
+        { "Rock", "Rock Drive 4", true, 2, 20.7f, 0.2f, 30.0f },
+        { "Rock", "Rock Drive 5", true, 3, 22.9f, 0.3f, 32.7f },
+        { "Rock", "Rock Drive 6", true, 2, 25.1f, 0.5f, 35.3f },
+        { "Rock", "Rock Drive 7", true, 3, 27.3f, 0.6f, 38.0f },
+        { "Rock", "Rock Drive 8", true, 2, 29.6f, 0.7f, 40.7f },
+        { "Rock", "Rock Drive 9", true, 3, 31.8f, 0.8f, 43.3f },
+        { "Rock", "Rock Drive 10", true, 2, 34.0f, 0.9f, 46.0f },
+        { "Alt Rock", "Alt Rock Drive 1", true, 2, 20.0f, 0.0f, 24.0f },
+        { "Alt Rock", "Alt Rock Drive 2", true, 1, 22.2f, 0.1f, 26.7f },
+        { "Alt Rock", "Alt Rock Drive 3", true, 2, 24.4f, 0.2f, 29.3f },
+        { "Alt Rock", "Alt Rock Drive 4", true, 1, 26.7f, 0.3f, 32.0f },
+        { "Alt Rock", "Alt Rock Drive 5", true, 2, 28.9f, 0.4f, 34.7f },
+        { "Alt Rock", "Alt Rock Drive 6", true, 1, 31.1f, 0.6f, 37.3f },
+        { "Alt Rock", "Alt Rock Drive 7", true, 2, 33.3f, 0.7f, 40.0f },
+        { "Alt Rock", "Alt Rock Drive 8", true, 1, 35.6f, 0.8f, 42.7f },
+        { "Alt Rock", "Alt Rock Drive 9", true, 2, 37.8f, 0.9f, 45.3f },
+        { "Alt Rock", "Alt Rock Drive 10", true, 1, 40.0f, 1.0f, 48.0f },
+        { "Modern Country", "Modern Country Drive 1", true, 1, 8.0f, 0.3f, 16.0f },
+        { "Modern Country", "Modern Country Drive 2", true, 0, 10.2f, 0.4f, 18.7f },
+        { "Modern Country", "Modern Country Drive 3", true, 1, 12.4f, 0.5f, 21.3f },
+        { "Modern Country", "Modern Country Drive 4", true, 0, 14.7f, 0.6f, 24.0f },
+        { "Modern Country", "Modern Country Drive 5", true, 1, 16.9f, 0.7f, 26.7f },
+        { "Modern Country", "Modern Country Drive 6", true, 0, 19.1f, 0.9f, 29.3f },
+        { "Modern Country", "Modern Country Drive 7", true, 1, 21.3f, 1.0f, 32.0f },
+        { "Modern Country", "Modern Country Drive 8", true, 0, 23.6f, 1.1f, 34.7f },
+        { "Modern Country", "Modern Country Drive 9", true, 1, 25.8f, 1.2f, 37.3f },
+        { "Modern Country", "Modern Country Drive 10", true, 0, 28.0f, 1.3f, 40.0f },
+        { "Indie Rock", "Indie Rock Drive 1", true, 3, 12.0f, -0.3f, 20.0f },
+        { "Indie Rock", "Indie Rock Drive 2", true, 2, 14.2f, -0.2f, 22.7f },
+        { "Indie Rock", "Indie Rock Drive 3", true, 3, 16.4f, -0.1f, 25.3f },
+        { "Indie Rock", "Indie Rock Drive 4", true, 2, 18.7f, 0.0f, 28.0f },
+        { "Indie Rock", "Indie Rock Drive 5", true, 3, 20.9f, 0.1f, 30.7f },
+        { "Indie Rock", "Indie Rock Drive 6", true, 2, 23.1f, 0.3f, 33.3f },
+        { "Indie Rock", "Indie Rock Drive 7", true, 3, 25.3f, 0.4f, 36.0f },
+        { "Indie Rock", "Indie Rock Drive 8", true, 2, 27.6f, 0.5f, 38.7f },
+        { "Indie Rock", "Indie Rock Drive 9", true, 3, 29.8f, 0.6f, 41.3f },
+        { "Indie Rock", "Indie Rock Drive 10", true, 2, 32.0f, 0.7f, 44.0f },
+        { "Grunge Rock", "Grunge Rock Drive 1", true, 2, 26.0f, -0.4f, 30.0f },
+        { "Grunge Rock", "Grunge Rock Drive 2", true, 1, 28.2f, -0.3f, 32.7f },
+        { "Grunge Rock", "Grunge Rock Drive 3", true, 2, 30.4f, -0.2f, 35.3f },
+        { "Grunge Rock", "Grunge Rock Drive 4", true, 1, 32.7f, -0.1f, 38.0f },
+        { "Grunge Rock", "Grunge Rock Drive 5", true, 2, 34.9f, 0.0f, 40.7f },
+        { "Grunge Rock", "Grunge Rock Drive 6", true, 1, 37.1f, 0.2f, 43.3f },
+        { "Grunge Rock", "Grunge Rock Drive 7", true, 2, 39.3f, 0.3f, 46.0f },
+        { "Grunge Rock", "Grunge Rock Drive 8", true, 1, 41.6f, 0.4f, 48.7f },
+        { "Grunge Rock", "Grunge Rock Drive 9", true, 2, 43.8f, 0.5f, 51.3f },
+        { "Grunge Rock", "Grunge Rock Drive 10", true, 1, 46.0f, 0.6f, 54.0f },
     }};
+    static const bool getSatPresetsSynced = []() { const auto& eqs = getEqPresets(); for (size_t i = 0; i < 120; ++i) { presets[i].category = eqs[i].category; presets[i].name = eqs[i].name; } return true; }();
     return presets;
 }
 
 const std::array<CalibreMasterAudioProcessor::ImgModulePreset, 120>&
 CalibreMasterAudioProcessor::getImgPresets()
 {
-    static const std::array<ImgModulePreset, 120> presets {{
+    static std::array<ImgModulePreset, 120> presets {{
         { "Mastering", "Balanced Mastering Width",   true, 108.0f, true,  110.0f,  0.5f },
         { "Mastering", "Wide Acoustic Stage",        true, 122.0f, true,   95.0f,  1.4f },
         { "Mastering", "Club Mono Bass (<145 Hz)",   true, 118.0f, true,  145.0f,  0.9f },
@@ -457,74 +459,75 @@ CalibreMasterAudioProcessor::getImgPresets()
         { "Drums", "Jazz Natural Kit Stage",         true, 106.0f, true,  110.0f,  0.4f },
         { "Drums", "Metal Kit Wide Toms",            true, 124.0f, true,  145.0f,  1.2f },
         { "Drums", "Unity Stereo Kit",               false,100.0f, false, 100.0f,  0.0f },
-        { "Arena Rock", "Arena Rock Width 1", true, 112.0f, true, 110.0f, 0.8f },
-        { "Arena Rock", "Arena Rock Width 2", true, 112.0f, true, 110.0f, 0.8f },
-        { "Arena Rock", "Arena Rock Width 3", true, 112.0f, true, 110.0f, 0.8f },
-        { "Arena Rock", "Arena Rock Width 4", true, 112.0f, true, 110.0f, 0.8f },
-        { "Arena Rock", "Arena Rock Width 5", true, 112.0f, true, 110.0f, 0.8f },
-        { "Arena Rock", "Arena Rock Width 6", true, 112.0f, true, 110.0f, 0.8f },
-        { "Arena Rock", "Arena Rock Width 7", true, 112.0f, true, 110.0f, 0.8f },
-        { "Arena Rock", "Arena Rock Width 8", true, 112.0f, true, 110.0f, 0.8f },
-        { "Arena Rock", "Arena Rock Width 9", true, 112.0f, true, 110.0f, 0.8f },
-        { "Arena Rock", "Arena Rock Width 10", true, 112.0f, true, 110.0f, 0.8f },
-        { "Rock", "Rock Width 1", true, 112.0f, true, 110.0f, 0.8f },
-        { "Rock", "Rock Width 2", true, 112.0f, true, 110.0f, 0.8f },
-        { "Rock", "Rock Width 3", true, 112.0f, true, 110.0f, 0.8f },
-        { "Rock", "Rock Width 4", true, 112.0f, true, 110.0f, 0.8f },
-        { "Rock", "Rock Width 5", true, 112.0f, true, 110.0f, 0.8f },
-        { "Rock", "Rock Width 6", true, 112.0f, true, 110.0f, 0.8f },
-        { "Rock", "Rock Width 7", true, 112.0f, true, 110.0f, 0.8f },
-        { "Rock", "Rock Width 8", true, 112.0f, true, 110.0f, 0.8f },
-        { "Rock", "Rock Width 9", true, 112.0f, true, 110.0f, 0.8f },
-        { "Rock", "Rock Width 10", true, 112.0f, true, 110.0f, 0.8f },
-        { "Alt Rock", "Alt Rock Width 1", true, 112.0f, true, 110.0f, 0.8f },
-        { "Alt Rock", "Alt Rock Width 2", true, 112.0f, true, 110.0f, 0.8f },
-        { "Alt Rock", "Alt Rock Width 3", true, 112.0f, true, 110.0f, 0.8f },
-        { "Alt Rock", "Alt Rock Width 4", true, 112.0f, true, 110.0f, 0.8f },
-        { "Alt Rock", "Alt Rock Width 5", true, 112.0f, true, 110.0f, 0.8f },
-        { "Alt Rock", "Alt Rock Width 6", true, 112.0f, true, 110.0f, 0.8f },
-        { "Alt Rock", "Alt Rock Width 7", true, 112.0f, true, 110.0f, 0.8f },
-        { "Alt Rock", "Alt Rock Width 8", true, 112.0f, true, 110.0f, 0.8f },
-        { "Alt Rock", "Alt Rock Width 9", true, 112.0f, true, 110.0f, 0.8f },
-        { "Alt Rock", "Alt Rock Width 10", true, 112.0f, true, 110.0f, 0.8f },
-        { "Modern Country", "Modern Country Width 1", true, 112.0f, true, 110.0f, 0.8f },
-        { "Modern Country", "Modern Country Width 2", true, 112.0f, true, 110.0f, 0.8f },
-        { "Modern Country", "Modern Country Width 3", true, 112.0f, true, 110.0f, 0.8f },
-        { "Modern Country", "Modern Country Width 4", true, 112.0f, true, 110.0f, 0.8f },
-        { "Modern Country", "Modern Country Width 5", true, 112.0f, true, 110.0f, 0.8f },
-        { "Modern Country", "Modern Country Width 6", true, 112.0f, true, 110.0f, 0.8f },
-        { "Modern Country", "Modern Country Width 7", true, 112.0f, true, 110.0f, 0.8f },
-        { "Modern Country", "Modern Country Width 8", true, 112.0f, true, 110.0f, 0.8f },
-        { "Modern Country", "Modern Country Width 9", true, 112.0f, true, 110.0f, 0.8f },
-        { "Modern Country", "Modern Country Width 10", true, 112.0f, true, 110.0f, 0.8f },
-        { "Indie Rock", "Indie Rock Width 1", true, 112.0f, true, 110.0f, 0.8f },
-        { "Indie Rock", "Indie Rock Width 2", true, 112.0f, true, 110.0f, 0.8f },
-        { "Indie Rock", "Indie Rock Width 3", true, 112.0f, true, 110.0f, 0.8f },
-        { "Indie Rock", "Indie Rock Width 4", true, 112.0f, true, 110.0f, 0.8f },
-        { "Indie Rock", "Indie Rock Width 5", true, 112.0f, true, 110.0f, 0.8f },
-        { "Indie Rock", "Indie Rock Width 6", true, 112.0f, true, 110.0f, 0.8f },
-        { "Indie Rock", "Indie Rock Width 7", true, 112.0f, true, 110.0f, 0.8f },
-        { "Indie Rock", "Indie Rock Width 8", true, 112.0f, true, 110.0f, 0.8f },
-        { "Indie Rock", "Indie Rock Width 9", true, 112.0f, true, 110.0f, 0.8f },
-        { "Indie Rock", "Indie Rock Width 10", true, 112.0f, true, 110.0f, 0.8f },
-        { "Grunge Rock", "Grunge Rock Width 1", true, 112.0f, true, 110.0f, 0.8f },
-        { "Grunge Rock", "Grunge Rock Width 2", true, 112.0f, true, 110.0f, 0.8f },
-        { "Grunge Rock", "Grunge Rock Width 3", true, 112.0f, true, 110.0f, 0.8f },
-        { "Grunge Rock", "Grunge Rock Width 4", true, 112.0f, true, 110.0f, 0.8f },
-        { "Grunge Rock", "Grunge Rock Width 5", true, 112.0f, true, 110.0f, 0.8f },
-        { "Grunge Rock", "Grunge Rock Width 6", true, 112.0f, true, 110.0f, 0.8f },
-        { "Grunge Rock", "Grunge Rock Width 7", true, 112.0f, true, 110.0f, 0.8f },
-        { "Grunge Rock", "Grunge Rock Width 8", true, 112.0f, true, 110.0f, 0.8f },
-        { "Grunge Rock", "Grunge Rock Width 9", true, 112.0f, true, 110.0f, 0.8f },
-        { "Grunge Rock", "Grunge Rock Width 10", true, 112.0f, true, 110.0f, 0.8f }
+        { "Arena Rock", "Arena Rock Width 1", true, 112.0f, true, 85.0f, 0.5f },
+        { "Arena Rock", "Arena Rock Width 2", true, 114.2f, true, 88.3f, 0.6f },
+        { "Arena Rock", "Arena Rock Width 3", true, 116.4f, true, 91.7f, 0.7f },
+        { "Arena Rock", "Arena Rock Width 4", true, 118.7f, true, 95.0f, 0.8f },
+        { "Arena Rock", "Arena Rock Width 5", true, 120.9f, true, 98.3f, 0.9f },
+        { "Arena Rock", "Arena Rock Width 6", true, 123.1f, true, 101.7f, 1.1f },
+        { "Arena Rock", "Arena Rock Width 7", true, 125.3f, true, 105.0f, 1.2f },
+        { "Arena Rock", "Arena Rock Width 8", true, 127.6f, true, 108.3f, 1.3f },
+        { "Arena Rock", "Arena Rock Width 9", true, 129.8f, true, 111.7f, 1.4f },
+        { "Arena Rock", "Arena Rock Width 10", true, 132.0f, true, 115.0f, 1.5f },
+        { "Rock", "Rock Width 1", true, 102.0f, true, 90.0f, 0.2f },
+        { "Rock", "Rock Width 2", true, 104.2f, true, 93.3f, 0.3f },
+        { "Rock", "Rock Width 3", true, 106.4f, true, 96.7f, 0.4f },
+        { "Rock", "Rock Width 4", true, 108.7f, true, 100.0f, 0.5f },
+        { "Rock", "Rock Width 5", true, 110.9f, true, 103.3f, 0.6f },
+        { "Rock", "Rock Width 6", true, 113.1f, true, 106.7f, 0.8f },
+        { "Rock", "Rock Width 7", true, 115.3f, true, 110.0f, 0.9f },
+        { "Rock", "Rock Width 8", true, 117.6f, true, 113.3f, 1.0f },
+        { "Rock", "Rock Width 9", true, 119.8f, true, 116.7f, 1.1f },
+        { "Rock", "Rock Width 10", true, 122.0f, true, 120.0f, 1.2f },
+        { "Alt Rock", "Alt Rock Width 1", true, 104.0f, true, 95.0f, 0.3f },
+        { "Alt Rock", "Alt Rock Width 2", true, 106.2f, true, 98.3f, 0.4f },
+        { "Alt Rock", "Alt Rock Width 3", true, 108.4f, true, 101.7f, 0.5f },
+        { "Alt Rock", "Alt Rock Width 4", true, 110.7f, true, 105.0f, 0.6f },
+        { "Alt Rock", "Alt Rock Width 5", true, 112.9f, true, 108.3f, 0.7f },
+        { "Alt Rock", "Alt Rock Width 6", true, 115.1f, true, 111.7f, 0.9f },
+        { "Alt Rock", "Alt Rock Width 7", true, 117.3f, true, 115.0f, 1.0f },
+        { "Alt Rock", "Alt Rock Width 8", true, 119.6f, true, 118.3f, 1.1f },
+        { "Alt Rock", "Alt Rock Width 9", true, 121.8f, true, 121.7f, 1.2f },
+        { "Alt Rock", "Alt Rock Width 10", true, 124.0f, true, 125.0f, 1.3f },
+        { "Modern Country", "Modern Country Width 1", true, 106.0f, true, 80.0f, 0.7f },
+        { "Modern Country", "Modern Country Width 2", true, 108.2f, true, 83.3f, 0.8f },
+        { "Modern Country", "Modern Country Width 3", true, 110.4f, true, 86.7f, 0.9f },
+        { "Modern Country", "Modern Country Width 4", true, 112.7f, true, 90.0f, 1.0f },
+        { "Modern Country", "Modern Country Width 5", true, 114.9f, true, 93.3f, 1.1f },
+        { "Modern Country", "Modern Country Width 6", true, 117.1f, true, 96.7f, 1.3f },
+        { "Modern Country", "Modern Country Width 7", true, 119.3f, true, 100.0f, 1.4f },
+        { "Modern Country", "Modern Country Width 8", true, 121.6f, true, 103.3f, 1.5f },
+        { "Modern Country", "Modern Country Width 9", true, 123.8f, true, 106.7f, 1.6f },
+        { "Modern Country", "Modern Country Width 10", true, 126.0f, true, 110.0f, 1.7f },
+        { "Indie Rock", "Indie Rock Width 1", true, 100.0f, true, 75.0f, 0.1f },
+        { "Indie Rock", "Indie Rock Width 2", true, 102.2f, true, 78.3f, 0.2f },
+        { "Indie Rock", "Indie Rock Width 3", true, 104.4f, true, 81.7f, 0.3f },
+        { "Indie Rock", "Indie Rock Width 4", true, 106.7f, true, 85.0f, 0.4f },
+        { "Indie Rock", "Indie Rock Width 5", true, 108.9f, true, 88.3f, 0.5f },
+        { "Indie Rock", "Indie Rock Width 6", true, 111.1f, true, 91.7f, 0.7f },
+        { "Indie Rock", "Indie Rock Width 7", true, 113.3f, true, 95.0f, 0.8f },
+        { "Indie Rock", "Indie Rock Width 8", true, 115.6f, true, 98.3f, 0.9f },
+        { "Indie Rock", "Indie Rock Width 9", true, 117.8f, true, 101.7f, 1.0f },
+        { "Indie Rock", "Indie Rock Width 10", true, 120.0f, true, 105.0f, 1.1f },
+        { "Grunge Rock", "Grunge Rock Width 1", true, 96.0f, true, 100.0f, -0.2f },
+        { "Grunge Rock", "Grunge Rock Width 2", true, 98.2f, true, 103.3f, -0.1f },
+        { "Grunge Rock", "Grunge Rock Width 3", true, 100.4f, true, 106.7f, 0.0f },
+        { "Grunge Rock", "Grunge Rock Width 4", true, 102.7f, true, 110.0f, 0.1f },
+        { "Grunge Rock", "Grunge Rock Width 5", true, 104.9f, true, 113.3f, 0.2f },
+        { "Grunge Rock", "Grunge Rock Width 6", true, 107.1f, true, 116.7f, 0.4f },
+        { "Grunge Rock", "Grunge Rock Width 7", true, 109.3f, true, 120.0f, 0.5f },
+        { "Grunge Rock", "Grunge Rock Width 8", true, 111.6f, true, 123.3f, 0.6f },
+        { "Grunge Rock", "Grunge Rock Width 9", true, 113.8f, true, 126.7f, 0.7f },
+        { "Grunge Rock", "Grunge Rock Width 10", true, 116.0f, true, 130.0f, 0.8f },
     }};
+    static const bool getImgPresetsSynced = []() { const auto& eqs = getEqPresets(); for (size_t i = 0; i < 120; ++i) { presets[i].category = eqs[i].category; presets[i].name = eqs[i].name; } return true; }();
     return presets;
 }
 
 const std::array<CalibreMasterAudioProcessor::LimModulePreset, 120>&
 CalibreMasterAudioProcessor::getLimPresets()
 {
-    static const std::array<LimModulePreset, 120> presets {{
+    static std::array<LimModulePreset, 120> presets {{
         { "Mastering", "Streaming Safe (-1.0 dBTP)", true, 4.0f, -1.0f,  90.0f },
         { "Mastering", "Apple Digital Master (-1.0)",true, 2.5f, -1.0f, 125.0f },
         { "Mastering", "CD Commercial Loud (-0.3)",  true, 7.0f, -0.3f,  65.0f },
@@ -585,67 +588,68 @@ CalibreMasterAudioProcessor::getLimPresets()
         { "Drums", "Metal Double Kick Lock",         true, 6.2f, -0.4f,  42.0f },
         { "Drums", "Jazz Room Light Catch",          true, 1.5f, -1.2f, 140.0f },
         { "Drums", "Unity Drum Safety",              true, 0.0f, -1.0f,  80.0f },
-        { "Arena Rock", "Arena Rock Limiter 1", true, 4.0f, -1.0f, 95.0f },
-        { "Arena Rock", "Arena Rock Limiter 2", true, 4.0f, -1.0f, 95.0f },
-        { "Arena Rock", "Arena Rock Limiter 3", true, 4.0f, -1.0f, 95.0f },
-        { "Arena Rock", "Arena Rock Limiter 4", true, 4.0f, -1.0f, 95.0f },
-        { "Arena Rock", "Arena Rock Limiter 5", true, 4.0f, -1.0f, 95.0f },
-        { "Arena Rock", "Arena Rock Limiter 6", true, 4.0f, -1.0f, 95.0f },
-        { "Arena Rock", "Arena Rock Limiter 7", true, 4.0f, -1.0f, 95.0f },
-        { "Arena Rock", "Arena Rock Limiter 8", true, 4.0f, -1.0f, 95.0f },
-        { "Arena Rock", "Arena Rock Limiter 9", true, 4.0f, -1.0f, 95.0f },
-        { "Arena Rock", "Arena Rock Limiter 10", true, 4.0f, -1.0f, 95.0f },
-        { "Rock", "Rock Limiter 1", true, 4.0f, -1.0f, 95.0f },
-        { "Rock", "Rock Limiter 2", true, 4.0f, -1.0f, 95.0f },
-        { "Rock", "Rock Limiter 3", true, 4.0f, -1.0f, 95.0f },
-        { "Rock", "Rock Limiter 4", true, 4.0f, -1.0f, 95.0f },
-        { "Rock", "Rock Limiter 5", true, 4.0f, -1.0f, 95.0f },
-        { "Rock", "Rock Limiter 6", true, 4.0f, -1.0f, 95.0f },
-        { "Rock", "Rock Limiter 7", true, 4.0f, -1.0f, 95.0f },
-        { "Rock", "Rock Limiter 8", true, 4.0f, -1.0f, 95.0f },
-        { "Rock", "Rock Limiter 9", true, 4.0f, -1.0f, 95.0f },
-        { "Rock", "Rock Limiter 10", true, 4.0f, -1.0f, 95.0f },
-        { "Alt Rock", "Alt Rock Limiter 1", true, 4.0f, -1.0f, 95.0f },
-        { "Alt Rock", "Alt Rock Limiter 2", true, 4.0f, -1.0f, 95.0f },
-        { "Alt Rock", "Alt Rock Limiter 3", true, 4.0f, -1.0f, 95.0f },
-        { "Alt Rock", "Alt Rock Limiter 4", true, 4.0f, -1.0f, 95.0f },
-        { "Alt Rock", "Alt Rock Limiter 5", true, 4.0f, -1.0f, 95.0f },
-        { "Alt Rock", "Alt Rock Limiter 6", true, 4.0f, -1.0f, 95.0f },
-        { "Alt Rock", "Alt Rock Limiter 7", true, 4.0f, -1.0f, 95.0f },
-        { "Alt Rock", "Alt Rock Limiter 8", true, 4.0f, -1.0f, 95.0f },
-        { "Alt Rock", "Alt Rock Limiter 9", true, 4.0f, -1.0f, 95.0f },
-        { "Alt Rock", "Alt Rock Limiter 10", true, 4.0f, -1.0f, 95.0f },
-        { "Modern Country", "Modern Country Limiter 1", true, 4.0f, -1.0f, 95.0f },
-        { "Modern Country", "Modern Country Limiter 2", true, 4.0f, -1.0f, 95.0f },
-        { "Modern Country", "Modern Country Limiter 3", true, 4.0f, -1.0f, 95.0f },
-        { "Modern Country", "Modern Country Limiter 4", true, 4.0f, -1.0f, 95.0f },
-        { "Modern Country", "Modern Country Limiter 5", true, 4.0f, -1.0f, 95.0f },
-        { "Modern Country", "Modern Country Limiter 6", true, 4.0f, -1.0f, 95.0f },
-        { "Modern Country", "Modern Country Limiter 7", true, 4.0f, -1.0f, 95.0f },
-        { "Modern Country", "Modern Country Limiter 8", true, 4.0f, -1.0f, 95.0f },
-        { "Modern Country", "Modern Country Limiter 9", true, 4.0f, -1.0f, 95.0f },
-        { "Modern Country", "Modern Country Limiter 10", true, 4.0f, -1.0f, 95.0f },
-        { "Indie Rock", "Indie Rock Limiter 1", true, 4.0f, -1.0f, 95.0f },
-        { "Indie Rock", "Indie Rock Limiter 2", true, 4.0f, -1.0f, 95.0f },
-        { "Indie Rock", "Indie Rock Limiter 3", true, 4.0f, -1.0f, 95.0f },
-        { "Indie Rock", "Indie Rock Limiter 4", true, 4.0f, -1.0f, 95.0f },
-        { "Indie Rock", "Indie Rock Limiter 5", true, 4.0f, -1.0f, 95.0f },
-        { "Indie Rock", "Indie Rock Limiter 6", true, 4.0f, -1.0f, 95.0f },
-        { "Indie Rock", "Indie Rock Limiter 7", true, 4.0f, -1.0f, 95.0f },
-        { "Indie Rock", "Indie Rock Limiter 8", true, 4.0f, -1.0f, 95.0f },
-        { "Indie Rock", "Indie Rock Limiter 9", true, 4.0f, -1.0f, 95.0f },
-        { "Indie Rock", "Indie Rock Limiter 10", true, 4.0f, -1.0f, 95.0f },
-        { "Grunge Rock", "Grunge Rock Limiter 1", true, 4.0f, -1.0f, 95.0f },
-        { "Grunge Rock", "Grunge Rock Limiter 2", true, 4.0f, -1.0f, 95.0f },
-        { "Grunge Rock", "Grunge Rock Limiter 3", true, 4.0f, -1.0f, 95.0f },
-        { "Grunge Rock", "Grunge Rock Limiter 4", true, 4.0f, -1.0f, 95.0f },
-        { "Grunge Rock", "Grunge Rock Limiter 5", true, 4.0f, -1.0f, 95.0f },
-        { "Grunge Rock", "Grunge Rock Limiter 6", true, 4.0f, -1.0f, 95.0f },
-        { "Grunge Rock", "Grunge Rock Limiter 7", true, 4.0f, -1.0f, 95.0f },
-        { "Grunge Rock", "Grunge Rock Limiter 8", true, 4.0f, -1.0f, 95.0f },
-        { "Grunge Rock", "Grunge Rock Limiter 9", true, 4.0f, -1.0f, 95.0f },
-        { "Grunge Rock", "Grunge Rock Limiter 10", true, 4.0f, -1.0f, 95.0f }
+        { "Arena Rock", "Arena Rock Limiter 1", true, 3.4f, -1.0f, 95.0f },
+        { "Arena Rock", "Arena Rock Limiter 2", true, 3.7f, -1.0f, 90.6f },
+        { "Arena Rock", "Arena Rock Limiter 3", true, 4.0f, -0.9f, 86.1f },
+        { "Arena Rock", "Arena Rock Limiter 4", true, 4.3f, -0.9f, 81.7f },
+        { "Arena Rock", "Arena Rock Limiter 5", true, 4.6f, -0.8f, 77.2f },
+        { "Arena Rock", "Arena Rock Limiter 6", true, 5.0f, -0.8f, 72.8f },
+        { "Arena Rock", "Arena Rock Limiter 7", true, 5.3f, -0.7f, 68.3f },
+        { "Arena Rock", "Arena Rock Limiter 8", true, 5.6f, -0.7f, 63.9f },
+        { "Arena Rock", "Arena Rock Limiter 9", true, 5.9f, -0.6f, 59.4f },
+        { "Arena Rock", "Arena Rock Limiter 10", true, 6.2f, -0.6f, 55.0f },
+        { "Rock", "Rock Limiter 1", true, 2.8f, -1.0f, 105.0f },
+        { "Rock", "Rock Limiter 2", true, 3.1f, -1.0f, 100.6f },
+        { "Rock", "Rock Limiter 3", true, 3.4f, -0.9f, 96.1f },
+        { "Rock", "Rock Limiter 4", true, 3.7f, -0.9f, 91.7f },
+        { "Rock", "Rock Limiter 5", true, 4.0f, -0.8f, 87.2f },
+        { "Rock", "Rock Limiter 6", true, 4.4f, -0.8f, 82.8f },
+        { "Rock", "Rock Limiter 7", true, 4.7f, -0.7f, 78.3f },
+        { "Rock", "Rock Limiter 8", true, 5.0f, -0.7f, 73.9f },
+        { "Rock", "Rock Limiter 9", true, 5.3f, -0.6f, 69.4f },
+        { "Rock", "Rock Limiter 10", true, 5.6f, -0.6f, 65.0f },
+        { "Alt Rock", "Alt Rock Limiter 1", true, 3.1f, -1.0f, 100.0f },
+        { "Alt Rock", "Alt Rock Limiter 2", true, 3.4f, -1.0f, 95.6f },
+        { "Alt Rock", "Alt Rock Limiter 3", true, 3.7f, -0.9f, 91.1f },
+        { "Alt Rock", "Alt Rock Limiter 4", true, 4.0f, -0.9f, 86.7f },
+        { "Alt Rock", "Alt Rock Limiter 5", true, 4.3f, -0.8f, 82.2f },
+        { "Alt Rock", "Alt Rock Limiter 6", true, 4.7f, -0.8f, 77.8f },
+        { "Alt Rock", "Alt Rock Limiter 7", true, 5.0f, -0.7f, 73.3f },
+        { "Alt Rock", "Alt Rock Limiter 8", true, 5.3f, -0.7f, 68.9f },
+        { "Alt Rock", "Alt Rock Limiter 9", true, 5.6f, -0.6f, 64.4f },
+        { "Alt Rock", "Alt Rock Limiter 10", true, 5.9f, -0.6f, 60.0f },
+        { "Modern Country", "Modern Country Limiter 1", true, 2.2f, -1.2f, 115.0f },
+        { "Modern Country", "Modern Country Limiter 2", true, 2.5f, -1.2f, 110.6f },
+        { "Modern Country", "Modern Country Limiter 3", true, 2.8f, -1.1f, 106.1f },
+        { "Modern Country", "Modern Country Limiter 4", true, 3.1f, -1.1f, 101.7f },
+        { "Modern Country", "Modern Country Limiter 5", true, 3.4f, -1.0f, 97.2f },
+        { "Modern Country", "Modern Country Limiter 6", true, 3.8f, -1.0f, 92.8f },
+        { "Modern Country", "Modern Country Limiter 7", true, 4.1f, -0.9f, 88.3f },
+        { "Modern Country", "Modern Country Limiter 8", true, 4.4f, -0.9f, 83.9f },
+        { "Modern Country", "Modern Country Limiter 9", true, 4.7f, -0.8f, 79.4f },
+        { "Modern Country", "Modern Country Limiter 10", true, 5.0f, -0.8f, 75.0f },
+        { "Indie Rock", "Indie Rock Limiter 1", true, 1.8f, -1.2f, 130.0f },
+        { "Indie Rock", "Indie Rock Limiter 2", true, 2.1f, -1.2f, 125.6f },
+        { "Indie Rock", "Indie Rock Limiter 3", true, 2.4f, -1.1f, 121.1f },
+        { "Indie Rock", "Indie Rock Limiter 4", true, 2.7f, -1.1f, 116.7f },
+        { "Indie Rock", "Indie Rock Limiter 5", true, 3.0f, -1.0f, 112.2f },
+        { "Indie Rock", "Indie Rock Limiter 6", true, 3.4f, -1.0f, 107.8f },
+        { "Indie Rock", "Indie Rock Limiter 7", true, 3.7f, -0.9f, 103.3f },
+        { "Indie Rock", "Indie Rock Limiter 8", true, 4.0f, -0.9f, 98.9f },
+        { "Indie Rock", "Indie Rock Limiter 9", true, 4.3f, -0.8f, 94.4f },
+        { "Indie Rock", "Indie Rock Limiter 10", true, 4.6f, -0.8f, 90.0f },
+        { "Grunge Rock", "Grunge Rock Limiter 1", true, 3.8f, -0.8f, 90.0f },
+        { "Grunge Rock", "Grunge Rock Limiter 2", true, 4.1f, -0.8f, 85.6f },
+        { "Grunge Rock", "Grunge Rock Limiter 3", true, 4.4f, -0.7f, 81.1f },
+        { "Grunge Rock", "Grunge Rock Limiter 4", true, 4.7f, -0.7f, 76.7f },
+        { "Grunge Rock", "Grunge Rock Limiter 5", true, 5.0f, -0.6f, 72.2f },
+        { "Grunge Rock", "Grunge Rock Limiter 6", true, 5.4f, -0.6f, 67.8f },
+        { "Grunge Rock", "Grunge Rock Limiter 7", true, 5.7f, -0.5f, 63.3f },
+        { "Grunge Rock", "Grunge Rock Limiter 8", true, 6.0f, -0.5f, 58.9f },
+        { "Grunge Rock", "Grunge Rock Limiter 9", true, 6.3f, -0.4f, 54.4f },
+        { "Grunge Rock", "Grunge Rock Limiter 10", true, 6.6f, -0.4f, 50.0f },
     }};
+    static const bool getLimPresetsSynced = []() { const auto& eqs = getEqPresets(); for (size_t i = 0; i < 120; ++i) { presets[i].category = eqs[i].category; presets[i].name = eqs[i].name; } return true; }();
     return presets;
 }
 
@@ -794,6 +798,7 @@ CalibreMasterAudioProcessor::createParameterLayout()
     p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("compScFreq"), "Comp SC HPF",
         juce::NormalisableRange<float>(20.0f, 160.0f, 1.0f, 0.5f), 60.0f));
     p.push_back(std::make_unique<juce::AudioParameterBool>(pid("compAutoRel"), "Comp Auto-Release", true));
+    p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("compLink"), "Comp Stereo Link", juce::NormalisableRange<float>(0.0f, 100.0f, 1.0f), 100.0f));
 
     // 03. Harmonic Exciter (4x Oversampled)
     p.push_back(std::make_unique<juce::AudioParameterBool>(pid("satEnabled"), "Exciter Active", true));
@@ -1056,6 +1061,8 @@ void CalibreMasterAudioProcessor::prepareToPlay(double sampleRate, int samplesPe
 
     compEnvDb = -96.0f;
     compFastEnvDb = -96.0f;
+    compEnvDbR = -96.0f;
+    compFastEnvDbR = -96.0f;
     limEnvGain = 1.0f;
     ditherErrL = 0.0f;
     ditherErrR = 0.0f;
@@ -1773,6 +1780,7 @@ void CalibreMasterAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
             const float attMs    = std::max(0.5f, apvts.getRawParameterValue("compAttack")->load());
             const float relMs    = std::max(20.0f, apvts.getRawParameterValue("compRelease")->load());
             const bool  autoRel  = apvts.getRawParameterValue("compAutoRel")->load() > 0.5f;
+            const float linkAmt  = juce::jlimit(0.0f, 1.0f, apvts.getRawParameterValue("compLink")->load() * 0.01f);
             const float kneeDb   = std::max(0.0f, apvts.getRawParameterValue("compKnee")->load());
             const float makeup   = juce::Decibels::decibelsToGain(apvts.getRawParameterValue("compMakeup")->load());
             const float wet      = apvts.getRawParameterValue("compMix")->load() * 0.01f;
@@ -1786,44 +1794,64 @@ void CalibreMasterAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
             auto* l = buffer.getWritePointer(0);
             auto* r = buffer.getWritePointer(1);
 
+            auto calcGrDb = [threshDb, ratio, kneeDb, halfKnee](float envDb) -> float
+            {
+                const float overDb = envDb - threshDb;
+                if (kneeDb > 0.01f && overDb > -halfKnee && overDb < halfKnee)
+                {
+                    const float x = overDb + halfKnee;
+                    return -((1.0f - 1.0f / ratio) * (x * x)) / (2.0f * kneeDb);
+                }
+                if (overDb >= halfKnee)
+                    return -(overDb * (1.0f - 1.0f / ratio));
+                return 0.0f;
+            };
+
+            auto stepEnv = [attCoeff, slowRelCoeff, fastRelCoeff, autoRel, threshDb](float inDb, float& env, float& fastEnv)
+            {
+                if (inDb > env)
+                {
+                    env     = attCoeff * env     + (1.0f - attCoeff) * inDb;
+                    fastEnv = attCoeff * fastEnv + (1.0f - attCoeff) * inDb;
+                }
+                else
+                {
+                    fastEnv = fastRelCoeff * fastEnv + (1.0f - fastRelCoeff) * inDb;
+                    env     = slowRelCoeff * env     + (1.0f - slowRelCoeff) * inDb;
+                    if (autoRel)
+                    {
+                        // Program-dependent dual-stage release: deeper transient peaks recover faster
+                        const float crestOver = juce::jlimit(0.0f, 1.0f, (fastEnv - threshDb) / 12.0f);
+                        const float fastBlend = 0.25f + 0.35f * crestOver;
+                        env = (1.0f - fastBlend) * env + fastBlend * fastEnv;
+                    }
+                }
+            };
+
             for (int i = 0; i < numSamples; ++i)
             {
                 float scL = l[i], scR = r[i];
                 compScHp64.processStereo(scL, scR);
-                const float detector = std::max(std::abs(scL), std::abs(scR));
-                const float inDb = juce::Decibels::gainToDecibels(detector, -96.0f);
+                const float absL = std::abs(scL);
+                const float absR = std::abs(scR);
+                const float maxLR = std::max(absL, absR);
 
-                if (inDb > compEnvDb)
-                {
-                    compEnvDb     = attCoeff * compEnvDb     + (1.0f - attCoeff) * inDb;
-                    compFastEnvDb = attCoeff * compFastEnvDb + (1.0f - attCoeff) * inDb;
-                }
-                else
-                {
-                    compFastEnvDb = fastRelCoeff * compFastEnvDb + (1.0f - fastRelCoeff) * inDb;
-                    compEnvDb     = slowRelCoeff * compEnvDb     + (1.0f - slowRelCoeff) * inDb;
-                    if (autoRel)
-                        compEnvDb = 0.65f * compEnvDb + 0.35f * compFastEnvDb;
-                }
+                const float detL = absL + (maxLR - absL) * linkAmt;
+                const float detR = absR + (maxLR - absR) * linkAmt;
 
-                float grDb = 0.0f;
-                const float overDb = compEnvDb - threshDb;
-                if (kneeDb > 0.01f && overDb > -halfKnee && overDb < halfKnee)
-                {
-                    const float x = overDb + halfKnee;
-                    grDb = -((1.0f - 1.0f / ratio) * (x * x)) / (2.0f * kneeDb);
-                }
-                else if (overDb >= halfKnee)
-                {
-                    grDb = -(overDb * (1.0f - 1.0f / ratio));
-                }
+                stepEnv(juce::Decibels::gainToDecibels(detL, -96.0f), compEnvDb,  compFastEnvDb);
+                stepEnv(juce::Decibels::gainToDecibels(detR, -96.0f), compEnvDbR, compFastEnvDbR);
 
-                if (grDb < compGrBlockMin)
-                    compGrBlockMin = grDb;
+                const float grDbL = calcGrDb(compEnvDb);
+                const float grDbR = calcGrDb(compEnvDbR);
+                const float grMin = std::min(grDbL, grDbR);
+                if (grMin < compGrBlockMin)
+                    compGrBlockMin = grMin;
 
-                const float wetGain = juce::Decibels::decibelsToGain(grDb) * makeup;
-                l[i] = l[i] * dry + (l[i] * wetGain) * wet;
-                r[i] = r[i] * dry + (r[i] * wetGain) * wet;
+                const float wetGainL = juce::Decibels::decibelsToGain(grDbL) * makeup;
+                const float wetGainR = juce::Decibels::decibelsToGain(grDbR) * makeup;
+                l[i] = l[i] * dry + (l[i] * wetGainL) * wet;
+                r[i] = r[i] * dry + (r[i] * wetGainR) * wet;
             }
         }
 
@@ -1849,12 +1877,14 @@ void CalibreMasterAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
             satOversampling.processSamplesDown(block);
             satToneFilter.process(context);
 
+            // Auto-gain compensation tied to Drive so harmonic color is heard without loudness bias
+            const float satAutoGain = 1.0f / (1.0f + driveNorm * 0.45f);
             for (int ch = 0; ch < 2; ++ch)
             {
                 auto* dst = buffer.getWritePointer(ch);
                 const auto* srcDry = dryScratchBuffer.getReadPointer(ch);
                 for (int i = 0; i < numSamples; ++i)
-                    dst[i] = srcDry[i] * dry + dst[i] * wet;
+                    dst[i] = srcDry[i] * dry + (dst[i] * satAutoGain) * wet;
             }
         }
 
@@ -1865,15 +1895,31 @@ void CalibreMasterAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
             auto* l = buffer.getWritePointer(0);
             auto* r = buffer.getWritePointer(1);
 
+            float corrLR = 0.0f, corrLL = 1e-6f, corrRR = 1e-6f;
+            const float corrCoeff = 0.995f;
             for (int i = 0; i < numSamples; ++i)
             {
                 const float mid = 0.5f * (l[i] + r[i]);
                 float side = 0.5f * (l[i] - r[i]);
                 side = sideMonoMakerHp.processSample(side);
                 side = sideAirTilt.processSample(side);
-                side *= width;
-                l[i] = mid + side;
-                r[i] = mid - side;
+                float outL = mid + side * width;
+                float outR = mid - side * width;
+
+                // Phase-correlation guard: gently rein in widening if mix nears mono cancellation
+                corrLR = corrCoeff * corrLR + (1.0f - corrCoeff) * (outL * outR);
+                corrLL = corrCoeff * corrLL + (1.0f - corrCoeff) * (outL * outL);
+                corrRR = corrCoeff * corrRR + (1.0f - corrCoeff) * (outR * outR);
+                const float corr = corrLR / std::sqrt(corrLL * corrRR);
+                if (corr < 0.15f && width > 1.0f)
+                {
+                    const float guard = juce::jlimit(0.65f, 1.0f, 1.0f - (0.15f - corr) * 0.4f);
+                    outL = mid + side * (width * guard);
+                    outR = mid - side * (width * guard);
+                }
+
+                l[i] = outL;
+                r[i] = outR;
             }
         }
 
@@ -1898,8 +1944,17 @@ void CalibreMasterAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
 
             for (size_t i = 0; i < osSamples; ++i)
             {
-                const float inL = osL[i] * driveGain;
-                const float inR = osR[i] * driveGain;
+                // Pre-limiter 4x oversampled transparent soft-clipper to shave transient spikes cleanly
+                auto softClip = [threshLin](float x) -> float
+                {
+                    const float ax = std::abs(x);
+                    if (ax <= threshLin) return x;
+                    const float over = (ax - threshLin) / std::max(threshLin, 1e-4f);
+                    const float shaped = threshLin * (1.0f + std::tanh(over) * 0.25f);
+                    return (x >= 0.0f) ? shaped : -shaped;
+                };
+                const float inL = softClip(osL[i] * driveGain);
+                const float inR = softClip(osR[i] * driveGain);
 
                 const float peak = std::max(std::abs(inL), std::abs(inR));
                 const float desiredGain = (peak > threshLin) ? (threshLin / std::max(peak, 1e-6f)) : 1.0f;
