@@ -1619,11 +1619,7 @@ CalibreMasterAudioProcessorEditor::CalibreMasterAudioProcessorEditor(CalibreMast
         menu.addItem(1000, "Zone: Off", true, current == 0);
         menu.addSeparator();
 
-        static constexpr std::array<const char*, 6> categories {
-            "Mastering", "Vocals", "Guitar", "Keys", "Bass", "Drums"
-        };
-
-        for (const char* cat : categories)
+                auto addZoneCat = [&](juce::PopupMenu& parent, const char* cat)
         {
             juce::PopupMenu sub;
             for (int i = 0; i < kNumTonalZones; ++i)
@@ -1631,8 +1627,20 @@ CalibreMasterAudioProcessorEditor::CalibreMasterAudioProcessorEditor(CalibreMast
                 if (std::strcmp(kTonalZones[static_cast<size_t>(i)].category, cat) == 0)
                     sub.addItem(i + 1, kTonalZones[static_cast<size_t>(i)].name, true, current == (i + 1));
             }
-            menu.addSubMenu(cat, sub);
-        }
+            if (sub.getNumItems() > 0)
+                parent.addSubMenu(cat, sub);
+        };
+
+        addZoneCat(menu, "Mastering");
+
+        juce::PopupMenu instrumentsMenu;
+        for (const char* cat : { "Vocals", "Guitar", "Bass", "Keys", "Drums" })
+            addZoneCat(instrumentsMenu, cat);
+        if (instrumentsMenu.getNumItems() > 0)
+            menu.addSubMenu("Instruments", instrumentsMenu);
+
+        for (const char* cat : { "Arena Rock", "Rock", "Alt Rock", "Modern Country", "Indie Rock", "Grunge Rock" })
+            addZoneCat(menu, cat);
 
         menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&tonalZoneBtn),
             [this](int result) {
