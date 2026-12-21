@@ -1405,10 +1405,11 @@ CalibreMasterAudioProcessorEditor::CalibreMasterAudioProcessorEditor(CalibreMast
     presetBox.clear(juce::dontSendNotification);
     if (auto* root = presetBox.getRootMenu())
     {
-        static constexpr std::array<const char*, 6> categories {
-            "Mastering", "Vocals", "Guitar", "Keys", "Bass", "Drums"
+        // 1. Genre & Mastering folders (top level)
+        static constexpr std::array<const char*, 7> masterCats {
+            "Mastering", "Arena Rock", "Rock", "Alt Rock", "Modern Country", "Indie Rock", "Grunge Rock"
         };
-        for (const char* cat : categories)
+        for (const char* cat : masterCats)
         {
             juce::PopupMenu sub;
             for (int i = 0; i < static_cast<int>(presets.size()); ++i)
@@ -1417,8 +1418,29 @@ CalibreMasterAudioProcessorEditor::CalibreMasterAudioProcessorEditor(CalibreMast
                 if (std::strcmp(pr.category, cat) == 0)
                     sub.addItem(i + 1, juce::String(pr.name) + " (" + juce::String(pr.targetLufs, 0) + " LUFS)");
             }
-            root->addSubMenu(cat, sub);
+            if (sub.getNumItems() > 0)
+                root->addSubMenu(cat, sub);
         }
+
+        // 2. Instruments folder (nested submenus)
+        juce::PopupMenu instrumentsMenu;
+        static constexpr std::array<const char*, 5> instCats {
+            "Vocals", "Guitar", "Bass", "Keys", "Drums"
+        };
+        for (const char* cat : instCats)
+        {
+            juce::PopupMenu sub;
+            for (int i = 0; i < static_cast<int>(presets.size()); ++i)
+            {
+                const auto& pr = presets[static_cast<size_t>(i)];
+                if (std::strcmp(pr.category, cat) == 0)
+                    sub.addItem(i + 1, juce::String(pr.name) + " (" + juce::String(pr.targetLufs, 0) + " LUFS)");
+            }
+            if (sub.getNumItems() > 0)
+                instrumentsMenu.addSubMenu(cat, sub);
+        }
+        if (instrumentsMenu.getNumItems() > 0)
+            root->addSubMenu("Instruments", instrumentsMenu);
     }
     presetBox.setSelectedId(processor.activePresetIndex.load() + 1, juce::dontSendNotification);
     presetBox.onChange = [this]() {

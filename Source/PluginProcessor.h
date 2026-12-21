@@ -85,12 +85,12 @@ public:
         const char* notes;
     };
 
-    static const std::array<EqModulePreset, 60>&    getEqPresets();
-    static const std::array<CompModulePreset, 60>&  getCompPresets();
-    static const std::array<SatModulePreset, 60>&   getSatPresets();
-    static const std::array<ImgModulePreset, 60>&   getImgPresets();
-    static const std::array<LimModulePreset, 60>&   getLimPresets();
-    static const std::array<GlobalPresetSpec, 60>&  getFactoryPresets();
+    static const std::array<EqModulePreset, 120>&    getEqPresets();
+    static const std::array<CompModulePreset, 120>&  getCompPresets();
+    static const std::array<SatModulePreset, 120>&   getSatPresets();
+    static const std::array<ImgModulePreset, 120>&   getImgPresets();
+    static const std::array<LimModulePreset, 120>&   getLimPresets();
+    static const std::array<GlobalPresetSpec, 120>&  getFactoryPresets();
     static const std::array<LoudnessTargetSpec, 5>& getLoudnessTargets();
 
     static juce::String eqParamId(int bandIndex, const char* suffix);
