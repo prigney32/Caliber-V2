@@ -536,6 +536,43 @@ void SpectrumEqComponent::paint(juce::Graphics& g)
     // Bottom-left interaction hint
     g.setFont(uiFont(10.0f));
     g.setColour(CalibrePalette::textDim);
+    // Track Print V1: 8-band adaptive mastering curve overlay
+    if (processor.trackPrintValid.load())
+    {
+        juce::Path tpPath;
+        const float midY = h * 0.5f;
+        const float pxPerDb = (h * 0.35f) / 6.0f; // +/-6 dB visual span
+        std::array<float, 8> raw;
+        for (size_t b = 0; b < 8; ++b) raw[b] = processor.trackPrintOffsetDb[b];
+        std::array<float, 8> smoothed;
+        smoothed[0] = (raw[0] + raw[0] + raw[1]) / 3.0f;
+        for (size_t b = 1; b < 7; ++b)
+            smoothed[b] = (raw[b - 1] + raw[b] + raw[b + 1]) / 3.0f;
+        smoothed[7] = (raw[6] + raw[7] + raw[7]) / 3.0f;
+
+        for (size_t b = 0; b < 8; ++b)
+        {
+            const float x = freqToX(kTonalZoneFreqs[b]);
+            const float db = juce::jlimit(-4.5f, 4.5f, smoothed[b]);
+            const float y = midY - db * pxPerDb;
+            if (b == 0) tpPath.startNewSubPath(x, y);
+            else        tpPath.lineTo(x, y);
+        }
+        g.setColour(juce::Colour(0xFF00E5FF).withAlpha(0.75f));
+        g.strokePath(tpPath, juce::PathStrokeType(1.6f));
+        for (size_t b = 0; b < 8; ++b)
+        {
+            const float x = freqToX(kTonalZoneFreqs[b]);
+            const float db = juce::jlimit(-4.5f, 4.5f, smoothed[b]);
+            const float y = midY - db * pxPerDb;
+            g.setColour(juce::Colour(0xFF00E5FF).withAlpha(0.95f));
+            g.fillEllipse(x - 2.5f, y - 2.5f, 5.0f, 5.0f);
+        }
+        g.setFont(monoFont(9.0f, true));
+        g.setColour(juce::Colour(0xFF00E5FF).withAlpha(0.9f));
+        g.drawText("TRACK PRINT", static_cast<int>(w) - 102, 8, 92, 14, juce::Justification::centredRight);
+    }
+
     g.drawText("Drag any of 7 EQ nodes  |  Scroll on Bell nodes for Q  |  Double-click node to flatten",
                static_cast<int>(padLeft) + 4, static_cast<int>(h - padBottom) - 15, 460, 14,
                juce::Justification::centredLeft);
@@ -1302,6 +1339,60 @@ CalibreMasterAudioProcessorEditor::CalibreMasterAudioProcessorEditor(CalibreMast
     addAndMakeVisible(auditionBtn);
     addAndMakeVisible(liveInBtn);
     addAndMakeVisible(refSourceBtn);
+    scanMixBtn.onClick = [this]() { processor.startOrStopTrackPrintScan(); };
+    addAndMakeVisible(scanMixBtn);
+    matchAmtSlider.setSliderStyle(juce::Slider::LinearHorizontal);
+    matchAmtSlider.setTextBoxStyle(juce::Slider::TextBoxRight, false, 36, 18);
+    matchAmtSlider.setRange(0.0, 100.0, 1.0);
+    matchAmtSlider.setValue(60.0, juce::dontSendNotification);
+    matchAmtSlider.setTextValueSuffix("%");
+    matchAmtSlider.setTooltip("Track Print Match Amount (0-100%)");
+    matchAmtSlider.onValueChange = [this]() {
+        processor.trackPrintMatchAmt.store(static_cast<float>(matchAmtSlider.getValue() * 0.01));
+        if (processor.trackPrintValid.load())
+            processor.applyTrackPrintToEq();
+    };
+    addAndMakeVisible(matchAmtSlider);
+
+    savePrintBtn.onClick = [this]() {
+        if (!processor.trackPrintValid.load()) return;
+        auto dir = juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory)
+                       .getChildFile("CaliberMaster").getChildFile("RefPrints");
+        dir.createDirectory();
+        printFileChooser = std::make_unique<juce::FileChooser>(
+            "Save Reference Track Print", dir.getChildFile("Reference.mp"), "*.mp");
+        printFileChooser->launchAsync(
+            juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles | juce::FileBrowserComponent::warnAboutOverwriting,
+            [this](const juce::FileChooser& fc) {
+                auto f = fc.getResult();
+                if (f != juce::File{})
+                    processor.saveTrackPrintToFile(f.withFileExtension(".mp"));
+            });
+    };
+    addAndMakeVisible(savePrintBtn);
+
+    loadPrintBtn.onClick = [this]() {
+        auto dir = juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory)
+                       .getChildFile("CaliberMaster").getChildFile("RefPrints");
+        dir.createDirectory();
+        printFileChooser = std::make_unique<juce::FileChooser>(
+            "Load Reference Track Print", dir, "*.mp");
+        printFileChooser->launchAsync(
+            juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
+            [this](const juce::FileChooser& fc) {
+                auto f = fc.getResult();
+                if (f.existsAsFile())
+                    processor.loadTrackPrintFromFile(f);
+            });
+    };
+    addAndMakeVisible(loadPrintBtn);
+
+    matchPrintBtn.setTooltip("Re-apply the current Track Print to the 7-band EQ");
+    matchPrintBtn.onClick = [this]() {
+        if (processor.trackPrintValid.load())
+            processor.applyTrackPrintToEq();
+    };
+    addAndMakeVisible(matchPrintBtn);
     auditionTimeLabel.setText("0:00 / 0:08", juce::dontSendNotification);
     auditionTimeLabel.setFont(monoFont(11.0f, true));
     auditionTimeLabel.setColour(juce::Label::textColourId, CalibrePalette::textMuted);
@@ -1820,6 +1911,19 @@ void CalibreMasterAudioProcessorEditor::refreshButtonStates()
 
 void CalibreMasterAudioProcessorEditor::timerCallback()
 {
+    if (processor.trackPrintScanning.load())
+    {
+        const int pct = static_cast<int>(std::round(processor.trackPrintProgress.load() * 100.0f));
+        scanMixBtn.setButtonText("SCAN " + juce::String(pct) + "%");
+    }
+    else if (processor.trackPrintValid.load())
+    {
+        scanMixBtn.setButtonText("RESCAN");
+    }
+    else
+    {
+        scanMixBtn.setButtonText("SCAN MIX");
+    }
     if (!isScrubbingAudition)
         auditionScrubSlider.setValue(processor.getAuditionNormalizedPosition(), juce::dontSendNotification);
 
@@ -1969,8 +2073,13 @@ void CalibreMasterAudioProcessorEditor::resized()
     auditionBtn.setBounds(552, 8, 96, 28);
     liveInBtn.setBounds(652, 8, 66, 28);
     refSourceBtn.setBounds(722, 8, 98, 28);
-    const int scrubW = juce::jlimit(88, 172, w - 1220);
-    auditionScrubSlider.setBounds(826, 12, scrubW, 20);
+    scanMixBtn.setBounds(824, 8, 80, 28);
+    matchAmtSlider.setBounds(908, 12, 84, 20);
+    savePrintBtn.setBounds(996, 8, 44, 28);
+    loadPrintBtn.setBounds(1042, 8, 44, 28);
+    matchPrintBtn.setBounds(1088, 8, 52, 28);
+    const int scrubW = juce::jlimit(56, 130, w - 1542);
+    auditionScrubSlider.setBounds(1144, 12, scrubW, 20);
     auditionTimeLabel.setBounds(auditionScrubSlider.getRight() + 6, 8, 90, 28);
 
     presetBox.setBounds(62, 51, 240, 28);

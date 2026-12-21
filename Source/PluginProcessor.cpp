@@ -1,4 +1,5 @@
 #include "PluginProcessor.h"
+#include "TonalZones.h"
 #include "PluginEditor.h"
 #include <cmath>
 #include <algorithm>
@@ -773,6 +774,9 @@ void CalibreMasterAudioProcessor::releaseResources()
 {
     satOversampling.reset();
     limOversampling.reset();
+    dcR_xL = 0.0; dcR_yL = 0.0; dcR_xR = 0.0; dcR_yR = 0.0;
+    ditherErrL = 0.0f; ditherErrR = 0.0f;
+    ditherErr2L = 0.0f; ditherErr2R = 0.0f;
 }
 
 bool CalibreMasterAudioProcessor::isBusesLayoutSupported(const BusesLayout& layouts) const
@@ -1107,6 +1111,95 @@ float CalibreMasterAudioProcessor::applyBrickwallSample(float x, float ceilingLi
     }
     const float clamped = std::min(ceil, out);
     return x < 0.0f ? -clamped : clamped;
+}
+
+void CalibreMasterAudioProcessor::startOrStopTrackPrintScan()
+{
+    if (trackPrintScanning.load())
+    {
+        trackPrintScanning.store(false);
+        trackPrintProgress.store(0.0f);
+        return;
+    }
+
+    const double sr = currentSampleRate.load() > 1000.0 ? currentSampleRate.load() : 48000.0;
+    for (size_t b = 0; b < 8; ++b)
+    {
+        tpBandSum[b] = 0.0;
+        tpBandPass[b].coefficients = juce::dsp::IIR::Coefficients<float>::makeBandPass(sr, kTonalZoneFreqs[b], 1.8f);
+        tpBandPass[b].reset();
+    }
+    tpSamplesAccum = 0;
+    trackPrintProgress.store(0.0f);
+    trackPrintScanning.store(true);
+}
+
+void CalibreMasterAudioProcessor::recomputeTrackPrintForZone(int zoneIdx) { juce::ignoreUnused(zoneIdx); }
+
+void CalibreMasterAudioProcessor::applyTrackPrintToEq()
+{
+    if (!trackPrintValid.load()) return;
+
+    if (auto* eqOn = apvts.getParameter("eqEnabled"))
+        eqOn->setValueNotifyingHost(1.0f);
+
+    std::array<float, 8> raw;
+    for (size_t b = 0; b < 8; ++b) raw[b] = trackPrintOffsetDb[b];
+
+    std::array<float, 8> smoothed;
+    smoothed[0] = (raw[0] + raw[0] + raw[1]) / 3.0f;
+    for (size_t b = 1; b < 7; ++b)
+        smoothed[b] = (raw[b - 1] + raw[b] + raw[b + 1]) / 3.0f;
+    smoothed[7] = (raw[6] + raw[7] + raw[7]) / 3.0f;
+
+    const std::array<float, 7> mappedDb {{
+        0.5f * (smoothed[0] + smoothed[1]),
+        smoothed[2],
+        smoothed[3],
+        smoothed[4],
+        smoothed[5],
+        smoothed[6],
+        smoothed[7]
+    }};
+
+    const std::array<float, 7> targetFreqs {{ 45.0f, 150.0f, 400.0f, 1000.0f, 3000.0f, 8000.0f, 16000.0f }};
+    const float amt = trackPrintMatchAmt.load();
+    const float overlapComp = 0.78f; // prevents adjacent bell/shelf filters from summing above the target curve
+
+    for (int i = 0; i < kNumEqBands; ++i)
+    {
+        const juce::String num(i + 1);
+        if (auto* bOn = apvts.getParameter(("eqB" + num + "On").toRawUTF8()))
+            bOn->setValueNotifyingHost(1.0f);
+        if (auto* bFreq = apvts.getParameter(("eqB" + num + "Freq").toRawUTF8()))
+            bFreq->setValueNotifyingHost(bFreq->convertTo0to1(targetFreqs[static_cast<size_t>(i)]));
+        if (auto* bGain = apvts.getParameter(("eqB" + num + "Gain").toRawUTF8()))
+        {
+            const float db = mappedDb[static_cast<size_t>(i)] * amt * overlapComp;
+            bGain->setValueNotifyingHost(bGain->convertTo0to1(juce::jlimit(-12.0f, 12.0f, db)));
+        }
+    }
+}
+
+bool CalibreMasterAudioProcessor::saveTrackPrintToFile(const juce::File& file) const
+{
+    if (!trackPrintValid.load()) return false;
+    juce::XmlElement root("TrackPrint");
+    root.setAttribute("version", 1);
+    for (size_t b = 0; b < 8; ++b)
+        root.setAttribute("b" + juce::String(static_cast<int>(b)), static_cast<double>(trackPrintOffsetDb[b]));
+    return root.writeTo(file);
+}
+
+bool CalibreMasterAudioProcessor::loadTrackPrintFromFile(const juce::File& file)
+{
+    auto xml = juce::XmlDocument::parse(file);
+    if (xml == nullptr || !xml->hasTagName("TrackPrint")) return false;
+    for (size_t b = 0; b < 8; ++b)
+        trackPrintOffsetDb[b] = static_cast<float>(xml->getDoubleAttribute("b" + juce::String(static_cast<int>(b)), 0.0));
+    trackPrintValid.store(true);
+    applyTrackPrintToEq();
+    return true;
 }
 
 void CalibreMasterAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
@@ -1568,26 +1661,102 @@ void CalibreMasterAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
     }
 
     // Mastering TPDF / Noise-Shaped Output Dithering (24-Bit or 16-Bit CD/Streaming)
+    // 25 Hz 1st-order Post-Limiter DC Blocker (removes asymmetric saturation/clipper DC offset)
+    {
+        const double srSafe = currentSampleRate.load() > 1000.0 ? currentSampleRate.load() : 48000.0;
+        const double dcCoeff = std::exp(-juce::MathConstants<double>::twoPi * 25.0 / srSafe);
+        auto* outL = buffer.getWritePointer(0);
+        auto* outR = buffer.getNumChannels() > 1 ? buffer.getWritePointer(1) : nullptr;
+        for (int i = 0; i < buffer.getNumSamples(); ++i)
+        {
+            const double xL = static_cast<double>(outL[i]);
+            dcR_yL = xL - dcR_xL + dcCoeff * dcR_yL;
+            dcR_xL = xL;
+            outL[i] = static_cast<float>(dcR_yL);
+            if (outR != nullptr)
+            {
+                const double xR = static_cast<double>(outR[i]);
+                dcR_yR = xR - dcR_xR + dcCoeff * dcR_yR;
+                dcR_xR = xR;
+                outR[i] = static_cast<float>(dcR_yR);
+            }
+        }
+    }
+
+    // Track Print V1: 8-band bandpass mastering scanner (active only while scanning)
+    if (trackPrintScanning.load())
+    {
+        const double srSafe = currentSampleRate.load() > 1000.0 ? currentSampleRate.load() : 48000.0;
+        const int targetSamples = static_cast<int>(srSafe * 6.0); // ~6 seconds of active audio
+        const auto* scanL = buffer.getReadPointer(0);
+        const auto* scanR = buffer.getNumChannels() > 1 ? buffer.getReadPointer(1) : scanL;
+        for (int i = 0; i < numSamples; ++i)
+        {
+            const float mono = 0.5f * (scanL[i] + scanR[i]);
+            if (std::abs(mono) > 0.004f) // ignore silence
+            {
+                for (size_t b = 0; b < 8; ++b)
+                    tpBandSum[b] += static_cast<double>(std::abs(tpBandPass[b].processSample(mono)));
+                ++tpSamplesAccum;
+            }
+        }
+        const float prog = juce::jlimit(0.0f, 1.0f, static_cast<float>(tpSamplesAccum) / static_cast<float>(std::max(1, targetSamples)));
+        trackPrintProgress.store(prog);
+
+        if (tpSamplesAccum >= targetSamples)
+        {
+            std::array<float, 8> avgDb {{ 0.0f }};
+            float meanDb = 0.0f;
+            for (size_t b = 0; b < 8; ++b)
+            {
+                const double avgLin = std::max(1e-6, tpBandSum[b] / static_cast<double>(std::max(1, tpSamplesAccum)));
+                avgDb[b] = static_cast<float>(20.0 * std::log10(avgLin));
+                meanDb += avgDb[b];
+            }
+            meanDb /= 8.0f;
+
+            // Compare normalized mix balance against Commercial Master (kTonalZones[0])
+            float refMean = 0.0f;
+            for (size_t b = 0; b < 8; ++b) refMean += kTonalZones[0].db[b];
+            refMean /= 8.0f;
+
+            for (size_t b = 0; b < 8; ++b)
+            {
+                const float refNorm = kTonalZones[0].db[b] - refMean;
+                const float mixNorm = avgDb[b] - meanDb;
+                trackPrintMixNorm[b] = mixNorm; trackPrintOffsetDb[b] = juce::jlimit(-4.5f, 4.5f, (refNorm - mixNorm));
+            }
+            trackPrintValid.store(true);
+            trackPrintScanning.store(false);
+            applyTrackPrintToEq();
+        }
+    }
+
     const int ditherMode = static_cast<int>(apvts.getRawParameterValue("ditherMode")->load());
     if (ditherMode > 0)
     {
         const float scale = (ditherMode == 1) ? 8388608.0f : 32768.0f; // 2^23 vs 2^15
         const float invScale = 1.0f / scale;
-        const float shapeFb = (ditherMode == 2) ? 0.5f : 0.0f;
+        // 2nd-order gentle noise-shaping curve for 16-Bit Shaped (ditherMode == 2)
+        const float c1 = (ditherMode == 2) ? 1.5f : 0.0f;
+        const float c2 = (ditherMode == 2) ? -0.5f : 0.0f;
+        const float errLimit = 2.0f * invScale;
         auto* outL = buffer.getWritePointer(0);
         auto* outR = buffer.getWritePointer(1);
         for (int i = 0; i < numSamples; ++i)
         {
             const float tpdfL = (ditherRng.nextFloat() - ditherRng.nextFloat()) * invScale;
-            const float inL   = outL[i] - shapeFb * ditherErrL;
+            const float inL   = outL[i] - (c1 * ditherErrL + c2 * ditherErr2L);
             const float qL    = std::round((inL + tpdfL) * scale) * invScale;
-            ditherErrL        = qL - inL;
+            ditherErr2L       = ditherErrL;
+            ditherErrL        = juce::jlimit(-errLimit, errLimit, qL - inL);
             outL[i]           = qL;
 
             const float tpdfR = (ditherRng.nextFloat() - ditherRng.nextFloat()) * invScale;
-            const float inR   = outR[i] - shapeFb * ditherErrR;
+            const float inR   = outR[i] - (c1 * ditherErrR + c2 * ditherErr2R);
             const float qR    = std::round((inR + tpdfR) * scale) * invScale;
-            ditherErrR        = qR - inR;
+            ditherErr2R       = ditherErrR;
+            ditherErrR        = juce::jlimit(-errLimit, errLimit, qR - inR);
             outR[i]           = qR;
         }
     }

@@ -174,6 +174,24 @@ public:
     std::atomic<float> meterPeakR         { -96.0f };
     std::atomic<float> meterRmsL          { -96.0f };
     std::atomic<float> meterRmsR          { -96.0f };
+    double dcR_xL = 0.0, dcR_yL = 0.0, dcR_xR = 0.0, dcR_yR = 0.0;
+    // Track Print V1 (8-band adaptive mastering scanner)
+    void startOrStopTrackPrintScan();
+    void applyTrackPrintToEq();
+    bool saveTrackPrintToFile(const juce::File& file) const;
+    bool loadTrackPrintFromFile(const juce::File& file);
+    std::atomic<bool>  trackPrintScanning { false };
+    std::atomic<bool>  trackPrintValid    { false };
+    std::atomic<float> trackPrintProgress { 0.0f };
+    std::atomic<float> trackPrintMatchAmt { 0.6f }; // 0.0 - 1.0 (default 60%)
+    std::array<float, 8> trackPrintMixNorm {};
+    std::atomic<int>   trackPrintZoneIdx { 0 };
+    void recomputeTrackPrintForZone(int zoneIdx);
+    std::array<float, 8> trackPrintOffsetDb {{ 0.0f }};
+    std::array<double, 8> tpBandSum {{ 0.0 }};
+    std::array<juce::dsp::IIR::Filter<float>, 8> tpBandPass;
+    int tpSamplesAccum = 0;
+
     std::atomic<float> meterTruePeakMax   { -96.0f };
     std::atomic<float> meterMomentaryLufs { -70.0f };
     std::atomic<float> meterShortTermLufs { -70.0f };
@@ -308,6 +326,7 @@ private:
     // TPDF Noise-Shaped Dither state
     juce::Random ditherRng;
     float ditherErrL = 0.0f, ditherErrR = 0.0f;
+    float ditherErr2L = 0.0f, ditherErr2R = 0.0f;
 
     // Auto-Gain Match envelope state
     double preEnergySmooth  = 1e-6;

@@ -210,6 +210,12 @@ private:
     juce::TextButton auditionBtn   { "Audition" };
     juce::TextButton liveInBtn     { "Live In" };
     juce::TextButton refSourceBtn  { "Ref Source..." };
+    juce::TextButton scanMixBtn    { "SCAN MIX" };
+    juce::Slider     matchAmtSlider;
+    juce::TextButton savePrintBtn { "SAVE" };
+    juce::TextButton loadPrintBtn { "LOAD" };
+    juce::TextButton matchPrintBtn { "MATCH" };
+    std::unique_ptr<juce::FileChooser> printFileChooser;
     juce::Slider     auditionScrubSlider;
     juce::Label      auditionTimeLabel;
     bool             isScrubbingAudition = false;
