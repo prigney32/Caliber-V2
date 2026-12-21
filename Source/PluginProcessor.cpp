@@ -1895,18 +1895,46 @@ void CalibreMasterAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
             auto* l = buffer.getWritePointer(0);
             auto* r = buffer.getWritePointer(1);
 
+            // Next-level M/S Imager:
+            //  1) Dynamic Transient Focus (briefly anchors width on punchy Mid hits)
+            //  2) Split-Band Air Width (widens Side highs slightly more than Side mids)
+            //  3) Phase-Correlation Guard (prevents mono cancellation)
+            const float splitCoeff = std::exp(-2.0f * juce::MathConstants<float>::pi * 2200.0f / static_cast<float>(sr));
+            const float envFastC   = std::exp(-1.0f / (static_cast<float>(sr) * 0.004f));
+            const float envSlowC   = std::exp(-1.0f / (static_cast<float>(sr) * 0.045f));
+            const float corrCoeff  = 0.995f;
+
+            float sideLowState = 0.0f;
+            float midFast = 0.0f, midSlow = 0.0f;
             float corrLR = 0.0f, corrLL = 1e-6f, corrRR = 1e-6f;
-            const float corrCoeff = 0.995f;
+
             for (int i = 0; i < numSamples; ++i)
             {
                 const float mid = 0.5f * (l[i] + r[i]);
                 float side = 0.5f * (l[i] - r[i]);
                 side = sideMonoMakerHp.processSample(side);
                 side = sideAirTilt.processSample(side);
-                float outL = mid + side * width;
-                float outR = mid - side * width;
 
-                // Phase-correlation guard: gently rein in widening if mix nears mono cancellation
+                // 1) Gentle Dynamic Transient Focus on Mid energy (keeps center punch without collapsing width)
+                const float absMid = std::abs(mid);
+                midFast = envFastC * midFast + (1.0f - envFastC) * absMid;
+                midSlow = envSlowC * midSlow + (1.0f - envSlowC) * absMid;
+                const float transient = juce::jlimit(0.0f, 1.0f, (midFast - midSlow) * 5.0f);
+                const float dynWidth  = (width > 1.0f)
+                    ? (1.0f + (width - 1.0f) * (1.0f - transient * 0.20f))
+                    : width;
+
+                // 2) Bold Split-band Air Width (2.2 kHz split + subtle side harmonic sheen)
+                sideLowState = splitCoeff * sideLowState + (1.0f - splitCoeff) * side;
+                const float sideHigh = side - sideLowState;
+                const float highBoost = (dynWidth > 1.0f) ? (dynWidth + (dynWidth - 1.0f) * 0.65f) : dynWidth;
+                const float sideAirDrive = (dynWidth > 1.0f) ? std::tanh(sideHigh * (1.0f + (dynWidth - 1.0f) * 0.8f)) : sideHigh;
+                const float shapedSide = sideLowState * dynWidth + sideAirDrive * highBoost;
+
+                float outL = mid + shapedSide;
+                float outR = mid - shapedSide;
+
+                // 3) Phase-correlation guard
                 corrLR = corrCoeff * corrLR + (1.0f - corrCoeff) * (outL * outR);
                 corrLL = corrCoeff * corrLL + (1.0f - corrCoeff) * (outL * outL);
                 corrRR = corrCoeff * corrRR + (1.0f - corrCoeff) * (outR * outR);
@@ -1914,8 +1942,8 @@ void CalibreMasterAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
                 if (corr < 0.15f && width > 1.0f)
                 {
                     const float guard = juce::jlimit(0.65f, 1.0f, 1.0f - (0.15f - corr) * 0.4f);
-                    outL = mid + side * (width * guard);
-                    outR = mid - side * (width * guard);
+                    outL = mid + shapedSide * guard;
+                    outR = mid - shapedSide * guard;
                 }
 
                 l[i] = outL;
