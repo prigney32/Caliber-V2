@@ -64,6 +64,8 @@ target_sources(CaliberV2
         Source/PluginEditor.cpp
         Source/V2DSPContracts.h
         Source/V2ApvtsParams.h
+        Source/V2DynamicEqHelper.h
+        Source/V2MatchScanStrip.h
         Source/V2DynamicScanWorker.h
 )
 
