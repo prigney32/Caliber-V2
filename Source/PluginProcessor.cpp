@@ -999,6 +999,22 @@ double CaliberV2AudioProcessor::getAuditionTotalSeconds() const
     return sr > 1000.0 ? (static_cast<double>(total) / sr) : 0.0;
 }
 
+void CaliberV2AudioProcessor::startV2Scan(calibre::v2::ScanMode mode) noexcept
+{
+    scanWorker.startScan(mode);
+}
+
+void CaliberV2AudioProcessor::stopV2Scan(calibre::v2::ScanMode mode) noexcept
+{
+    juce::ignoreUnused(mode);
+    scanWorker.stopScan();
+}
+
+void CaliberV2AudioProcessor::resetV2Profiles() noexcept
+{
+    scanWorker.resetProfiles();
+}
+
 void CaliberV2AudioProcessor::syncScanWorkerBandFrequencies() noexcept
 {
     std::array<float, calibre::v2::kNumDynBands> freqs {};

@@ -6,6 +6,7 @@
 #include <functional>
 #include "PluginProcessor.h"
 
+#include "V2MatchScanStrip.h"
 class CalibreLookAndFeel : public juce::LookAndFeel_V4
 {
 public:
@@ -51,6 +52,7 @@ public:
     void mouseDoubleClick(const juce::MouseEvent&) override;
     void mouseWheelMove(const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
 
+std::unique_ptr<calibre::v2::MatchScanStrip> v2MatchScanStrip;
 private:
     float freqToX(float freq) const;
     float xToFreq(float x) const;
@@ -104,6 +106,7 @@ public:
     void paint(juce::Graphics&) override;
     void resized() override;
 
+std::unique_ptr<calibre::v2::MatchScanStrip> v2MatchScanStrip;
 private:
     CaliberV2AudioProcessor& processor;
     juce::Image phosphorImage;
@@ -124,6 +127,7 @@ public:
     void paint(juce::Graphics&) override;
     void resized() override;
 
+std::unique_ptr<calibre::v2::MatchScanStrip> v2MatchScanStrip;
 private:
     CaliberV2AudioProcessor& processor;
     juce::TextButton resetButton { "Reset Peak & LUFS" };
@@ -153,6 +157,7 @@ public:
 
     std::function<void(int)> onTargetSelected;
 
+std::unique_ptr<calibre::v2::MatchScanStrip> v2MatchScanStrip;
 private:
     CaliberV2AudioProcessor& processor;
     SpectrumEqComponent& spectrumSource;
@@ -174,6 +179,7 @@ public:
     void paint(juce::Graphics&) override;
     void resized() override;
 
+std::unique_ptr<calibre::v2::MatchScanStrip> v2MatchScanStrip;
 private:
     void timerCallback() override;
     void switchView(int viewIdx); // 0 = Mastering Rack, 1 = Loudness & Scope
@@ -310,5 +316,6 @@ private:
     juce::Rectangle<int> specCardRect, eqCardRect, trimCardRect, compCardRect, satCardRect, imgCardRect, limCardRect;
     juce::Rectangle<int> metersCardRect, scopeCardRect;
 
+    std::unique_ptr<calibre::v2::MatchScanStrip> v2MatchScanStrip;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(CaliberV2AudioProcessorEditor)
 };

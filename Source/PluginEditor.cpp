@@ -1227,6 +1227,12 @@ CaliberV2AudioProcessorEditor::CaliberV2AudioProcessorEditor(CaliberV2AudioProce
       rackVectorscope(p),
       loudnessScopePanel(p, spectrumEq)
 {
+    v2MatchScanStrip = std::make_unique<calibre::v2::MatchScanStrip>(
+        processor.apvts,
+        [this](calibre::v2::ScanMode mode) { processor.startV2Scan(mode); },
+        [this](calibre::v2::ScanMode mode) { processor.stopV2Scan(mode); },
+        [this]() { processor.resetV2Profiles(); });
+    addAndMakeVisible(*v2MatchScanStrip);
     setLookAndFeel(&calibreLnf);
     const int savedBgMode = processor.uiBgMode.load();
     if (savedBgMode == 1)
@@ -2148,6 +2154,7 @@ void CaliberV2AudioProcessorEditor::refreshButtonStates()
 void CaliberV2AudioProcessorEditor::timerCallback()
 {
     const auto& v2MatchSnap = processor.scanWorker.getLatestSnapshot();
+    if (v2MatchScanStrip != nullptr) v2MatchScanStrip->updateFromSnapshot(v2MatchSnap);
     juce::ignoreUnused(v2MatchSnap);
     liveAutoBtn.setToggleState(processor.liveAutoEnabled.load(), juce::dontSendNotification);
     scanToggleBtn.setToggleState(processor.scanActiveEnabled.load(), juce::dontSendNotification);
@@ -2323,6 +2330,7 @@ void CaliberV2AudioProcessorEditor::paint(juce::Graphics& g)
 
 void CaliberV2AudioProcessorEditor::resized()
 {
+    if (v2MatchScanStrip != nullptr) v2MatchScanStrip->setBounds(getLocalBounds().removeFromTop(34));
     const int w = getWidth();
     const int h = getHeight();
 
