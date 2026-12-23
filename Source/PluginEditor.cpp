@@ -579,6 +579,55 @@ void SpectrumEqComponent::paint(juce::Graphics& g)
     g.drawText("Drag any of 7 EQ nodes  |  Scroll on Bell nodes for Q  |  Double-click node to flatten",
                static_cast<int>(padLeft) + 4, static_cast<int>(h - padBottom) - 15, 460, 14,
                juce::Justification::centredLeft);
+
+    // V2 8-Band Dynamic EQ frequency ticks, live offset pills & bottom activity strip
+    {
+        const auto& snap = processor.scanWorker.getLatestSnapshot();
+        const bool hasSnap = (snap.version > 0);
+        const float stripY = h - padBottom + 3.0f;
+        const float maxStripH = 6.0f;
+        g.setFont(monoFont(8.5f, true));
+
+        for (int b = 0; b < calibre::v2::kNumDynBands; ++b)
+        {
+            const float fHz = kTonalZoneFreqs[static_cast<size_t>(b)];
+            if (fHz <= 0.0f) continue;
+            const float x = freqToX(fHz);
+            if (x < padLeft || x > w - padRight) continue;
+
+            const float offsetDb = hasSnap
+                ? juce::jlimit(-9.0f, 9.0f, snap.suggestedOffsetDb[static_cast<size_t>(b)])
+                : 0.0f;
+            const float normMag = juce::jlimit(0.0f, 1.0f, std::abs(offsetDb) / 9.0f);
+
+            g.setColour(juce::Colour(0x38FFB347));
+            g.drawVerticalLine(static_cast<int>(std::round(x)), padTop, h - padBottom);
+
+            const float barH = 2.0f + normMag * (maxStripH - 2.0f);
+            const juce::Colour bandCol = offsetDb >= 0.0f
+                ? juce::Colour(0xFF4ADE80)
+                : juce::Colour(0xFFFFB347);
+            g.setColour(bandCol.withAlpha(hasSnap ? (0.45f + 0.50f * normMag) : 0.35f));
+            g.fillRoundedRectangle(x - 10.0f, stripY + (maxStripH - barH), 20.0f, barH, 2.0f);
+
+            if (hasSnap && std::abs(offsetDb) >= 0.25f)
+            {
+                const juce::String pill = (offsetDb > 0.0f ? "+" : "") + juce::String(offsetDb, 1);
+                const float pillY = padTop + 4.0f;
+                g.setColour(juce::Colour(0xCC111622));
+                g.fillRoundedRectangle(x - 16.0f, pillY, 32.0f, 13.0f, 3.0f);
+                g.setColour(bandCol);
+                g.drawText(pill, static_cast<int>(x) - 16, static_cast<int>(pillY), 32, 13,
+                           juce::Justification::centred);
+            }
+        }
+
+        g.setColour(juce::Colour(0xB8FFB347));
+        const juce::String tag = hasSnap
+            ? ("V2 DYN-8  v" + juce::String(snap.version))
+            : juce::String("V2 DYN-8");
+        g.drawText(tag, static_cast<int>(w) - 122, 22, 112, 12, juce::Justification::centredRight);
+    }
 }
 
 int SpectrumEqComponent::hitTestNode(juce::Point<float> pos) const
