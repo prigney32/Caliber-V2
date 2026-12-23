@@ -2193,36 +2193,24 @@ void CalibreMasterAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
 
             for (size_t i = 0; i < osSamples; ++i)
             {
-                // Pre-limiter 4x oversampled transparent soft-clipper to shave transient spikes cleanly
-                auto softClip = [threshLin](float x) -> float
+                // Pre-limiter 4x oversampled soft-clipper bounded strictly below ceilingLin
+                auto softClip = [threshLin, ceilingLin](float x) -> float
                 {
                     const float ax = std::abs(x);
                     if (ax <= threshLin) return x;
+                    const float span = std::max(1e-5f, ceilingLin - threshLin);
                     const float over = (ax - threshLin) / std::max(threshLin, 1e-4f);
-                    const float shaped = threshLin * (1.0f + std::tanh(over) * 0.25f);
+                    const float shaped = threshLin + span * std::tanh(over);
                     return (x >= 0.0f) ? shaped : -shaped;
                 };
                 const float inL = softClip(osL[i] * driveGain);
                 const float inR = softClip(osR[i] * driveGain);
 
-                const float peak = std::max(std::abs(inL), std::abs(inR));
-                const float desiredGain = (peak > threshLin) ? (threshLin / std::max(peak, 1e-6f)) : 1.0f;
-
-                if (desiredGain < limEnvGain)
-                {
-                    if (laEnabled)
-                        limEnvGain = std::min(desiredGain, attCoeff * limEnvGain + (1.0f - attCoeff) * desiredGain);
-                    else
-                        limEnvGain = desiredGain;
-                }
-                else
-                {
-                    limEnvGain = relCoeff * limEnvGain + (1.0f - relCoeff) * desiredGain;
-                }
-
                 float procL = inL;
                 float procR = inR;
-                if (laEnabled)
+                float peak = std::max(std::abs(inL), std::abs(inR));
+
+                if (laEnabled && limDelaySamples > 1)
                 {
                     const size_t dIdx = static_cast<size_t>(limDelayPos);
                     procL = limDelayL[dIdx];
@@ -2230,6 +2218,28 @@ void CalibreMasterAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
                     limDelayL[dIdx] = inL;
                     limDelayR[dIdx] = inR;
                     limDelayPos = (limDelayPos + 1) % limDelaySamples;
+
+                    // Lookahead peak across the delay buffer so gain reduction anticipates transients
+                    float winPeak = peak;
+                    for (int k = 0; k < limDelaySamples; ++k)
+                    {
+                        const size_t idx = static_cast<size_t>(k);
+                        winPeak = std::max(winPeak, std::max(std::abs(limDelayL[idx]), std::abs(limDelayR[idx])));
+                    }
+                    peak = winPeak;
+                }
+
+                const float desiredGain = (peak > threshLin) ? (threshLin / std::max(peak, 1e-6f)) : 1.0f;
+
+                if (desiredGain < limEnvGain)
+                {
+                    limEnvGain = laEnabled
+                        ? std::min(desiredGain, attCoeff * limEnvGain + (1.0f - attCoeff) * desiredGain)
+                        : desiredGain;
+                }
+                else
+                {
+                    limEnvGain = relCoeff * limEnvGain + (1.0f - relCoeff) * desiredGain;
                 }
 
                 const float grDb = juce::Decibels::gainToDecibels(limEnvGain, -48.0f);
@@ -2240,6 +2250,14 @@ void CalibreMasterAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
                 osR[i] = applyBrickwallSample(procR * limEnvGain, ceilingLin);
             }
             limOversampling.processSamplesDown(block);
+
+            // Final post-downsampler brickwall guard against inter-sample reconstruction overshoot
+            for (int ch = 0; ch < static_cast<int>(juce::jmin<size_t>(2u, block.getNumChannels())); ++ch)
+            {
+                auto* data = block.getChannelPointer(ch);
+                for (size_t s = 0; s < block.getNumSamples(); ++s)
+                    data[s] = applyBrickwallSample(data[s], ceilingLin);
+            }
         }
     }
 
@@ -2535,6 +2553,20 @@ void CalibreMasterAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
             ditherErr2R       = ditherErrR;
             ditherErrR        = juce::jlimit(-errLimit, errLimit, qR - inR);
             outR[i]           = qR;
+        }
+    }
+
+    // Final output ceiling guard after outGain, DC blocker, and dither
+    if (!bypassed && !deltaSolo && apvts.getRawParameterValue("limEnabled")->load() > 0.5f)
+    {
+        const float finalCeilingLin = juce::Decibels::decibelsToGain(
+            apvts.getRawParameterValue("limCeiling")->load());
+        const int numCh = std::min(2, buffer.getNumChannels());
+        for (int ch = 0; ch < numCh; ++ch)
+        {
+            auto* data = buffer.getWritePointer(ch);
+            for (int i = 0; i < numSamples; ++i)
+                data[i] = applyBrickwallSample(data[i], finalCeilingLin);
         }
     }
 
