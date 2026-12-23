@@ -9,6 +9,7 @@
 #include "V2DSPContracts.h"
 #include "V2DynamicScanWorker.h"
 #include "V2ApvtsParams.h"
+#include "V2DynamicEqHelper.h"
 
 class CaliberV2AudioProcessor : public juce::AudioProcessor
 {
@@ -17,6 +18,8 @@ public:
     static constexpr int kScopeRingSize = 4096;
 
     calibre::v2::DynamicScanWorker scanWorker;
+    calibre::v2::DynamicEqHelper dynamicEqHelper;
+    calibre::v2::BandDetectorBank v2BandDetectors;
     void syncScanWorkerBandFrequencies() noexcept;
     static constexpr int kFftOrder      = 11; // 2048-point FFT
     static constexpr int kFftSize       = 1 << kFftOrder;
