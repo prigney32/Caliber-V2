@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(CalibreMaster VERSION 1.0.0)
+project(CaliberV2 VERSION 1.0.0)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -20,12 +20,12 @@ if(APPLE)
     list(APPEND CALIBRE_FORMATS AU)
 endif()
 
-juce_add_plugin(CalibreMaster
+juce_add_plugin(CaliberV2
     COMPANY_NAME "Calibre Audio"
-    PRODUCT_NAME "Calibre Master"
+    PRODUCT_NAME "Caliber V2"
     ICON_BIG "${CMAKE_CURRENT_SOURCE_DIR}/Assets/icon.png"
     ICON_SMALL "${CMAKE_CURRENT_SOURCE_DIR}/Assets/icon.png"
-    BUNDLE_ID "com.calibreaudio.calibremaster"
+    BUNDLE_ID "com.calibreaudio.caliberv2"
     IS_SYNTH FALSE
     NEEDS_MIDI_INPUT FALSE
     NEEDS_MIDI_OUTPUT FALSE
@@ -33,7 +33,7 @@ juce_add_plugin(CalibreMaster
     EDITOR_WANTS_KEYBOARD_FOCUS FALSE
     COPY_PLUGIN_AFTER_BUILD TRUE
     PLUGIN_MANUFACTURER_CODE Clbr
-    PLUGIN_CODE ClMs
+    PLUGIN_CODE CbV2
     FORMATS ${CALIBRE_FORMATS}
     VST3_CATEGORIES "Fx" "Mastering"
 )
@@ -46,24 +46,34 @@ juce_add_binary_data(CalibreMasterAssets
         Assets/jetbrains_mono.ttf
 )
 
-target_include_directories(CalibreMaster PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/third_party/asiosdk/common" "${CMAKE_CURRENT_SOURCE_DIR}/third_party/asiosdk/ASIOSDK" "${CMAKE_CURRENT_SOURCE_DIR}/third_party/asiosdk/ASIOSDK/common")
+set(CALIBRE_ASIO_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/third_party/asiosdk")
+if(EXISTS "${CALIBRE_ASIO_ROOT}/common/iasiodrv.h")
+    set(CALIBRE_ASIO_INC "${CALIBRE_ASIO_ROOT}/common")
+elseif(EXISTS "${CALIBRE_ASIO_ROOT}/ASIOSDK/common/iasiodrv.h")
+    set(CALIBRE_ASIO_INC "${CALIBRE_ASIO_ROOT}/ASIOSDK/common")
+else()
+    set(CALIBRE_ASIO_INC "")
+endif()
 
-target_sources(CalibreMaster
+target_include_directories(CaliberV2 PRIVATE
+    $<$<BOOL:${CALIBRE_ASIO_INC}>:${CALIBRE_ASIO_INC}>)
+
+target_sources(CaliberV2
     PRIVATE
         Source/PluginProcessor.cpp
         Source/PluginEditor.cpp
 )
 
-target_compile_definitions(CalibreMaster
+target_compile_definitions(CaliberV2
     PUBLIC
-        JUCE_ASIO=1
+        JUCE_ASIO=$<IF:$<BOOL:${CALIBRE_ASIO_INC}>,1,0>
         JUCE_WEB_BROWSER=0
         JUCE_USE_CURL=0
         JUCE_VST3_CAN_REPLACE_VST2=0
         JUCE_DISPLAY_SPLASH_SCREEN=0
 )
 
-target_link_libraries(CalibreMaster
+target_link_libraries(CaliberV2
     PRIVATE
         CalibreMasterAssets
         juce::juce_audio_utils

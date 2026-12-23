@@ -29,8 +29,8 @@ if errorlevel 1 (
     exit /b 1
 )
 
-set "VST3_SRC=build\CalibreMaster_artefacts\Release\VST3\Calibre Master.vst3"
-set "VST3_DEST=%ProgramFiles%\Common Files\VST3\Calibre Master.vst3"
+set "VST3_SRC=build\CaliberV2_artefacts\Release\VST3\Caliber V2.vst3"
+set "VST3_DEST=%ProgramFiles%\Common Files\VST3\Caliber V2.vst3"
 
 echo [3/3] Installing VST3 into %ProgramFiles%\Common Files\VST3\ ...
 if not exist "%ProgramFiles%\Common Files\VST3" mkdir "%ProgramFiles%\Common Files\VST3" >nul 2>nul
@@ -50,8 +50,8 @@ if errorlevel 1 (
 if exist "%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe" (
     echo.
     echo Inno Setup 6 detected - building CalibreMaster-Setup.exe ...
-    "%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe" "installer\CalibreMasterSetup.iss"
-    echo Installer ready at: dist\CalibreMaster-Setup.exe
+    "%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe" "installer\CaliberV2Setup.iss"
+    echo Installer ready at: dist\CalibreV2-Setup.exe
 )
 
 echo.
