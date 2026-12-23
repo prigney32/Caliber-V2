@@ -582,8 +582,8 @@ void SpectrumEqComponent::paint(juce::Graphics& g)
 
     // V2 8-Band Dynamic EQ frequency ticks, live offset pills & bottom activity strip
     {
-        const auto& snap = processor.scanWorker.getLatestSnapshot();
-        const bool hasSnap = (snap.version > 0);
+        const auto& scanSnap = processor.scanWorker.getLatestSnapshot();
+        const bool hasSnap = (scanSnap.version > 0);
         const float stripY = h - padBottom + 3.0f;
         const float maxStripH = 6.0f;
         g.setFont(monoFont(8.5f, true));
@@ -596,7 +596,7 @@ void SpectrumEqComponent::paint(juce::Graphics& g)
             if (x < padLeft || x > w - padRight) continue;
 
             const float offsetDb = hasSnap
-                ? juce::jlimit(-9.0f, 9.0f, snap.suggestedOffsetDb[static_cast<size_t>(b)])
+                ? juce::jlimit(-9.0f, 9.0f, scanSnap.suggestedOffsetDb[static_cast<size_t>(b)])
                 : 0.0f;
             const float normMag = juce::jlimit(0.0f, 1.0f, std::abs(offsetDb) / 9.0f);
 
@@ -624,7 +624,7 @@ void SpectrumEqComponent::paint(juce::Graphics& g)
 
         g.setColour(juce::Colour(0xB8FFB347));
         const juce::String tag = hasSnap
-            ? ("V2 DYN-8  v" + juce::String(snap.version))
+            ? ("V2 DYN-8  v" + juce::String(scanSnap.version))
             : juce::String("V2 DYN-8");
         g.drawText(tag, static_cast<int>(w) - 122, 22, 112, 12, juce::Justification::centredRight);
     }
@@ -2128,7 +2128,7 @@ void CaliberV2AudioProcessorEditor::switchView(int viewIdx)
         k->label.setVisible(isEq);
     }
 
-    // Page 3: Dynamics (Modules 02-05)
+    // Page 3: Dynamics (Modules 02-05)}
     for (auto* c : std::initializer_list<juce::Component*> {
         &compPowerBtn, &satPowerBtn, &imgPowerBtn, &limPowerBtn,
         &compPresetBox, &satPresetBox, &imgPresetBox, &limPresetBox,
@@ -2453,6 +2453,7 @@ void CaliberV2AudioProcessorEditor::resized()
 
     // Left Column: Spectrum Canvas + EQ/Trim Row + 2x2 DSP Rack
     const int specH = std::max(210, static_cast<int>(leftCol.getHeight() * 0.33f));
+    juce::ignoreUnused(specH);
     const int compactRow1H = 176;
     specCardRect = leftCol.withTrimmedBottom(compactRow1H + 10);
     leftCol.removeFromTop(10);
@@ -2587,3 +2588,5 @@ void CaliberV2AudioProcessorEditor::refreshUserPresets()
     for (int i = 0; i < userPresetFiles.size(); ++i)
         userPresetBox.addItem(userPresetFiles[i].getFileNameWithoutExtension(), i + 1);
 }
+
+

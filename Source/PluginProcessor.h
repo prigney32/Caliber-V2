@@ -220,6 +220,7 @@ public:
     std::atomic<int>   trackPrintZoneIdx { 0 };
     void recomputeTrackPrintForZone(int zoneIdx);
     std::array<float, 8> trackPrintOffsetDb {{ 0.0f }};
+    std::array<std::atomic<float>, calibre::v2::kNumDynBands> v2DynGainDb {};
     std::array<double, 8> tpBandSum {{ 0.0 }};
     std::array<juce::dsp::IIR::Filter<float>, 8> tpBandPass;
         int tpSamplesAccum = 0;

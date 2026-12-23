@@ -2787,7 +2787,8 @@ void CaliberV2AudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
         const auto& v2Snap = scanWorker.getLatestSnapshot();
         std::array<calibre::v2::BandControlOutput, calibre::v2::kNumDynBands> v2DynOut {};
         dynamicEqHelper.computeBlock(apvts, v2Snap, v2BandInputDb, v2BlockSamples, v2DynOut);
-        juce::ignoreUnused(v2DynOut);
+        for (size_t b = 0; b < calibre::v2::kNumDynBands; ++b)
+            v2DynGainDb[b].store(v2DynOut[b].dynamicGainDb, std::memory_order_relaxed);
     }
     scanWorker.pushAudioSamples(buffer);
 }
