@@ -62,6 +62,9 @@ target_sources(CaliberV2
     PRIVATE
         Source/PluginProcessor.cpp
         Source/PluginEditor.cpp
+        Source/V2DSPContracts.h
+        Source/V2ApvtsParams.h
+        Source/V2DynamicScanWorker.h
 )
 
 target_compile_definitions(CaliberV2
