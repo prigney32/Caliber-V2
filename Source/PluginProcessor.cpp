@@ -4,13 +4,13 @@
 #include <cmath>
 #include <algorithm>
 
-juce::String CalibreMasterAudioProcessor::eqParamId(int bandIndex, const char* suffix)
+juce::String CaliberV2AudioProcessor::eqParamId(int bandIndex, const char* suffix)
 {
     return "eqB" + juce::String(bandIndex + 1) + suffix;
 }
 
-const std::array<CalibreMasterAudioProcessor::EqModulePreset, 120>&
-CalibreMasterAudioProcessor::getEqPresets()
+const std::array<CaliberV2AudioProcessor::EqModulePreset, 120>&
+CaliberV2AudioProcessor::getEqPresets()
 {
     static const std::array<EqModulePreset, 120> presets {{
         { "Mastering", "Flat Mastering Init",      true, true, 28.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, {  0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
@@ -137,8 +137,8 @@ CalibreMasterAudioProcessor::getEqPresets()
     return presets;
 }
 
-const std::array<CalibreMasterAudioProcessor::CompModulePreset, 120>&
-CalibreMasterAudioProcessor::getCompPresets()
+const std::array<CaliberV2AudioProcessor::CompModulePreset, 120>&
+CaliberV2AudioProcessor::getCompPresets()
 {
     static std::array<CompModulePreset, 120> presets {{
         { "Mastering", "Transparent Mastering Glue", true, -15.0f, 2.0f, 24.0f, 170.0f, 10.0f, 1.2f,  70.0f },
@@ -266,8 +266,8 @@ CalibreMasterAudioProcessor::getCompPresets()
     return presets;
 }
 
-const std::array<CalibreMasterAudioProcessor::SatModulePreset, 120>&
-CalibreMasterAudioProcessor::getSatPresets()
+const std::array<CaliberV2AudioProcessor::SatModulePreset, 120>&
+CaliberV2AudioProcessor::getSatPresets()
 {
     static std::array<SatModulePreset, 120> presets {{
         { "Mastering", "Subtle Mastering Polish",    true, 0, 14.0f,  0.2f, 25.0f },
@@ -395,8 +395,8 @@ CalibreMasterAudioProcessor::getSatPresets()
     return presets;
 }
 
-const std::array<CalibreMasterAudioProcessor::ImgModulePreset, 120>&
-CalibreMasterAudioProcessor::getImgPresets()
+const std::array<CaliberV2AudioProcessor::ImgModulePreset, 120>&
+CaliberV2AudioProcessor::getImgPresets()
 {
     static std::array<ImgModulePreset, 120> presets {{
         { "Mastering", "Balanced Mastering Width",   true, 108.0f, true,  110.0f,  0.5f },
@@ -524,8 +524,8 @@ CalibreMasterAudioProcessor::getImgPresets()
     return presets;
 }
 
-const std::array<CalibreMasterAudioProcessor::LimModulePreset, 120>&
-CalibreMasterAudioProcessor::getLimPresets()
+const std::array<CaliberV2AudioProcessor::LimModulePreset, 120>&
+CaliberV2AudioProcessor::getLimPresets()
 {
     static std::array<LimModulePreset, 120> presets {{
         { "Mastering", "Streaming Safe (-1.0 dBTP)", true, 4.0f, -1.0f,  90.0f },
@@ -653,8 +653,8 @@ CalibreMasterAudioProcessor::getLimPresets()
     return presets;
 }
 
-const std::array<CalibreMasterAudioProcessor::GlobalPresetSpec, 120>&
-CalibreMasterAudioProcessor::getFactoryPresets()
+const std::array<CaliberV2AudioProcessor::GlobalPresetSpec, 120>&
+CaliberV2AudioProcessor::getFactoryPresets()
 {
     static const std::array<GlobalPresetSpec, 120> presets = []() {
         std::array<GlobalPresetSpec, 120> arr {};
@@ -691,8 +691,8 @@ CalibreMasterAudioProcessor::getFactoryPresets()
     return presets;
 }
 
-const std::array<CalibreMasterAudioProcessor::LoudnessTargetSpec, 5>&
-CalibreMasterAudioProcessor::getLoudnessTargets()
+const std::array<CaliberV2AudioProcessor::LoudnessTargetSpec, 5>&
+CaliberV2AudioProcessor::getLoudnessTargets()
 {
     static const std::array<LoudnessTargetSpec, 5> targets {{
         { "Streaming Standard (Spotify / YouTube)", "Streaming -14", -14.0f, -1.0f, 1.5f, "Optimized for loudness normalization without harsh codec overs." },
@@ -705,11 +705,11 @@ CalibreMasterAudioProcessor::getLoudnessTargets()
 }
 
 
-CalibreMasterAudioProcessor::CalibreMasterAudioProcessor()
+CaliberV2AudioProcessor::CaliberV2AudioProcessor()
     : AudioProcessor(BusesProperties()
         .withInput("Input", juce::AudioChannelSet::stereo(), true)
         .withOutput("Output", juce::AudioChannelSet::stereo(), true)),
-      apvts(*this, nullptr, "CalibreMasterState", createParameterLayout())
+      apvts(*this, nullptr, "CaliberV2State", createParameterLayout())
 {
     formatManager.registerBasicFormats();
     gatedBlockEnergies.reserve(kMaxGatedBlocks);
@@ -721,7 +721,7 @@ CalibreMasterAudioProcessor::CalibreMasterAudioProcessor()
 }
 
 juce::AudioProcessorValueTreeState::ParameterLayout
-CalibreMasterAudioProcessor::createParameterLayout()
+CaliberV2AudioProcessor::createParameterLayout()
 {
     std::vector<std::unique_ptr<juce::RangedAudioParameter>> p;
     auto pid = [](const char* id) { return juce::ParameterID { id, 1 }; };
@@ -834,7 +834,7 @@ CalibreMasterAudioProcessor::createParameterLayout()
     return { p.begin(), p.end() };
 }
 
-void CalibreMasterAudioProcessor::buildSyntheticReferenceMix(double sr)
+void CaliberV2AudioProcessor::buildSyntheticReferenceMix(double sr)
 {
     const double safeSr = sr > 1000.0 ? sr : 48000.0;
     const int totalSamples = static_cast<int>(safeSr * 8.0); // 8-second seamless loop @ 120 BPM
@@ -911,7 +911,7 @@ void CalibreMasterAudioProcessor::buildSyntheticReferenceMix(double sr)
     atomicRefReadPos.store(0.0, std::memory_order_relaxed);
 }
 
-void CalibreMasterAudioProcessor::useBuiltInReferenceMix()
+void CaliberV2AudioProcessor::useBuiltInReferenceMix()
 {
     hasCustomRefFile.store(false);
     buildSyntheticReferenceMix(currentSampleRate.load());
@@ -919,7 +919,7 @@ void CalibreMasterAudioProcessor::useBuiltInReferenceMix()
     activeSourceLabel = "Built-In Stereo Reference Mix";
 }
 
-bool CalibreMasterAudioProcessor::loadReferenceAudioFile(const juce::File& file)
+bool CaliberV2AudioProcessor::loadReferenceAudioFile(const juce::File& file)
 {
     if (!file.existsAsFile())
         return false;
@@ -952,7 +952,7 @@ bool CalibreMasterAudioProcessor::loadReferenceAudioFile(const juce::File& file)
     return true;
 }
 
-juce::String CalibreMasterAudioProcessor::getActiveSourceName() const
+juce::String CaliberV2AudioProcessor::getActiveSourceName() const
 {
     if (auditionPlaying.load())
     {
@@ -964,7 +964,7 @@ juce::String CalibreMasterAudioProcessor::getActiveSourceName() const
     return "DAW / Live Input";
 }
 
-float CalibreMasterAudioProcessor::getAuditionNormalizedPosition() const
+float CaliberV2AudioProcessor::getAuditionNormalizedPosition() const
 {
     const int total = atomicRefTotalFrames.load(std::memory_order_relaxed);
     if (total <= 1) return 0.0f;
@@ -972,7 +972,7 @@ float CalibreMasterAudioProcessor::getAuditionNormalizedPosition() const
         static_cast<float>(atomicRefReadPos.load(std::memory_order_relaxed) / static_cast<double>(total)));
 }
 
-void CalibreMasterAudioProcessor::setAuditionNormalizedPosition(float normPos)
+void CaliberV2AudioProcessor::setAuditionNormalizedPosition(float normPos)
 {
     const juce::SpinLock::ScopedLockType sl(refBufferLock);
     const int total = referenceBuffer.getNumSamples();
@@ -984,20 +984,20 @@ void CalibreMasterAudioProcessor::setAuditionNormalizedPosition(float normPos)
     }
 }
 
-double CalibreMasterAudioProcessor::getAuditionCurrentSeconds() const
+double CaliberV2AudioProcessor::getAuditionCurrentSeconds() const
 {
     const double sr = atomicRefSampleRate.load(std::memory_order_relaxed);
     return sr > 1000.0 ? (atomicRefReadPos.load(std::memory_order_relaxed) / sr) : 0.0;
 }
 
-double CalibreMasterAudioProcessor::getAuditionTotalSeconds() const
+double CaliberV2AudioProcessor::getAuditionTotalSeconds() const
 {
     const double sr = atomicRefSampleRate.load(std::memory_order_relaxed);
     const int total = atomicRefTotalFrames.load(std::memory_order_relaxed);
     return sr > 1000.0 ? (static_cast<double>(total) / sr) : 0.0;
 }
 
-void CalibreMasterAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
+void CaliberV2AudioProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
 {
     const double sr = sampleRate > 1000.0 ? sampleRate : 48000.0;
     currentSampleRate.store(sr);
@@ -1077,7 +1077,7 @@ void CalibreMasterAudioProcessor::prepareToPlay(double sampleRate, int samplesPe
     setLatencySamples(osLat + (laOn ? (limDelaySamples / 4) : 0));
 }
 
-void CalibreMasterAudioProcessor::releaseResources()
+void CaliberV2AudioProcessor::releaseResources()
 {
     satOversampling.reset();
     limOversampling.reset();
@@ -1086,13 +1086,13 @@ void CalibreMasterAudioProcessor::releaseResources()
     ditherErr2L = 0.0f; ditherErr2R = 0.0f;
 }
 
-bool CalibreMasterAudioProcessor::isBusesLayoutSupported(const BusesLayout& layouts) const
+bool CaliberV2AudioProcessor::isBusesLayoutSupported(const BusesLayout& layouts) const
 {
     return layouts.getMainInputChannelSet() == juce::AudioChannelSet::stereo()
         && layouts.getMainOutputChannelSet() == juce::AudioChannelSet::stereo();
 }
 
-void CalibreMasterAudioProcessor::setParameterValue(const juce::String& paramId, float plainValue)
+void CaliberV2AudioProcessor::setParameterValue(const juce::String& paramId, float plainValue)
 {
     if (auto* param = apvts.getParameter(paramId))
     {
@@ -1102,12 +1102,12 @@ void CalibreMasterAudioProcessor::setParameterValue(const juce::String& paramId,
     }
 }
 
-void CalibreMasterAudioProcessor::setCurrentProgram(int index)
+void CaliberV2AudioProcessor::setCurrentProgram(int index)
 {
     applyFactoryPreset(index);
 }
 
-const juce::String CalibreMasterAudioProcessor::getProgramName(int index)
+const juce::String CaliberV2AudioProcessor::getProgramName(int index)
 {
     const auto& presets = getFactoryPresets();
     const int clamped = juce::jlimit(0, static_cast<int>(presets.size()) - 1, index);
@@ -1115,7 +1115,7 @@ const juce::String CalibreMasterAudioProcessor::getProgramName(int index)
     return juce::String(pr.category) + " - " + pr.name;
 }
 
-void CalibreMasterAudioProcessor::applyEqSpec(const EqModulePreset& pr)
+void CaliberV2AudioProcessor::applyEqSpec(const EqModulePreset& pr)
 {
     setParameterValue("eqEnabled", pr.enabled ? 1.0f : 0.0f);
     setParameterValue("hpEnabled", pr.hpEnabled ? 1.0f : 0.0f);
@@ -1133,7 +1133,7 @@ void CalibreMasterAudioProcessor::applyEqSpec(const EqModulePreset& pr)
     captureBaseEqGains();
 }
 
-void CalibreMasterAudioProcessor::applyCompSpec(const CompModulePreset& pr)
+void CaliberV2AudioProcessor::applyCompSpec(const CompModulePreset& pr)
 {
     setParameterValue("compEnabled", pr.enabled ? 1.0f : 0.0f);
     setParameterValue("compThresh",  pr.thresh);
@@ -1145,7 +1145,7 @@ void CalibreMasterAudioProcessor::applyCompSpec(const CompModulePreset& pr)
     setParameterValue("compMix",     pr.mix);
 }
 
-void CalibreMasterAudioProcessor::applySatSpec(const SatModulePreset& pr)
+void CaliberV2AudioProcessor::applySatSpec(const SatModulePreset& pr)
 {
     setParameterValue("satEnabled", pr.enabled ? 1.0f : 0.0f);
     setParameterValue("satMode",    static_cast<float>(pr.mode));
@@ -1154,7 +1154,7 @@ void CalibreMasterAudioProcessor::applySatSpec(const SatModulePreset& pr)
     setParameterValue("satMix",     pr.mix);
 }
 
-void CalibreMasterAudioProcessor::applyImgSpec(const ImgModulePreset& pr)
+void CaliberV2AudioProcessor::applyImgSpec(const ImgModulePreset& pr)
 {
     setParameterValue("imgEnabled",    pr.enabled ? 1.0f : 0.0f);
     setParameterValue("imgWidth",      pr.width);
@@ -1163,7 +1163,7 @@ void CalibreMasterAudioProcessor::applyImgSpec(const ImgModulePreset& pr)
     setParameterValue("sideTilt",      pr.sideTilt);
 }
 
-void CalibreMasterAudioProcessor::applyLimSpec(const LimModulePreset& pr)
+void CaliberV2AudioProcessor::applyLimSpec(const LimModulePreset& pr)
 {
     setParameterValue("limEnabled", pr.enabled ? 1.0f : 0.0f);
     setParameterValue("limDrive",   pr.drive);
@@ -1171,42 +1171,42 @@ void CalibreMasterAudioProcessor::applyLimSpec(const LimModulePreset& pr)
     setParameterValue("limRelease", pr.release);
 }
 
-void CalibreMasterAudioProcessor::applyEqPreset(int index)
+void CaliberV2AudioProcessor::applyEqPreset(int index)
 {
     const auto& presets = getEqPresets();
     if (index < 0 || index >= static_cast<int>(presets.size())) return;
     applyEqSpec(presets[static_cast<size_t>(index)]);
 }
 
-void CalibreMasterAudioProcessor::applyCompPreset(int index)
+void CaliberV2AudioProcessor::applyCompPreset(int index)
 {
     const auto& presets = getCompPresets();
     if (index < 0 || index >= static_cast<int>(presets.size())) return;
     applyCompSpec(presets[static_cast<size_t>(index)]);
 }
 
-void CalibreMasterAudioProcessor::applySatPreset(int index)
+void CaliberV2AudioProcessor::applySatPreset(int index)
 {
     const auto& presets = getSatPresets();
     if (index < 0 || index >= static_cast<int>(presets.size())) return;
     applySatSpec(presets[static_cast<size_t>(index)]);
 }
 
-void CalibreMasterAudioProcessor::applyImgPreset(int index)
+void CaliberV2AudioProcessor::applyImgPreset(int index)
 {
     const auto& presets = getImgPresets();
     if (index < 0 || index >= static_cast<int>(presets.size())) return;
     applyImgSpec(presets[static_cast<size_t>(index)]);
 }
 
-void CalibreMasterAudioProcessor::applyLimPreset(int index)
+void CaliberV2AudioProcessor::applyLimPreset(int index)
 {
     const auto& presets = getLimPresets();
     if (index < 0 || index >= static_cast<int>(presets.size())) return;
     applyLimSpec(presets[static_cast<size_t>(index)]);
 }
 
-void CalibreMasterAudioProcessor::applyFactoryPreset(int index)
+void CaliberV2AudioProcessor::applyFactoryPreset(int index)
 {
     const auto& presets = getFactoryPresets();
     if (index < 0 || index >= static_cast<int>(presets.size())) return;
@@ -1219,7 +1219,7 @@ void CalibreMasterAudioProcessor::applyFactoryPreset(int index)
     applyLimSpec(pr.lim);
 }
 
-void CalibreMasterAudioProcessor::flattenEqBands()
+void CaliberV2AudioProcessor::flattenEqBands()
 {
     for (int i = 0; i < kNumEqBands; ++i)
     {
@@ -1230,7 +1230,7 @@ void CalibreMasterAudioProcessor::flattenEqBands()
     captureBaseEqGains();
 }
 
-void CalibreMasterAudioProcessor::selectSlot(int slotIndex)
+void CaliberV2AudioProcessor::selectSlot(int slotIndex)
 {
     const int target = slotIndex == 0 ? 0 : 1;
     if (target == activeSlot) return;
@@ -1305,7 +1305,7 @@ void CalibreMasterAudioProcessor::selectSlot(int slotIndex)
     }
 }
 
-void CalibreMasterAudioProcessor::copyActiveSlotToOther()
+void CaliberV2AudioProcessor::copyActiveSlotToOther()
 {
     auto snapshot = apvts.copyState();
     snapshot.setProperty("slotPresetIdx",  activePresetIndex.load(), nullptr);
@@ -1328,7 +1328,7 @@ void CalibreMasterAudioProcessor::copyActiveSlotToOther()
     else                 slotStateA = snapshot;
 }
 
-void CalibreMasterAudioProcessor::resetMeters()
+void CaliberV2AudioProcessor::resetMeters()
 {
     resetMetersFlag.store(true);
     meterTruePeakMax.store(-96.0f);
@@ -1340,7 +1340,7 @@ void CalibreMasterAudioProcessor::resetMeters()
     meterClipCount.store(0);
 }
 
-void CalibreMasterAudioProcessor::copyLatestScopeSamples(
+void CaliberV2AudioProcessor::copyLatestScopeSamples(
     float* preMonoOut, float* postMonoOut, float* postLOut, float* postROut, int count,
     float* refMonoOut) const
 {
@@ -1360,7 +1360,7 @@ void CalibreMasterAudioProcessor::copyLatestScopeSamples(
     }
 }
 
-void CalibreMasterAudioProcessor::updateFilters()
+void CaliberV2AudioProcessor::updateFilters()
 {
     const double sr = currentSampleRate.load();
     const float nyquistLimit = static_cast<float>(sr * 0.47);
@@ -1457,7 +1457,7 @@ void CalibreMasterAudioProcessor::updateFilters()
     }
 }
 
-float CalibreMasterAudioProcessor::applySaturationSample(float x, int mode, float driveNorm)
+float CaliberV2AudioProcessor::applySaturationSample(float x, int mode, float driveNorm)
 {
     const float amount = std::max(0.01f, driveNorm * 6.5f);
     if (mode == 0)
@@ -1483,7 +1483,7 @@ float CalibreMasterAudioProcessor::applySaturationSample(float x, int mode, floa
     return juce::jlimit(-1.0f, 1.0f, core / std::tanh(k));
 }
 
-float CalibreMasterAudioProcessor::applyBrickwallSample(float x, float ceilingLin)
+float CaliberV2AudioProcessor::applyBrickwallSample(float x, float ceilingLin)
 {
     const float ceil = juce::jlimit(0.05f, 0.999f, ceilingLin);
     const float kneeStart = ceil * 0.94f;
@@ -1499,7 +1499,7 @@ float CalibreMasterAudioProcessor::applyBrickwallSample(float x, float ceilingLi
     return x < 0.0f ? -clamped : clamped;
 }
 
-void CalibreMasterAudioProcessor::finalizeTrackPrintScan()
+void CaliberV2AudioProcessor::finalizeTrackPrintScan()
 {
     std::array<float, 8> avgDb {{ 0.0f }};
     float meanDb = 0.0f;
@@ -1574,7 +1574,7 @@ void CalibreMasterAudioProcessor::finalizeTrackPrintScan()
     }
 }
 
-void CalibreMasterAudioProcessor::startOrStopTrackPrintScan()
+void CaliberV2AudioProcessor::startOrStopTrackPrintScan()
 {
     if (trackPrintScanning.load())
     {
@@ -1605,7 +1605,7 @@ void CalibreMasterAudioProcessor::startOrStopTrackPrintScan()
     trackPrintScanning.store(true);
 }
 
-void CalibreMasterAudioProcessor::recomputeTrackPrintForZone(int zoneIdx)
+void CaliberV2AudioProcessor::recomputeTrackPrintForZone(int zoneIdx)
 {
     if (!trackPrintValid.load()) return;
     const int z = juce::jlimit(0, 119, zoneIdx);
@@ -1621,7 +1621,7 @@ void CalibreMasterAudioProcessor::recomputeTrackPrintForZone(int zoneIdx)
         applyTrackPrintToEq();
 }
 
-void CalibreMasterAudioProcessor::captureBaseEqGains()
+void CaliberV2AudioProcessor::captureBaseEqGains()
 {
     for (int i = 0; i < kNumEqBands; ++i)
     {
@@ -1631,7 +1631,7 @@ void CalibreMasterAudioProcessor::captureBaseEqGains()
     }
 }
 
-void CalibreMasterAudioProcessor::applyTrackPrintToEq()
+void CaliberV2AudioProcessor::applyTrackPrintToEq()
 {
     const bool useLive = liveAutoEnabled.load();
     if (!useLive && !trackPrintValid.load()) return;
@@ -1707,7 +1707,7 @@ void CalibreMasterAudioProcessor::applyTrackPrintToEq()
     setParam("limDrive", juce::jlimit(1.0f, 9.0f, 4.0f - avgGain * 0.6f * amt));
 }
 
-bool CalibreMasterAudioProcessor::saveTrackPrintToFile(const juce::File& file) const
+bool CaliberV2AudioProcessor::saveTrackPrintToFile(const juce::File& file) const
 {
     if (!trackPrintValid.load()) return false;
     juce::XmlElement root("TrackPrint");
@@ -1720,7 +1720,7 @@ bool CalibreMasterAudioProcessor::saveTrackPrintToFile(const juce::File& file) c
     return root.writeTo(file);
 }
 
-bool CalibreMasterAudioProcessor::loadTrackPrintFromFile(const juce::File& file)
+bool CaliberV2AudioProcessor::loadTrackPrintFromFile(const juce::File& file)
 {
     auto xml = juce::XmlDocument::parse(file);
     if (xml == nullptr || !xml->hasTagName("TrackPrint")) return false;
@@ -1749,7 +1749,7 @@ bool CalibreMasterAudioProcessor::loadTrackPrintFromFile(const juce::File& file)
 
 static thread_local bool gInOfflineExportThread = false;
 
-void CalibreMasterAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
+void CaliberV2AudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
 {
     if (isExportingOffline.load() && !gInOfflineExportThread)
     {
@@ -2723,12 +2723,12 @@ void CalibreMasterAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
     meterClipCount.store(runningClipCount);
 }
 
-juce::AudioProcessorEditor* CalibreMasterAudioProcessor::createEditor()
+juce::AudioProcessorEditor* CaliberV2AudioProcessor::createEditor()
 {
-    return new CalibreMasterAudioProcessorEditor(*this);
+    return new CaliberV2AudioProcessorEditor(*this);
 }
 
-void CalibreMasterAudioProcessor::getStateInformation(juce::MemoryBlock& destData)
+void CaliberV2AudioProcessor::getStateInformation(juce::MemoryBlock& destData)
 {
     auto state = apvts.copyState();
     state.setProperty("activeTargetIndex",  activeTargetIndex.load(), nullptr);
@@ -2782,7 +2782,7 @@ void CalibreMasterAudioProcessor::getStateInformation(juce::MemoryBlock& destDat
     copyXmlToBinary(*xml, destData);
 }
 
-void CalibreMasterAudioProcessor::setStateInformation(const void* data, int sizeInBytes)
+void CaliberV2AudioProcessor::setStateInformation(const void* data, int sizeInBytes)
 {
     std::unique_ptr<juce::XmlElement> xmlState(getXmlFromBinary(data, sizeInBytes));
     if (xmlState && xmlState->hasTagName(apvts.state.getType()))
@@ -2885,10 +2885,10 @@ void CalibreMasterAudioProcessor::setStateInformation(const void* data, int size
 
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()
 {
-    return new CalibreMasterAudioProcessor();
+    return new CaliberV2AudioProcessor();
 }
 
-bool CalibreMasterAudioProcessor::savePresetToFile(const juce::File& file)
+bool CaliberV2AudioProcessor::savePresetToFile(const juce::File& file)
 {
     auto state = apvts.copyState();
     std::unique_ptr<juce::XmlElement> xml(state.createXml());
@@ -2897,7 +2897,7 @@ bool CalibreMasterAudioProcessor::savePresetToFile(const juce::File& file)
     return xml->writeTo(file);
 }
 
-bool CalibreMasterAudioProcessor::loadPresetFromFile(const juce::File& file)
+bool CaliberV2AudioProcessor::loadPresetFromFile(const juce::File& file)
 {
     auto xml = juce::XmlDocument::parse(file);
     if (xml == nullptr)
@@ -2909,7 +2909,7 @@ bool CalibreMasterAudioProcessor::loadPresetFromFile(const juce::File& file)
     return true;
 }
 
-bool CalibreMasterAudioProcessor::exportProcessedWav(const juce::File& outFile, juce::String& errorOut)
+bool CaliberV2AudioProcessor::exportProcessedWav(const juce::File& outFile, juce::String& errorOut)
 {
     const int numSamples = referenceBuffer.getNumSamples();
     const int numChannels = juce::jlimit(1, 2, referenceBuffer.getNumChannels());
@@ -2950,12 +2950,12 @@ bool CalibreMasterAudioProcessor::exportProcessedWav(const juce::File& outFile, 
     const int prevBlockSize = juce::jmax(64, getBlockSize());
 
     struct ExportGuard {
-        CalibreMasterAudioProcessor& proc;
+        CaliberV2AudioProcessor& proc;
         std::atomic<bool>& flag;
         bool& tlFlag;
         double restoreSr;
         int restoreBs;
-        ExportGuard(CalibreMasterAudioProcessor& p, std::atomic<bool>& f, bool& tl, double sr_, int bs_)
+        ExportGuard(CaliberV2AudioProcessor& p, std::atomic<bool>& f, bool& tl, double sr_, int bs_)
             : proc(p), flag(f), tlFlag(tl), restoreSr(sr_), restoreBs(bs_)
         {
             tlFlag = true;
