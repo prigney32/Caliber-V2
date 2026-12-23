@@ -999,9 +999,9 @@ double CaliberV2AudioProcessor::getAuditionTotalSeconds() const
     return sr > 1000.0 ? (static_cast<double>(total) / sr) : 0.0;
 }
 
-void CaliberV2AudioProcessor::startV2Scan(calibre::v2::ScanMode mode) noexcept
+void CaliberV2AudioProcessor::startV2Scan(calibre::v2::ScanMode mode, bool resetProfile) noexcept
 {
-    scanWorker.startScan(mode);
+    scanWorker.startScan(mode, resetProfile);
 }
 
 void CaliberV2AudioProcessor::stopV2Scan(calibre::v2::ScanMode mode) noexcept

@@ -21,7 +21,7 @@ public:
     calibre::v2::DynamicEqHelper dynamicEqHelper;
     calibre::v2::BandDetectorBank v2BandDetectors;
     void syncScanWorkerBandFrequencies() noexcept;
-    void startV2Scan(calibre::v2::ScanMode mode) noexcept;
+    void startV2Scan(calibre::v2::ScanMode mode, bool resetProfile = false) noexcept;
     void stopV2Scan(calibre::v2::ScanMode mode) noexcept;
     void resetV2Profiles() noexcept;
     static constexpr int kFftOrder      = 11; // 2048-point FFT

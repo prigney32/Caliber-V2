@@ -1229,7 +1229,7 @@ CaliberV2AudioProcessorEditor::CaliberV2AudioProcessorEditor(CaliberV2AudioProce
 {
     v2MatchScanStrip = std::make_unique<calibre::v2::MatchScanStrip>(
         processor.apvts,
-        [this](calibre::v2::ScanMode mode) { processor.startV2Scan(mode); },
+        [this](calibre::v2::ScanMode mode) { processor.startV2Scan(mode, false); },
         [this](calibre::v2::ScanMode mode) { processor.stopV2Scan(mode); },
         [this]() { processor.resetV2Profiles(); });
     addAndMakeVisible(*v2MatchScanStrip);
