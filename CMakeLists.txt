@@ -66,7 +66,7 @@ target_sources(CaliberV2
 
 target_compile_definitions(CaliberV2
     PUBLIC
-        JUCE_ASIO=$<IF:$<BOOL:${CALIBRE_ASIO_INC}>,1,0>
+        JUCE_ASIO=1
         JUCE_WEB_BROWSER=0
         JUCE_USE_CURL=0
         JUCE_VST3_CAN_REPLACE_VST2=0

@@ -7,7 +7,7 @@
 #include <atomic>
 #include <vector>
 
-class CalibreMasterAudioProcessor : public juce::AudioProcessor
+class CaliberV2AudioProcessor : public juce::AudioProcessor
 {
 public:
     static constexpr int kNumEqBands    = 7;
@@ -95,8 +95,8 @@ public:
 
     static juce::String eqParamId(int bandIndex, const char* suffix);
 
-    CalibreMasterAudioProcessor();
-    ~CalibreMasterAudioProcessor() override = default;
+    CaliberV2AudioProcessor();
+    ~CaliberV2AudioProcessor() override = default;
 
     void prepareToPlay(double sampleRate, int samplesPerBlock) override;
     void releaseResources() override;
@@ -419,5 +419,5 @@ private:
     std::array<float, kScopeRingSize> ringRefMono  {};
     std::atomic<int> scopeWritePos { 0 };
 
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(CalibreMasterAudioProcessor)
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(CaliberV2AudioProcessor)
 };

@@ -29,7 +29,7 @@ public:
 class SpectrumEqComponent : public juce::Component
 {
 public:
-    explicit SpectrumEqComponent(CalibreMasterAudioProcessor& proc);
+    explicit SpectrumEqComponent(CaliberV2AudioProcessor& proc);
 
     void updateFromAudio();
     void setShowPreSpectrum(bool shouldShow) { showPreSpectrum = shouldShow; repaint(); }
@@ -61,17 +61,17 @@ private:
     int hitTestNode(juce::Point<float> pos) const;
     void setParamPlain(const juce::String& id, float plainVal);
 
-    CalibreMasterAudioProcessor& processor;
-    juce::dsp::FFT fft { CalibreMasterAudioProcessor::kFftOrder };
+    CaliberV2AudioProcessor& processor;
+    juce::dsp::FFT fft { CaliberV2AudioProcessor::kFftOrder };
     juce::dsp::WindowingFunction<float> window {
-        CalibreMasterAudioProcessor::kFftSize,
+        CaliberV2AudioProcessor::kFftSize,
         juce::dsp::WindowingFunction<float>::hann
     };
 
-    std::array<float, CalibreMasterAudioProcessor::kFftSize>     preTime  {};
-    std::array<float, CalibreMasterAudioProcessor::kFftSize>     postTime {};
-    std::array<float, CalibreMasterAudioProcessor::kFftSize * 2> preFft   {};
-    std::array<float, CalibreMasterAudioProcessor::kFftSize * 2> postFft  {};
+    std::array<float, CaliberV2AudioProcessor::kFftSize>     preTime  {};
+    std::array<float, CaliberV2AudioProcessor::kFftSize>     postTime {};
+    std::array<float, CaliberV2AudioProcessor::kFftSize * 2> preFft   {};
+    std::array<float, CaliberV2AudioProcessor::kFftSize * 2> postFft  {};
 
     static constexpr int kSpecPoints = 180;
     std::array<float, kSpecPoints> smoothPreDb  {};
@@ -98,14 +98,14 @@ private:
 class VectorscopeComponent : public juce::Component
 {
 public:
-    explicit VectorscopeComponent(CalibreMasterAudioProcessor& proc);
+    explicit VectorscopeComponent(CaliberV2AudioProcessor& proc);
 
     void updateFromAudio();
     void paint(juce::Graphics&) override;
     void resized() override;
 
 private:
-    CalibreMasterAudioProcessor& processor;
+    CaliberV2AudioProcessor& processor;
     juce::Image phosphorImage;
     std::array<float, 1024> leftBuf  {};
     std::array<float, 1024> rightBuf {};
@@ -118,14 +118,14 @@ private:
 class StereoMetersComponent : public juce::Component
 {
 public:
-    explicit StereoMetersComponent(CalibreMasterAudioProcessor& proc);
+    explicit StereoMetersComponent(CaliberV2AudioProcessor& proc);
 
     void updateFromAudio();
     void paint(juce::Graphics&) override;
     void resized() override;
 
 private:
-    CalibreMasterAudioProcessor& processor;
+    CaliberV2AudioProcessor& processor;
     juce::TextButton resetButton { "Reset Peak & LUFS" };
 
     float peakL = -96.0f, peakR = -96.0f;
@@ -144,7 +144,7 @@ private:
 class LoudnessScopePanel : public juce::Component
 {
 public:
-    LoudnessScopePanel(CalibreMasterAudioProcessor& proc, SpectrumEqComponent& specSource);
+    LoudnessScopePanel(CaliberV2AudioProcessor& proc, SpectrumEqComponent& specSource);
 
     void updateFromAudio();
     void paint(juce::Graphics&) override;
@@ -154,7 +154,7 @@ public:
     std::function<void(int)> onTargetSelected;
 
 private:
-    CalibreMasterAudioProcessor& processor;
+    CaliberV2AudioProcessor& processor;
     SpectrumEqComponent& spectrumSource;
     VectorscopeComponent bigVectorscope;
     StereoMetersComponent sideMeters;
@@ -164,12 +164,12 @@ private:
 //==============================================================================
 // Main Calibre Master Plugin Editor
 //==============================================================================
-class CalibreMasterAudioProcessorEditor : public juce::AudioProcessorEditor,
+class CaliberV2AudioProcessorEditor : public juce::AudioProcessorEditor,
                                           private juce::Timer
 {
 public:
-    explicit CalibreMasterAudioProcessorEditor(CalibreMasterAudioProcessor&);
-    ~CalibreMasterAudioProcessorEditor() override;
+    explicit CaliberV2AudioProcessorEditor(CaliberV2AudioProcessor&);
+    ~CaliberV2AudioProcessorEditor() override;
 
     void paint(juce::Graphics&) override;
     void resized() override;
@@ -194,7 +194,7 @@ private:
     void initKnobVisuals(KnobControl& k, const juce::String& title, const juce::String& suffix,
                          bool bipolar = false, double resetVal = 0.0);
 
-    CalibreMasterAudioProcessor& processor;
+    CaliberV2AudioProcessor& processor;
     CalibreLookAndFeel calibreLnf;
     juce::Image bgImage;
     std::unique_ptr<juce::FileChooser> bgFileChooser;
@@ -310,5 +310,5 @@ private:
     juce::Rectangle<int> specCardRect, eqCardRect, trimCardRect, compCardRect, satCardRect, imgCardRect, limCardRect;
     juce::Rectangle<int> metersCardRect, scopeCardRect;
 
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(CalibreMasterAudioProcessorEditor)
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(CaliberV2AudioProcessorEditor)
 };
