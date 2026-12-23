@@ -208,7 +208,7 @@ private:
         constexpr float fMax = 20000.0f;
         const float ratio = static_cast<float>(std::pow(static_cast<double>(fMax / fMin), 1.0 / static_cast<double>(kNumSpectralBins)));
         for (int b = 0; b <= kNumSpectralBins; ++b)
-            binEdgesHz_[static_cast<size_t>(b)] = fMin * std::pow(ratio, static_cast<float>(b));
+            binEdgesHz_[static_cast<size_t>(b)] = static_cast<float>(fMin * std::pow(ratio, static_cast<float>(b)));
     }
 
     void mapFftToLogBins(const float* magnitudes, std::array<float, kNumSpectralBins>& outDb) const {
