@@ -1235,21 +1235,95 @@ void CalibreMasterAudioProcessor::selectSlot(int slotIndex)
     const int target = slotIndex == 0 ? 0 : 1;
     if (target == activeSlot) return;
 
-    if (activeSlot == 0) slotStateA = apvts.copyState();
-    else                 slotStateB = apvts.copyState();
+    auto packSlot = [this]() -> juce::ValueTree
+    {
+        auto s = apvts.copyState();
+        s.setProperty("slotPresetIdx",  activePresetIndex.load(), nullptr);
+        s.setProperty("slotTargetIdx",  activeTargetIndex.load(), nullptr);
+        s.setProperty("slotZoneIdx",    tonalZoneIndex.load(), nullptr);
+        s.setProperty("slotTpValid",    trackPrintValid.load(), nullptr);
+        s.setProperty("slotScanOn",     scanActiveEnabled.load(), nullptr);
+        s.setProperty("slotLiveOn",     liveAutoEnabled.load(), nullptr);
+        s.setProperty("slotMatchAmt",   trackPrintMatchAmt.load(), nullptr);
+        for (int i = 0; i < 7; ++i)
+            s.setProperty("slotBaseEq" + juce::String(i), basePresetEqGainDb[static_cast<size_t>(i)], nullptr);
+        for (int b = 0; b < 8; ++b)
+        {
+            s.setProperty("slotTpOff" + juce::String(b),   trackPrintOffsetDb[static_cast<size_t>(b)], nullptr);
+            s.setProperty("slotTpMix" + juce::String(b),   trackPrintMixNorm[static_cast<size_t>(b)], nullptr);
+            s.setProperty("slotLiveOff" + juce::String(b), liveSmoothOffsetDb[static_cast<size_t>(b)], nullptr);
+        }
+        return s;
+    };
 
+    if (activeSlot == 0) slotStateA = packSlot();
+    else                 slotStateB = packSlot();
+
+    pendingTrackPrintApply.store(false);
     activeSlot = target;
     const auto& nextTree = (activeSlot == 0) ? slotStateA : slotStateB;
     if (nextTree.isValid())
     {
+        if (nextTree.hasProperty("slotPresetIdx")) activePresetIndex.store(static_cast<int>(nextTree.getProperty("slotPresetIdx")));
+        if (nextTree.hasProperty("slotTargetIdx")) activeTargetIndex.store(static_cast<int>(nextTree.getProperty("slotTargetIdx")));
+        if (nextTree.hasProperty("slotZoneIdx"))   tonalZoneIndex.store(static_cast<int>(nextTree.getProperty("slotZoneIdx")));
+        if (nextTree.hasProperty("slotTpValid"))   trackPrintValid.store(static_cast<bool>(nextTree.getProperty("slotTpValid")));
+        if (nextTree.hasProperty("slotScanOn"))    scanActiveEnabled.store(static_cast<bool>(nextTree.getProperty("slotScanOn")));
+        if (nextTree.hasProperty("slotLiveOn"))    liveAutoEnabled.store(static_cast<bool>(nextTree.getProperty("slotLiveOn")));
+        if (nextTree.hasProperty("slotMatchAmt"))  trackPrintMatchAmt.store(juce::jlimit(0.0f, 1.0f, static_cast<float>(nextTree.getProperty("slotMatchAmt"))));
+
+        bool hasBase = false;
+        for (int i = 0; i < 7; ++i)
+        {
+            const juce::Identifier k("slotBaseEq" + juce::String(i));
+            if (nextTree.hasProperty(k))
+            {
+                basePresetEqGainDb[static_cast<size_t>(i)] = static_cast<float>(nextTree.getProperty(k));
+                hasBase = true;
+            }
+        }
+        for (int b = 0; b < 8; ++b)
+        {
+            const juce::Identifier kOff("slotTpOff" + juce::String(b));
+            const juce::Identifier kMix("slotTpMix" + juce::String(b));
+            const juce::Identifier kLive("slotLiveOff" + juce::String(b));
+            if (nextTree.hasProperty(kOff))  trackPrintOffsetDb[static_cast<size_t>(b)] = static_cast<float>(nextTree.getProperty(kOff));
+            if (nextTree.hasProperty(kMix))  trackPrintMixNorm[static_cast<size_t>(b)]  = static_cast<float>(nextTree.getProperty(kMix));
+            if (nextTree.hasProperty(kLive)) liveSmoothOffsetDb[static_cast<size_t>(b)] = static_cast<float>(nextTree.getProperty(kLive));
+        }
+
         apvts.replaceState(nextTree.createCopy());
-        captureBaseEqGains();
+        if (!hasBase)
+            captureBaseEqGains();
+
+        lastLiveSr = 0.0;
+        liveSamplesAccum = 0;
+        liveSumSqL = liveSumSqR = liveSumLR = 0.0;
+        liveMidSq = liveSideSq = 0.0;
+        livePeakLin = 0.0f;
+        liveBandSum.fill(0.0);
     }
 }
 
 void CalibreMasterAudioProcessor::copyActiveSlotToOther()
 {
     auto snapshot = apvts.copyState();
+    snapshot.setProperty("slotPresetIdx",  activePresetIndex.load(), nullptr);
+    snapshot.setProperty("slotTargetIdx",  activeTargetIndex.load(), nullptr);
+    snapshot.setProperty("slotZoneIdx",    tonalZoneIndex.load(), nullptr);
+    snapshot.setProperty("slotTpValid",    trackPrintValid.load(), nullptr);
+    snapshot.setProperty("slotScanOn",     scanActiveEnabled.load(), nullptr);
+    snapshot.setProperty("slotLiveOn",     liveAutoEnabled.load(), nullptr);
+    snapshot.setProperty("slotMatchAmt",   trackPrintMatchAmt.load(), nullptr);
+    for (int i = 0; i < 7; ++i)
+        snapshot.setProperty("slotBaseEq" + juce::String(i), basePresetEqGainDb[static_cast<size_t>(i)], nullptr);
+    for (int b = 0; b < 8; ++b)
+    {
+        snapshot.setProperty("slotTpOff" + juce::String(b),   trackPrintOffsetDb[static_cast<size_t>(b)], nullptr);
+        snapshot.setProperty("slotTpMix" + juce::String(b),   trackPrintMixNorm[static_cast<size_t>(b)], nullptr);
+        snapshot.setProperty("slotLiveOff" + juce::String(b), liveSmoothOffsetDb[static_cast<size_t>(b)], nullptr);
+    }
+
     if (activeSlot == 0) slotStateB = snapshot;
     else                 slotStateA = snapshot;
 }
@@ -2306,11 +2380,10 @@ void CalibreMasterAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
     // Live Auto Real-Time Mastering Adaptation (~250ms window, silence freeze, smooth glide)
     if (liveAutoEnabled.load() && !trackPrintScanning.load())
     {
-        static double sLastLiveSr = 0.0;
         const double curSr = currentSampleRate.load() > 1000.0 ? currentSampleRate.load() : 48000.0;
-        if (std::abs(curSr - sLastLiveSr) > 1.0)
+        if (std::abs(curSr - lastLiveSr) > 1.0)
         {
-            sLastLiveSr = curSr;
+            lastLiveSr = curSr;
             for (size_t b = 0; b < 8; ++b)
             {
                 liveBandPass[b].coefficients = juce::dsp::IIR::Coefficients<float>::makeBandPass(curSr, kTonalZoneFreqs[b], 1.8f);
@@ -2377,7 +2450,7 @@ void CalibreMasterAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
                 const float targetOff   = juce::jlimit(-4.5f, 4.5f, targetCurve - inputNorm);
                 liveSmoothOffsetDb[b] += (targetOff - liveSmoothOffsetDb[b]) * slew;
             }
-            applyTrackPrintToEq();
+            pendingTrackPrintApply.store(true);
 
             const double rmsLin = std::sqrt(std::max(1e-12, 0.5 * (liveSumSqL + liveSumSqR) * invN));
             const float  rmsDb  = static_cast<float>(20.0 * std::log10(rmsLin));
@@ -2626,9 +2699,53 @@ juce::AudioProcessorEditor* CalibreMasterAudioProcessor::createEditor()
 void CalibreMasterAudioProcessor::getStateInformation(juce::MemoryBlock& destData)
 {
     auto state = apvts.copyState();
-    state.setProperty("activeTargetIndex", activeTargetIndex.load(), nullptr);
-    state.setProperty("activePresetIndex", activePresetIndex.load(), nullptr);
-    state.setProperty("tonalZoneIndex",    tonalZoneIndex.load(), nullptr);
+    state.setProperty("activeTargetIndex",  activeTargetIndex.load(), nullptr);
+    state.setProperty("activePresetIndex",  activePresetIndex.load(), nullptr);
+    state.setProperty("tonalZoneIndex",     tonalZoneIndex.load(), nullptr);
+    state.setProperty("activeSlot",         activeSlot, nullptr);
+
+    state.setProperty("uiActiveView",       uiActiveView.load(), nullptr);
+    state.setProperty("uiSelectedEqBand",   uiSelectedEqBand.load(), nullptr);
+    state.setProperty("uiEditorWidth",      uiEditorWidth.load(), nullptr);
+    state.setProperty("uiEditorHeight",     uiEditorHeight.load(), nullptr);
+    state.setProperty("uiBgMode",           uiBgMode.load(), nullptr);
+    state.setProperty("uiBgImagePath",      uiBgImagePath, nullptr);
+    state.setProperty("uiShowPreSpectrum",  uiShowPreSpectrum.load(), nullptr);
+    state.setProperty("uiEqPresetId",       uiEqPresetId.load(), nullptr);
+    state.setProperty("uiCompPresetId",     uiCompPresetId.load(), nullptr);
+    state.setProperty("uiSatPresetId",      uiSatPresetId.load(), nullptr);
+    state.setProperty("uiImgPresetId",      uiImgPresetId.load(), nullptr);
+    state.setProperty("uiLimPresetId",      uiLimPresetId.load(), nullptr);
+
+    state.setProperty("trackPrintValid",    trackPrintValid.load(), nullptr);
+    state.setProperty("scanActiveEnabled",  scanActiveEnabled.load(), nullptr);
+    state.setProperty("liveAutoEnabled",    liveAutoEnabled.load(), nullptr);
+    state.setProperty("trackPrintMatchAmt", trackPrintMatchAmt.load(), nullptr);
+    state.setProperty("trackPrintScanMode", trackPrintScanMode.load(), nullptr);
+    state.setProperty("trackPrintZoneIdx",  trackPrintZoneIdx.load(), nullptr);
+
+    for (int i = 0; i < 7; ++i)
+        state.setProperty("baseEq" + juce::String(i), basePresetEqGainDb[static_cast<size_t>(i)], nullptr);
+    for (int b = 0; b < 8; ++b)
+    {
+        state.setProperty("tpOff" + juce::String(b),  trackPrintOffsetDb[static_cast<size_t>(b)], nullptr);
+        state.setProperty("tpMix" + juce::String(b),  trackPrintMixNorm[static_cast<size_t>(b)], nullptr);
+        state.setProperty("liveOff" + juce::String(b), liveSmoothOffsetDb[static_cast<size_t>(b)], nullptr);
+    }
+
+    if (slotStateA.isValid())
+    {
+        juce::ValueTree slotAWrap("SlotA");
+        slotAWrap.appendChild(slotStateA.createCopy(), nullptr);
+        state.appendChild(slotAWrap, nullptr);
+    }
+    if (slotStateB.isValid())
+    {
+        juce::ValueTree slotBWrap("SlotB");
+        slotBWrap.appendChild(slotStateB.createCopy(), nullptr);
+        state.appendChild(slotBWrap, nullptr);
+    }
+
     std::unique_ptr<juce::XmlElement> xml(state.createXml());
     copyXmlToBinary(*xml, destData);
 }
@@ -2645,10 +2762,92 @@ void CalibreMasterAudioProcessor::setStateInformation(const void* data, int size
             activePresetIndex.store(static_cast<int>(tree.getProperty("activePresetIndex")));
         if (tree.hasProperty("tonalZoneIndex"))
             tonalZoneIndex.store(static_cast<int>(tree.getProperty("tonalZoneIndex")));
-        apvts.replaceState(tree);
-        slotStateA = apvts.copyState();
-        slotStateB = apvts.copyState();
-        captureBaseEqGains();
+
+        if (tree.hasProperty("uiActiveView"))
+            uiActiveView.store(juce::jlimit(0, 2, static_cast<int>(tree.getProperty("uiActiveView"))));
+        if (tree.hasProperty("uiSelectedEqBand"))
+            uiSelectedEqBand.store(juce::jlimit(0, 7, static_cast<int>(tree.getProperty("uiSelectedEqBand"))));
+        if (tree.hasProperty("uiEditorWidth"))
+            uiEditorWidth.store(juce::jlimit(1180, 1920, static_cast<int>(tree.getProperty("uiEditorWidth"))));
+        if (tree.hasProperty("uiEditorHeight"))
+            uiEditorHeight.store(juce::jlimit(770, 1200, static_cast<int>(tree.getProperty("uiEditorHeight"))));
+        if (tree.hasProperty("uiBgMode"))
+            uiBgMode.store(juce::jlimit(0, 2, static_cast<int>(tree.getProperty("uiBgMode"))));
+        if (tree.hasProperty("uiBgImagePath"))
+            uiBgImagePath = tree.getProperty("uiBgImagePath").toString();
+        if (tree.hasProperty("uiShowPreSpectrum"))
+            uiShowPreSpectrum.store(static_cast<bool>(tree.getProperty("uiShowPreSpectrum")));
+        if (tree.hasProperty("uiEqPresetId"))
+            uiEqPresetId.store(static_cast<int>(tree.getProperty("uiEqPresetId")));
+        if (tree.hasProperty("uiCompPresetId"))
+            uiCompPresetId.store(static_cast<int>(tree.getProperty("uiCompPresetId")));
+        if (tree.hasProperty("uiSatPresetId"))
+            uiSatPresetId.store(static_cast<int>(tree.getProperty("uiSatPresetId")));
+        if (tree.hasProperty("uiImgPresetId"))
+            uiImgPresetId.store(static_cast<int>(tree.getProperty("uiImgPresetId")));
+        if (tree.hasProperty("uiLimPresetId"))
+            uiLimPresetId.store(static_cast<int>(tree.getProperty("uiLimPresetId")));
+
+        if (tree.hasProperty("trackPrintValid"))
+            trackPrintValid.store(static_cast<bool>(tree.getProperty("trackPrintValid")));
+        if (tree.hasProperty("scanActiveEnabled"))
+            scanActiveEnabled.store(static_cast<bool>(tree.getProperty("scanActiveEnabled")));
+        if (tree.hasProperty("liveAutoEnabled"))
+            liveAutoEnabled.store(static_cast<bool>(tree.getProperty("liveAutoEnabled")));
+        if (tree.hasProperty("trackPrintMatchAmt"))
+            trackPrintMatchAmt.store(juce::jlimit(0.0f, 1.0f, static_cast<float>(tree.getProperty("trackPrintMatchAmt"))));
+        if (tree.hasProperty("trackPrintScanMode"))
+            trackPrintScanMode.store(juce::jlimit(0, 2, static_cast<int>(tree.getProperty("trackPrintScanMode"))));
+        if (tree.hasProperty("trackPrintZoneIdx"))
+            trackPrintZoneIdx.store(static_cast<int>(tree.getProperty("trackPrintZoneIdx")));
+
+        bool hasSavedBaseEq = false;
+        for (int i = 0; i < 7; ++i)
+        {
+            const juce::Identifier key("baseEq" + juce::String(i));
+            if (tree.hasProperty(key))
+            {
+                basePresetEqGainDb[static_cast<size_t>(i)] = static_cast<float>(tree.getProperty(key));
+                hasSavedBaseEq = true;
+            }
+        }
+        for (int b = 0; b < 8; ++b)
+        {
+            const juce::Identifier kOff("tpOff" + juce::String(b));
+            const juce::Identifier kMix("tpMix" + juce::String(b));
+            const juce::Identifier kLive("liveOff" + juce::String(b));
+            if (tree.hasProperty(kOff))  trackPrintOffsetDb[static_cast<size_t>(b)] = static_cast<float>(tree.getProperty(kOff));
+            if (tree.hasProperty(kMix))  trackPrintMixNorm[static_cast<size_t>(b)]  = static_cast<float>(tree.getProperty(kMix));
+            if (tree.hasProperty(kLive)) liveSmoothOffsetDb[static_cast<size_t>(b)] = static_cast<float>(tree.getProperty(kLive));
+        }
+
+        auto slotAWrap = tree.getChildWithName("SlotA");
+        auto slotBWrap = tree.getChildWithName("SlotB");
+        auto restoredApvts = tree.createCopy();
+        if (auto oldA = restoredApvts.getChildWithName("SlotA"); oldA.isValid()) restoredApvts.removeChild(oldA, nullptr);
+        if (auto oldB = restoredApvts.getChildWithName("SlotB"); oldB.isValid()) restoredApvts.removeChild(oldB, nullptr);
+
+        apvts.replaceState(restoredApvts);
+        slotStateA = (slotAWrap.isValid() && slotAWrap.getNumChildren() > 0) ? slotAWrap.getChild(0).createCopy() : apvts.copyState();
+        slotStateB = (slotBWrap.isValid() && slotBWrap.getNumChildren() > 0) ? slotBWrap.getChild(0).createCopy() : apvts.copyState();
+        if (tree.hasProperty("activeSlot"))
+            activeSlot = juce::jlimit(0, 1, static_cast<int>(tree.getProperty("activeSlot")));
+
+        if (!hasSavedBaseEq)
+            captureBaseEqGains();
+
+        lastLiveSr = 0.0;
+        liveSamplesAccum = 0;
+        liveSumSqL = liveSumSqR = liveSumLR = 0.0;
+        liveMidSq = liveSideSq = 0.0;
+        livePeakLin = 0.0f;
+        liveBandSum.fill(0.0);
+
+        tpSamplesAccum = 0;
+        tpSumSqL = tpSumSqR = tpSumLR = 0.0;
+        tpMidSq = tpSideSq = 0.0;
+        tpPeakLin = 0.0f;
+        tpBandSum.fill(0.0);
     }
 }
 

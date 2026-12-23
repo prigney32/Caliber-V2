@@ -1228,11 +1228,25 @@ CalibreMasterAudioProcessorEditor::CalibreMasterAudioProcessorEditor(CalibreMast
       loudnessScopePanel(p, spectrumEq)
 {
     setLookAndFeel(&calibreLnf);
-    bgImage = juce::ImageCache::getFromMemory(BinaryData::background_jpg, BinaryData::background_jpgSize);
+    const int savedBgMode = processor.uiBgMode.load();
+    if (savedBgMode == 1)
+    {
+        bgImage = {};
+    }
+    else if (savedBgMode == 2 && processor.uiBgImagePath.isNotEmpty())
+    {
+        juce::File bgFile(processor.uiBgImagePath);
+        auto loaded = bgFile.existsAsFile() ? juce::ImageFileFormat::loadFrom(bgFile) : juce::Image();
+        bgImage = loaded.isValid() ? loaded : juce::ImageCache::getFromMemory(BinaryData::background_jpg, BinaryData::background_jpgSize);
+    }
+    else
+    {
+        bgImage = juce::ImageCache::getFromMemory(BinaryData::background_jpg, BinaryData::background_jpgSize);
+    }
 
     setResizable(true, true);
     setResizeLimits(1180, 770, 1920, 1200);
-    setSize(1360, 865);
+    setSize(processor.uiEditorWidth.load(), processor.uiEditorHeight.load());
 
     // Top Navigation Tabs & Live Background Switcher
     tabRackBtn.onClick  = [this]() { switchView(0); };
@@ -1263,6 +1277,8 @@ CalibreMasterAudioProcessorEditor::CalibreMasterAudioProcessorEditor(CalibreMast
                             if (loaded.isValid())
                             {
                                 bgImage = loaded;
+                                processor.uiBgMode.store(2);
+                                processor.uiBgImagePath = file.getFullPathName();
                                 repaint();
                             }
                         }
@@ -1271,11 +1287,15 @@ CalibreMasterAudioProcessorEditor::CalibreMasterAudioProcessorEditor(CalibreMast
             else if (choice == 2)
             {
                 bgImage = juce::ImageCache::getFromMemory(BinaryData::background_jpg, BinaryData::background_jpgSize);
+                processor.uiBgMode.store(0);
+                processor.uiBgImagePath.clear();
                 repaint();
             }
             else if (choice == 3)
             {
                 bgImage = {};
+                processor.uiBgMode.store(1);
+                processor.uiBgImagePath.clear();
                 repaint();
             }
         });
@@ -1454,7 +1474,7 @@ CalibreMasterAudioProcessorEditor::CalibreMasterAudioProcessorEditor(CalibreMast
     matchAmtSlider.setSliderStyle(juce::Slider::LinearHorizontal);
     matchAmtSlider.setTextBoxStyle(juce::Slider::TextBoxRight, false, 36, 18);
     matchAmtSlider.setRange(0.0, 100.0, 1.0);
-    matchAmtSlider.setValue(60.0, juce::dontSendNotification);
+    matchAmtSlider.setValue(juce::jlimit(0.0, 100.0, processor.trackPrintMatchAmt.load() * 100.0), juce::dontSendNotification);
     matchAmtSlider.setTextValueSuffix("%");
     matchAmtSlider.setTooltip("Track Print Match Amount (0-100%)");
     matchAmtSlider.onValueChange = [this]() {
@@ -1673,15 +1693,39 @@ CalibreMasterAudioProcessorEditor::CalibreMasterAudioProcessorEditor(CalibreMast
         addAndMakeVisible(box);
     };
 
-    setupModulePresetBox(eqPresetBox,   CalibreMasterAudioProcessor::getEqPresets(),   [this](int i) { processor.applyEqPreset(i); });
-    setupModulePresetBox(compPresetBox, CalibreMasterAudioProcessor::getCompPresets(), [this](int i) { processor.applyCompPreset(i); });
-    setupModulePresetBox(satPresetBox,  CalibreMasterAudioProcessor::getSatPresets(),  [this](int i) { processor.applySatPreset(i); });
-    setupModulePresetBox(imgPresetBox,  CalibreMasterAudioProcessor::getImgPresets(),  [this](int i) { processor.applyImgPreset(i); });
-    setupModulePresetBox(limPresetBox,  CalibreMasterAudioProcessor::getLimPresets(),  [this](int i) { processor.applyLimPreset(i); });
+    setupModulePresetBox(eqPresetBox,   CalibreMasterAudioProcessor::getEqPresets(),   [this](int i) { processor.uiEqPresetId.store(i + 1);   processor.applyEqPreset(i); });
+    setupModulePresetBox(compPresetBox, CalibreMasterAudioProcessor::getCompPresets(), [this](int i) { processor.uiCompPresetId.store(i + 1); processor.applyCompPreset(i); });
+    setupModulePresetBox(satPresetBox,  CalibreMasterAudioProcessor::getSatPresets(),  [this](int i) { processor.uiSatPresetId.store(i + 1);  processor.applySatPreset(i); });
+    setupModulePresetBox(imgPresetBox,  CalibreMasterAudioProcessor::getImgPresets(),  [this](int i) { processor.uiImgPresetId.store(i + 1);  processor.applyImgPreset(i); });
+    setupModulePresetBox(limPresetBox,  CalibreMasterAudioProcessor::getLimPresets(),  [this](int i) { processor.uiLimPresetId.store(i + 1);  processor.applyLimPreset(i); });
+    if (processor.uiEqPresetId.load() > 0)   eqPresetBox.setSelectedId(processor.uiEqPresetId.load(), juce::dontSendNotification);
+    if (processor.uiCompPresetId.load() > 0) compPresetBox.setSelectedId(processor.uiCompPresetId.load(), juce::dontSendNotification);
+    if (processor.uiSatPresetId.load() > 0)  satPresetBox.setSelectedId(processor.uiSatPresetId.load(), juce::dontSendNotification);
+    if (processor.uiImgPresetId.load() > 0)  imgPresetBox.setSelectedId(processor.uiImgPresetId.load(), juce::dontSendNotification);
+    if (processor.uiLimPresetId.load() > 0)  limPresetBox.setSelectedId(processor.uiLimPresetId.load(), juce::dontSendNotification);
 
     // A / B Comparison Controls
-    slotABtn.onClick = [this]() { processor.selectSlot(0); refreshButtonStates(); };
-    slotBBtn.onClick = [this]() { processor.selectSlot(1); refreshButtonStates(); };
+    auto syncAfterSlotSwitch = [this]() {
+        matchAmtSlider.setValue(juce::jlimit(0.0, 100.0, processor.trackPrintMatchAmt.load() * 100.0), juce::dontSendNotification);
+        presetBox.setSelectedId(processor.activePresetIndex.load() + 1, juce::dontSendNotification);
+        targetBox.setSelectedId(processor.activeTargetIndex.load() + 1, juce::dontSendNotification);
+        const int z = processor.tonalZoneIndex.load();
+        if (z >= 1 && z <= kNumTonalZones)
+        {
+            tonalZoneBtn.setButtonText(kTonalZones[static_cast<size_t>(z - 1)].name);
+            tonalZoneBtn.setToggleState(true, juce::dontSendNotification);
+        }
+        else
+        {
+            tonalZoneBtn.setButtonText("Zone: Off");
+            tonalZoneBtn.setToggleState(false, juce::dontSendNotification);
+        }
+        selectEqInspectorBand(selectedEqBand);
+        refreshButtonStates();
+        spectrumEq.repaint();
+    };
+    slotABtn.onClick = [this, syncAfterSlotSwitch]() { processor.selectSlot(0); syncAfterSlotSwitch(); };
+    slotBBtn.onClick = [this, syncAfterSlotSwitch]() { processor.selectSlot(1); syncAfterSlotSwitch(); };
     copySlotBtn.onClick = [this]() { processor.copyActiveSlotToOther(); };
     addAndMakeVisible(slotABtn);
     addAndMakeVisible(slotBBtn);
@@ -1777,10 +1821,24 @@ CalibreMasterAudioProcessorEditor::CalibreMasterAudioProcessorEditor(CalibreMast
     preTraceBtn.onClick = [this]() {
         const bool next = !spectrumEq.getShowPreSpectrum();
         spectrumEq.setShowPreSpectrum(next);
+        processor.uiShowPreSpectrum.store(next);
         preTraceBtn.setButtonText(next ? "Pre-EQ: On" : "Pre-EQ: Off");
         preTraceBtn.setToggleState(next, juce::dontSendNotification);
     };
-    preTraceBtn.setToggleState(true, juce::dontSendNotification);
+    {
+        const bool initPre = processor.uiShowPreSpectrum.load();
+        spectrumEq.setShowPreSpectrum(initPre);
+        preTraceBtn.setButtonText(initPre ? "Pre-EQ: On" : "Pre-EQ: Off");
+        preTraceBtn.setToggleState(initPre, juce::dontSendNotification);
+    }
+    {
+        const int z = processor.tonalZoneIndex.load();
+        if (z >= 1 && z <= kNumTonalZones)
+        {
+            tonalZoneBtn.setButtonText(kTonalZones[static_cast<size_t>(z - 1)].name);
+            tonalZoneBtn.setToggleState(true, juce::dontSendNotification);
+        }
+    }
     flattenEqBtn.onClick = [this]() { processor.flattenEqBands(); };
     eqBandSoloBtn.onClick = [this]() {
         const int curSolo = static_cast<int>(processor.apvts.getRawParameterValue("eqSoloBand")->load());
@@ -1868,14 +1926,18 @@ CalibreMasterAudioProcessorEditor::CalibreMasterAudioProcessorEditor(CalibreMast
     setupKnob(limCeilingK, "limCeiling", "Ceiling",   " dB", false, -1.0);
     setupKnob(limReleaseK, "limRelease", "Release",   " ms", false, 85.0);
 
-    selectEqInspectorBand(1);
+    selectEqInspectorBand(juce::jlimit(0, 7, processor.uiSelectedEqBand.load()));
     refreshButtonStates();
     startTimerHz(30);
-    switchView(0);
+    switchView(juce::jlimit(0, 2, processor.uiActiveView.load()));
 }
 
 CalibreMasterAudioProcessorEditor::~CalibreMasterAudioProcessorEditor()
 {
+    processor.uiEditorWidth.store(getWidth());
+    processor.uiEditorHeight.store(getHeight());
+    processor.uiActiveView.store(activeView);
+    processor.uiSelectedEqBand.store(selectedEqBand);
     stopTimer();
     setLookAndFeel(nullptr);
 }
@@ -1983,7 +2045,8 @@ void CalibreMasterAudioProcessorEditor::updateActiveEqInspectorVisibility()
 
 void CalibreMasterAudioProcessorEditor::switchView(int viewIdx)
 {
-    activeView = viewIdx;
+    activeView = juce::jlimit(0, 2, viewIdx);
+    processor.uiActiveView.store(activeView);
     const bool isEq    = (activeView == 0);
     const bool isScope = (activeView == 1);
     const bool isDyn   = (activeView == 2);
@@ -2124,6 +2187,8 @@ void CalibreMasterAudioProcessorEditor::timerCallback()
     auditionTimeLabel.setColour(juce::Label::textColourId,
         processor.isAuditionPlaying() ? CalibrePalette::emerald : CalibrePalette::textMuted);
 
+    if (processor.pendingTrackPrintApply.exchange(false))
+        processor.applyTrackPrintToEq();
     spectrumEq.updateFromAudio();
     if (activeView == 0 || activeView == 2)
     {

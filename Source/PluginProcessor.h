@@ -187,9 +187,11 @@ public:
     bool loadTrackPrintFromFile(const juce::File& file);
     std::atomic<bool>  trackPrintScanning { false };
     std::atomic<bool>  trackPrintValid    { false };
+    std::atomic<bool>  pendingTrackPrintApply { false };
     std::atomic<float> trackPrintProgress { 0.0f };
         std::atomic<int>   trackPrintScanMode { 0 }; // 0=6s, 1=12s, 2=Max (Full Track)
     std::atomic<bool>  liveAutoEnabled    { false };
+    double lastLiveSr = 0.0;
     int    liveSamplesAccum = 0;
     double liveSumSqL = 0.0, liveSumSqR = 0.0, liveSumLR = 0.0;
     double liveMidSq  = 0.0, liveSideSq = 0.0;
@@ -228,6 +230,20 @@ public:
     std::atomic<int>   activeTargetIndex  { 0 };
     std::atomic<int>   activePresetIndex  { 0 };
     std::atomic<int>   tonalZoneIndex     { 0 }; // 0=Off, 1=Modern Pop/Rock, 2=Hip-Hop/EDM, 3=Acoustic/Jazz, 4=Broadcast
+
+    // Persisted UI & Track Print state (survives VST3 window close & DAW reload)
+    std::atomic<int>   uiActiveView       { 0 };
+    std::atomic<int>   uiSelectedEqBand   { 1 };
+    std::atomic<int>   uiEditorWidth      { 1360 };
+    std::atomic<int>   uiEditorHeight     { 865 };
+    std::atomic<int>   uiBgMode           { 0 }; // 0=Default, 1=Obsidian, 2=Custom file
+    std::atomic<bool>  uiShowPreSpectrum  { true };
+    juce::String       uiBgImagePath;
+    std::atomic<int>   uiEqPresetId       { 0 };
+    std::atomic<int>   uiCompPresetId     { 0 };
+    std::atomic<int>   uiSatPresetId      { 0 };
+    std::atomic<int>   uiImgPresetId      { 0 };
+    std::atomic<int>   uiLimPresetId      { 0 };
 
 private:
     // 64-bit Double-Precision Transposed Direct Form II Biquad (eliminates low-end quantization noise)
