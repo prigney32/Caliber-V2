@@ -831,6 +831,8 @@ CaliberV2AudioProcessor::createParameterLayout()
     p.push_back(std::make_unique<juce::AudioParameterFloat>(pid("limRelease"), "Maximizer Release",
         juce::NormalisableRange<float>(10.0f, 500.0f, 5.0f, 0.45f), 90.0f));
 
+    calibre::v2::params::appendDynamicAndMatchParams(p);
+
     return { p.begin(), p.end() };
 }
 
@@ -997,8 +999,22 @@ double CaliberV2AudioProcessor::getAuditionTotalSeconds() const
     return sr > 1000.0 ? (static_cast<double>(total) / sr) : 0.0;
 }
 
+void CaliberV2AudioProcessor::syncScanWorkerBandFrequencies() noexcept
+{
+    std::array<float, calibre::v2::kNumDynBands> freqs {};
+    const int count = std::min(kNumEqBands, calibre::v2::kNumDynBands);
+    for (int i = 0; i < count; ++i)
+    {
+        if (auto* raw = apvts.getRawParameterValue(eqParamId(i, "Freq")))
+            freqs[static_cast<size_t>(i)] = raw->load();
+    }
+    scanWorker.setBandFrequencies(freqs);
+}
+
 void CaliberV2AudioProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
 {
+    scanWorker.prepare(sampleRate, 128);
+    syncScanWorkerBandFrequencies();
     const double sr = sampleRate > 1000.0 ? sampleRate : 48000.0;
     currentSampleRate.store(sr);
     lufsHopTargetSamples = std::max(1, static_cast<int>(std::round(sr * 0.1)));
@@ -2721,6 +2737,7 @@ void CaliberV2AudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
     meterLimGr.store(limGrBlockMin);
     meterPhaseCorr.store(phaseCorr);
     meterClipCount.store(runningClipCount);
+    scanWorker.pushAudioSamples(buffer);
 }
 
 juce::AudioProcessorEditor* CaliberV2AudioProcessor::createEditor()

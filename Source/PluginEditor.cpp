@@ -2147,6 +2147,8 @@ void CaliberV2AudioProcessorEditor::refreshButtonStates()
 
 void CaliberV2AudioProcessorEditor::timerCallback()
 {
+    const auto& v2MatchSnap = processor.scanWorker.getLatestSnapshot();
+    juce::ignoreUnused(v2MatchSnap);
     liveAutoBtn.setToggleState(processor.liveAutoEnabled.load(), juce::dontSendNotification);
     scanToggleBtn.setToggleState(processor.scanActiveEnabled.load(), juce::dontSendNotification);
 

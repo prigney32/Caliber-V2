@@ -6,12 +6,18 @@
 #include <array>
 #include <atomic>
 #include <vector>
+#include "V2DSPContracts.h"
+#include "V2DynamicScanWorker.h"
+#include "V2ApvtsParams.h"
 
 class CaliberV2AudioProcessor : public juce::AudioProcessor
 {
 public:
     static constexpr int kNumEqBands    = 7;
     static constexpr int kScopeRingSize = 4096;
+
+    calibre::v2::DynamicScanWorker scanWorker;
+    void syncScanWorkerBandFrequencies() noexcept;
     static constexpr int kFftOrder      = 11; // 2048-point FFT
     static constexpr int kFftSize       = 1 << kFftOrder;
 
