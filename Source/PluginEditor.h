@@ -204,12 +204,17 @@ private:
     int selectedEqBand = 1;
 
     // Top Navigation & Studio Toolbar Controls
-    juce::TextButton tabRackBtn    { "Mastering Rack" };
+    juce::TextButton tabRackBtn    { "EQ" };
+    juce::TextButton tabDynBtn   { "DYNAMICS" };
     juce::TextButton tabScopeBtn   { "Loudness & Scope" };
     juce::TextButton bgPickerBtn   { "Background..." };
     juce::TextButton auditionBtn   { "Audition" };
     juce::TextButton liveInBtn     { "Live In" };
     juce::TextButton refSourceBtn  { "Ref Source..." };
+    juce::TextButton exportWavBtn { "EXPORT" };
+    std::unique_ptr<juce::FileChooser> exportChooser;
+    juce::TextButton scanToggleBtn { "READ SCAN" };
+    juce::TextButton liveAutoBtn { "LIVE AUTO" };
     juce::TextButton scanMixBtn    { "SCAN MIX" };
     juce::Slider     matchAmtSlider;
     juce::TextButton savePrintBtn { "SAVE" };

@@ -537,13 +537,16 @@ void SpectrumEqComponent::paint(juce::Graphics& g)
     g.setFont(uiFont(10.0f));
     g.setColour(CalibrePalette::textDim);
     // Track Print V1: 8-band adaptive mastering curve overlay
-    if (processor.trackPrintValid.load())
+    const bool showLiveCurve = processor.liveAutoEnabled.load();
+    const bool showScanCurve = processor.trackPrintValid.load() && processor.scanActiveEnabled.load();
+    if (showLiveCurve || showScanCurve)
     {
         juce::Path tpPath;
         const float midY = h * 0.5f;
         const float pxPerDb = (h * 0.35f) / 6.0f; // +/-6 dB visual span
         std::array<float, 8> raw;
-        for (size_t b = 0; b < 8; ++b) raw[b] = processor.trackPrintOffsetDb[b];
+        for (size_t b = 0; b < 8; ++b)
+            raw[b] = showLiveCurve ? processor.liveSmoothOffsetDb[b] : processor.trackPrintOffsetDb[b];
         std::array<float, 8> smoothed;
         smoothed[0] = (raw[0] + raw[0] + raw[1]) / 3.0f;
         for (size_t b = 1; b < 7; ++b)
@@ -1234,6 +1237,9 @@ CalibreMasterAudioProcessorEditor::CalibreMasterAudioProcessorEditor(CalibreMast
     // Top Navigation Tabs & Live Background Switcher
     tabRackBtn.onClick  = [this]() { switchView(0); };
     tabScopeBtn.onClick = [this]() { switchView(1); };
+    tabDynBtn.setClickingTogglesState(true);
+    tabDynBtn.onClick = [this]() { switchView(2); };
+    addAndMakeVisible(tabDynBtn);
     bgPickerBtn.onClick = [this]() {
         juce::PopupMenu menu;
         menu.addItem(1, "Upload Custom Image...");
@@ -1339,8 +1345,112 @@ CalibreMasterAudioProcessorEditor::CalibreMasterAudioProcessorEditor(CalibreMast
     addAndMakeVisible(auditionBtn);
     addAndMakeVisible(liveInBtn);
     addAndMakeVisible(refSourceBtn);
+        scanMixBtn.setTooltip("Left-click: Start/Stop Track Print scan | Right-click: Choose scan length (6s / 12s / Max)");
     scanMixBtn.onClick = [this]() { processor.startOrStopTrackPrintScan(); };
-    addAndMakeVisible(scanMixBtn);
+
+    struct RightClickScanListener : juce::MouseListener
+    {
+        CalibreMasterAudioProcessor& proc;
+        juce::TextButton& btn;
+        RightClickScanListener(CalibreMasterAudioProcessor& p, juce::TextButton& b) : proc(p), btn(b) {}
+        void mouseDown(const juce::MouseEvent& e) override
+        {
+            if (e.mods.isPopupMenu())
+            {
+                juce::PopupMenu modeMenu;
+                const int mode = proc.trackPrintScanMode.load();
+                modeMenu.addItem(1, "Standard (6s)",    true, mode == 0);
+                modeMenu.addItem(2, "2X (12s)",         true, mode == 1);
+                modeMenu.addItem(3, "Max (Full Track)", true, mode == 2);
+                modeMenu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&btn),
+                    [this](int res) {
+                        if (res >= 1 && res <= 3)
+                            proc.trackPrintScanMode.store(res - 1);
+                    });
+            }
+        }
+    };
+    static std::unique_ptr<RightClickScanListener> scanModeMouseListener;
+    scanModeMouseListener = std::make_unique<RightClickScanListener>(processor, scanMixBtn);
+    scanMixBtn.addMouseListener(scanModeMouseListener.get(), false);
+        addAndMakeVisible(scanMixBtn);
+
+    liveAutoBtn.setClickingTogglesState(true);
+    liveAutoBtn.setTooltip("Continuously adapts Modules 01-05 in real time (~400ms window, silence freeze, smooth glide)");
+    liveAutoBtn.setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xff00c8a8));
+    liveAutoBtn.setColour(juce::TextButton::textColourOnId, juce::Colour(0xff0d1117));
+    liveAutoBtn.onClick = [this]() {
+        const bool on = liveAutoBtn.getToggleState();
+        processor.liveAutoEnabled.store(on);
+        if (on)
+        {
+            processor.trackPrintScanning.store(false);
+        }
+        else if (processor.trackPrintValid.load() && processor.scanActiveEnabled.load())
+        {
+            processor.applyTrackPrintToEq();
+        }
+        else
+        {
+            for (int i = 0; i < 7; ++i)
+                if (auto* p = processor.apvts.getParameter("eqB" + juce::String(i + 1) + "Gain"))
+                    p->setValueNotifyingHost(p->convertTo0to1(processor.basePresetEqGainDb[static_cast<size_t>(i)]));
+        }
+        spectrumEq.repaint();
+    };
+    scanToggleBtn.setClickingTogglesState(true);
+    scanToggleBtn.setToggleState(processor.scanActiveEnabled.load(), juce::dontSendNotification);
+    scanToggleBtn.setTooltip("Toggle loaded Track Print scan curve & EQ match ON/OFF");
+    scanToggleBtn.setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xff38bdf8));
+    scanToggleBtn.setColour(juce::TextButton::textColourOnId, juce::Colour(0xff0d1117));
+    scanToggleBtn.onClick = [this]() {
+        const bool on = scanToggleBtn.getToggleState();
+        processor.scanActiveEnabled.store(on);
+        if (on)
+        {
+            if (processor.trackPrintValid.load())
+                processor.applyTrackPrintToEq();
+        }
+        else if (!processor.liveAutoEnabled.load())
+        {
+            const int pIdx = processor.activePresetIndex.load();
+            if (pIdx >= 0)
+                processor.applyFactoryPreset(pIdx);
+            else
+            {
+                for (int i = 1; i <= 7; ++i)
+                    if (auto* p = processor.apvts.getParameter("eqB" + juce::String(i) + "Gain"))
+                        p->setValueNotifyingHost(p->convertTo0to1(0.0f));
+            }
+        }
+        spectrumEq.repaint();
+    };
+    addAndMakeVisible(scanToggleBtn);
+    addAndMakeVisible(liveAutoBtn);
+
+    exportWavBtn.setTooltip("Export processed 24-bit WAV of the loaded audition track (includes Modules 01-05 & LIVE AUTO)");
+    exportWavBtn.onClick = [this]() {
+        exportChooser = std::make_unique<juce::FileChooser>(
+            "Export Mastered WAV (24-bit)",
+            juce::File::getSpecialLocation(juce::File::userDesktopDirectory).getChildFile("CaliberMaster_Export.wav"),
+            "*.wav");
+        const auto flags = juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles | juce::FileBrowserComponent::warnAboutOverwriting;
+        exportChooser->launchAsync(flags, [this](const juce::FileChooser& fc) {
+            auto dest = fc.getResult();
+            if (dest == juce::File()) return;
+            if (!dest.hasFileExtension(".wav"))
+                dest = dest.withFileExtension(".wav");
+
+            juce::String err;
+            const bool ok = processor.exportProcessedWav(dest, err);
+            if (!ok)
+                juce::AlertWindow::showMessageBoxAsync(juce::AlertWindow::WarningIcon, "Export Failed", err);
+            else
+                juce::AlertWindow::showMessageBoxAsync(juce::AlertWindow::InfoIcon, "Export Complete",
+                    "Saved 24-bit mastered WAV to:\n" + dest.getFullPathName());
+        });
+    };
+    addAndMakeVisible(exportWavBtn);
     matchAmtSlider.setSliderStyle(juce::Slider::LinearHorizontal);
     matchAmtSlider.setTextBoxStyle(juce::Slider::TextBoxRight, false, 36, 18);
     matchAmtSlider.setRange(0.0, 100.0, 1.0);
@@ -1349,7 +1459,7 @@ CalibreMasterAudioProcessorEditor::CalibreMasterAudioProcessorEditor(CalibreMast
     matchAmtSlider.setTooltip("Track Print Match Amount (0-100%)");
     matchAmtSlider.onValueChange = [this]() {
         processor.trackPrintMatchAmt.store(static_cast<float>(matchAmtSlider.getValue() * 0.01));
-        if (processor.trackPrintValid.load())
+        if (processor.liveAutoEnabled.load() || (processor.trackPrintValid.load() && processor.scanActiveEnabled.load()))
             processor.applyTrackPrintToEq();
     };
     addAndMakeVisible(matchAmtSlider);
@@ -1390,7 +1500,11 @@ CalibreMasterAudioProcessorEditor::CalibreMasterAudioProcessorEditor(CalibreMast
     matchPrintBtn.setTooltip("Re-apply the current Track Print to the 7-band EQ");
     matchPrintBtn.onClick = [this]() {
         if (processor.trackPrintValid.load())
+        {
+            processor.scanActiveEnabled.store(true);
+            scanToggleBtn.setToggleState(true, juce::dontSendNotification);
             processor.applyTrackPrintToEq();
+        }
     };
     addAndMakeVisible(matchPrintBtn);
     auditionTimeLabel.setText("0:00 / 0:08", juce::dontSendNotification);
@@ -1757,6 +1871,7 @@ CalibreMasterAudioProcessorEditor::CalibreMasterAudioProcessorEditor(CalibreMast
     selectEqInspectorBand(1);
     refreshButtonStates();
     startTimerHz(30);
+    switchView(0);
 }
 
 CalibreMasterAudioProcessorEditor::~CalibreMasterAudioProcessorEditor()
@@ -1869,32 +1984,50 @@ void CalibreMasterAudioProcessorEditor::updateActiveEqInspectorVisibility()
 void CalibreMasterAudioProcessorEditor::switchView(int viewIdx)
 {
     activeView = viewIdx;
-    const bool isRack = (activeView == 0);
+    const bool isEq    = (activeView == 0);
+    const bool isScope = (activeView == 1);
+    const bool isDyn   = (activeView == 2);
+    const bool isSide  = isEq || isDyn;
 
-    loudnessScopePanel.setVisible(!isRack);
+    loudnessScopePanel.setVisible(isScope);
 
+    // Shared right-rail meters & vectorscope (visible on Pages 1 & 3)
     for (auto* c : std::initializer_list<juce::Component*> {
-        &tonalZoneBtn, &preTraceBtn, &flattenEqBtn, &eqBandSoloBtn, &spectrumEq, &rackMeters, &rackVectorscope, &expandScopeBtn,
-        &eqPowerBtn, &compPowerBtn, &satPowerBtn, &imgPowerBtn, &limPowerBtn,
-        &eqPresetBox, &compPresetBox, &satPresetBox, &imgPresetBox, &limPresetBox,
-        &phaseInvertBtn, &swapLrBtn, &monoMakerBtn,
-        &limLookaheadBtn, &ceilStreamBtn, &ceilClubBtn, &ceilCdBtn, &compAutoRelBtn, &ditherBox })
+        &rackMeters, &rackVectorscope, &expandScopeBtn })
+        c->setVisible(isSide);
+
+    // Page 1: EQ (Module 01) + Input/Output Trim
+    for (auto* c : std::initializer_list<juce::Component*> {
+        &tonalZoneBtn, &preTraceBtn, &flattenEqBtn, &eqBandSoloBtn, &spectrumEq,
+        &eqPowerBtn, &eqPresetBox, &phaseInvertBtn, &swapLrBtn })
+        c->setVisible(isEq);
+
+    for (auto& b : eqBandTabs) b.setVisible(isEq);
+
+    for (auto* k : std::initializer_list<KnobControl*> { &inGainK, &outGainK })
     {
-        c->setVisible(isRack);
+        k->slider.setVisible(isEq);
+        k->label.setVisible(isEq);
     }
 
-    for (auto& b : eqBandTabs)  b.setVisible(isRack);
-    for (auto& b : satModeBtns) b.setVisible(isRack);
+    // Page 3: Dynamics (Modules 02-05)
+    for (auto* c : std::initializer_list<juce::Component*> {
+        &compPowerBtn, &satPowerBtn, &imgPowerBtn, &limPowerBtn,
+        &compPresetBox, &satPresetBox, &imgPresetBox, &limPresetBox,
+        &monoMakerBtn, &limLookaheadBtn, &ceilStreamBtn, &ceilClubBtn, &ceilCdBtn,
+        &compAutoRelBtn, &ditherBox })
+        c->setVisible(isDyn);
+
+    for (auto& b : satModeBtns) b.setVisible(isDyn);
 
     for (auto* k : std::initializer_list<KnobControl*> {
-        &inGainK, &outGainK,
         &compThreshK, &compRatioK, &compAttackK, &compReleaseK, &compKneeK, &compMakeupK, &compMixK, &compScFreqK,
         &satDriveK, &satToneK, &satMixK,
         &imgWidthK, &monoMakerFreqK, &sideTiltK,
         &limDriveK, &limCeilingK, &limReleaseK })
     {
-        k->slider.setVisible(isRack);
-        k->label.setVisible(isRack);
+        k->slider.setVisible(isDyn);
+        k->label.setVisible(isDyn);
     }
 
     updateActiveEqInspectorVisibility();
@@ -1906,6 +2039,7 @@ void CalibreMasterAudioProcessorEditor::refreshButtonStates()
 {
     tabRackBtn.setToggleState(activeView == 0, juce::dontSendNotification);
     tabScopeBtn.setToggleState(activeView == 1, juce::dontSendNotification);
+    tabDynBtn.setToggleState(activeView == 2, juce::dontSendNotification);
 
     const int slot = processor.getActiveSlot();
     slotABtn.setToggleState(slot == 0, juce::dontSendNotification);
@@ -1950,18 +2084,31 @@ void CalibreMasterAudioProcessorEditor::refreshButtonStates()
 
 void CalibreMasterAudioProcessorEditor::timerCallback()
 {
+    liveAutoBtn.setToggleState(processor.liveAutoEnabled.load(), juce::dontSendNotification);
+    scanToggleBtn.setToggleState(processor.scanActiveEnabled.load(), juce::dontSendNotification);
+
     if (processor.trackPrintScanning.load())
     {
-        const int pct = static_cast<int>(std::round(processor.trackPrintProgress.load() * 100.0f));
-        scanMixBtn.setButtonText("SCAN " + juce::String(pct) + "%");
+        if (processor.trackPrintScanMode.load() == 2)
+        {
+            const int secs = static_cast<int>(processor.trackPrintProgress.load());
+            scanMixBtn.setButtonText("STOP " + juce::String(secs) + "s");
+        }
+        else
+        {
+            const int pct = static_cast<int>(std::round(processor.trackPrintProgress.load() * 100.0f));
+            scanMixBtn.setButtonText("SCAN " + juce::String(pct) + "%");
+        }
     }
     else if (processor.trackPrintValid.load())
     {
-        scanMixBtn.setButtonText("RESCAN");
+        const int mode = processor.trackPrintScanMode.load();
+        scanMixBtn.setButtonText(mode == 2 ? "RESCAN MAX" : (mode == 1 ? "RESCAN 12s" : "RESCAN 6s"));
     }
     else
     {
-        scanMixBtn.setButtonText("SCAN MIX");
+        const int mode = processor.trackPrintScanMode.load();
+        scanMixBtn.setButtonText(mode == 2 ? "SCAN MAX" : (mode == 1 ? "SCAN 12s" : "SCAN 6s"));
     }
     if (!isScrubbingAudition)
         auditionScrubSlider.setValue(processor.getAuditionNormalizedPosition(), juce::dontSendNotification);
@@ -1978,7 +2125,7 @@ void CalibreMasterAudioProcessorEditor::timerCallback()
         processor.isAuditionPlaying() ? CalibrePalette::emerald : CalibrePalette::textMuted);
 
     spectrumEq.updateFromAudio();
-    if (activeView == 0)
+    if (activeView == 0 || activeView == 2)
     {
         rackMeters.updateFromAudio();
         rackVectorscope.updateFromAudio();
@@ -2011,10 +2158,10 @@ void CalibreMasterAudioProcessorEditor::paint(juce::Graphics& g)
     g.setColour(CalibrePalette::bgDeep.withAlpha(0.88f));
     g.fillRect(0, 0, getWidth(), 44);
     g.setColour(CalibrePalette::bgPanel.withAlpha(0.86f));
-    g.fillRect(0, 44, getWidth(), 42);
+    g.fillRect(0, 44, getWidth(), 78);
     g.setColour(CalibrePalette::border);
     g.drawHorizontalLine(44, 0.0f, static_cast<float>(getWidth()));
-    g.drawHorizontalLine(86, 0.0f, static_cast<float>(getWidth()));
+    g.drawHorizontalLine(122, 0.0f, static_cast<float>(getWidth()));
 
     // Zone 1: Emblem Logo + Brand Wordmark
     int titleX = 18;
@@ -2050,10 +2197,10 @@ void CalibreMasterAudioProcessorEditor::paint(juce::Graphics& g)
     // Toolbar labels
     g.setFont(uiFont(10.5f));
     g.setColour(CalibrePalette::textDim);
-    g.drawText("Preset", 18, 44, 42, 42, juce::Justification::centredLeft);
-    g.drawText("Target", 336, 44, 42, 42, juce::Justification::centredLeft);
+    // Preset label removed for cleaner 3-row header
+    // Target label removed for cleaner 3-row header
 
-    if (activeView != 0)
+    if (activeView == 1)
         return;
 
     // Draw Translucent Obsidian Rack Panels
@@ -2077,21 +2224,27 @@ void CalibreMasterAudioProcessorEditor::paint(juce::Graphics& g)
     const int hpHz = static_cast<int>(std::round(processor.apvts.getRawParameterValue("hpFreq")->load()));
     const int widthPct = static_cast<int>(std::round(processor.apvts.getRawParameterValue("imgWidth")->load()));
 
-    drawPanel(specCardRect);
-    drawPanel(eqCardRect, hpOn ? ("HPF " + juce::String(hpHz) + " Hz") : "HPF Off");
-    drawPanel(trimCardRect);
-    drawPanel(compCardRect, "GR " + juce::String(processor.meterCompGr.load(), 1) + " dB");
-    drawPanel(satCardRect, "4x OS");
-    drawPanel(imgCardRect, "W " + juce::String(widthPct) + "%");
-    drawPanel(limCardRect, "GR " + juce::String(processor.meterLimGr.load(), 1) + " dB");
+    if (activeView == 0)
+    {
+        drawPanel(specCardRect);
+        drawPanel(eqCardRect, hpOn ? ("HPF " + juce::String(hpHz) + " Hz") : "HPF Off");
+        drawPanel(trimCardRect);
+    }
+    else if (activeView == 2)
+    {
+        drawPanel(compCardRect, "GR " + juce::String(processor.meterCompGr.load(), 1) + " dB");
+        drawPanel(satCardRect, "4x OS");
+        drawPanel(imgCardRect, "W " + juce::String(widthPct) + "%");
+        drawPanel(limCardRect, "GR " + juce::String(processor.meterLimGr.load(), 1) + " dB");
+    }
     drawPanel(metersCardRect, "BS.1770");
     drawPanel(scopeCardRect);
 
     // Panel Titles that do not use ToggleButtons
     g.setFont(uiFont(12.5f, true));
     g.setColour(CalibrePalette::textPrimary);
-    g.drawText("Spectrum Analyzer & 7-Band Parametric Curve", specCardRect.getX() + 14, specCardRect.getY() + 7, 320, 20, juce::Justification::centredLeft);
-    g.drawText("Input & Output Trim", trimCardRect.getX() + 14, trimCardRect.getY() + 7, 150, 20, juce::Justification::centredLeft);
+    if (activeView == 0) g.drawText("Spectrum Analyzer & 7-Band Parametric Curve", specCardRect.getX() + 14, specCardRect.getY() + 7, 320, 20, juce::Justification::centredLeft);
+    if (activeView == 0) g.drawText("Input & Output Trim", trimCardRect.getX() + 14, trimCardRect.getY() + 7, 150, 20, juce::Justification::centredLeft);
     g.drawText("Master Output & LUFS", metersCardRect.getX() + 14, metersCardRect.getY() + 7, 170, 20, juce::Justification::centredLeft);
     g.drawText("Stereo Vectorscope", scopeCardRect.getX() + 14, scopeCardRect.getY() + 7, 160, 20, juce::Justification::centredLeft);
 
@@ -2106,38 +2259,50 @@ void CalibreMasterAudioProcessorEditor::resized()
     const int w = getWidth();
     const int h = getHeight();
 
-    tabRackBtn.setBounds(178, 8, 122, 28);
-    tabScopeBtn.setBounds(306, 8, 130, 28);
-    bgPickerBtn.setBounds(442, 8, 104, 28);
-    auditionBtn.setBounds(552, 8, 96, 28);
-    liveInBtn.setBounds(652, 8, 66, 28);
-    refSourceBtn.setBounds(722, 8, 98, 28);
-    scanMixBtn.setBounds(824, 8, 80, 28);
-    matchAmtSlider.setBounds(908, 12, 84, 20);
-    savePrintBtn.setBounds(996, 8, 44, 28);
-    loadPrintBtn.setBounds(1042, 8, 44, 28);
-    matchPrintBtn.setBounds(1088, 8, 52, 28);
-    const int scrubW = juce::jlimit(56, 130, w - 1542);
-    auditionScrubSlider.setBounds(1144, 12, scrubW, 20);
-    auditionTimeLabel.setBounds(auditionScrubSlider.getRight() + 6, 8, 90, 28);
-
-    presetBox.setBounds(62, 51, 240, 28);
-    targetBox.setBounds(354, 51, 182, 28);
-    savePresetBtn.setBounds(544, 51, 52, 28);
-    loadPresetBtn.setBounds(600, 51, 52, 28);
-    userPresetBox.setBounds(658, 51, 148, 28);
+    // --- Row 1 (y = 8): Page Tabs + BG + Right Utility Cluster ---
+    tabRackBtn.setBounds(178, 8, 64, 28);
+    tabScopeBtn.setBounds(246, 8, 134, 28);
+    tabDynBtn.setBounds(384, 8, 86, 28);
+    bgPickerBtn.setBounds(476, 8, 96, 28);
 
     int rx = w - 16;
-    bypassBtn.setBounds(rx - 98, 51, 98, 28);      rx -= 104;
-    deltaSoloBtn.setBounds(rx - 56, 51, 56, 28);   rx -= 62;
-    autoGainBtn.setBounds(rx - 86, 51, 86, 28);    rx -= 92;
-    dimBtn.setBounds(rx - 68, 51, 68, 28);         rx -= 74;
-    monoBtn.setBounds(rx - 58, 51, 58, 28);        rx -= 66;
-    copySlotBtn.setBounds(rx - 44, 51, 44, 28);    rx -= 48;
-    slotBBtn.setBounds(rx - 28, 51, 28, 28);       rx -= 30;
-    slotABtn.setBounds(rx - 28, 51, 28, 28);
+    bypassBtn.setBounds(rx - 98, 8, 98, 28);      rx -= 104;
+    deltaSoloBtn.setBounds(rx - 56, 8, 56, 28);   rx -= 62;
+    autoGainBtn.setBounds(rx - 86, 8, 86, 28);    rx -= 92;
+    dimBtn.setBounds(rx - 68, 8, 68, 28);         rx -= 74;
+    monoBtn.setBounds(rx - 58, 8, 58, 28);        rx -= 66;
+    copySlotBtn.setBounds(rx - 44, 8, 44, 28);    rx -= 48;
+    slotBBtn.setBounds(rx - 28, 8, 28, 28);       rx -= 30;
+    slotABtn.setBounds(rx - 28, 8, 28, 28);
 
-    auto body = juce::Rectangle<int>(0, 86, w, h - 86);
+    // --- Row 2 (y = 46): Track Print / Scan / Live / Export ---
+    int r2x = 16;
+    refSourceBtn.setBounds(r2x, 46, 102, 28);     r2x += 108;
+    scanMixBtn.setBounds(r2x, 46, 86, 28);        r2x += 92;
+    matchAmtSlider.setBounds(r2x, 50, 100, 20);   r2x += 108;
+    savePrintBtn.setBounds(r2x, 46, 52, 28);      r2x += 58;
+    loadPrintBtn.setBounds(r2x, 46, 52, 28);      r2x += 58;
+    matchPrintBtn.setBounds(r2x, 46, 62, 28);     r2x += 72;
+    scanToggleBtn.setBounds(r2x, 46, 84, 28);     r2x += 90;
+    liveAutoBtn.setBounds(r2x, 46, 62, 28);       r2x += 68;
+    exportWavBtn.setBounds(r2x, 46, 68, 28);
+
+    // --- Row 3 (y = 84): Presets + Full-Width Audition Transport & Timer ---
+    presetBox.setBounds(16, 84, 230, 28);
+    targetBox.setBounds(252, 84, 176, 28);
+    savePresetBtn.setBounds(434, 84, 48, 28);
+    loadPresetBtn.setBounds(486, 84, 48, 28);
+    userPresetBox.setBounds(540, 84, 140, 28);
+
+    auditionBtn.setBounds(696, 84, 96, 28);
+    liveInBtn.setBounds(798, 84, 68, 28);
+    const int timeW = 86;
+    const int timeX = w - 16 - timeW;
+    const int scrubX = 876;
+    auditionScrubSlider.setBounds(scrubX, 88, std::max(60, timeX - scrubX - 8), 20);
+    auditionTimeLabel.setBounds(timeX, 84, timeW, 28);
+
+    auto body = juce::Rectangle<int>(0, 122, w, h - 122);
     loudnessScopePanel.setBounds(body);
 
     // Mastering Rack Layout (9-col left/center + 3-col right meters)
@@ -2159,7 +2324,8 @@ void CalibreMasterAudioProcessorEditor::resized()
 
     // Left Column: Spectrum Canvas + EQ/Trim Row + 2x2 DSP Rack
     const int specH = std::max(210, static_cast<int>(leftCol.getHeight() * 0.33f));
-    specCardRect = leftCol.removeFromTop(specH);
+    const int compactRow1H = 176;
+    specCardRect = leftCol.withTrimmedBottom(compactRow1H + 10);
     leftCol.removeFromTop(10);
 
     flattenEqBtn.setBounds(specCardRect.getRight() - 86, specCardRect.getY() + 6, 76, 22);
@@ -2171,6 +2337,7 @@ void CalibreMasterAudioProcessorEditor::resized()
     leftCol.removeFromTop(10);
 
     const int trimW = std::max(246, row1.getWidth() / 3);
+    row1 = leftCol.withTop(specCardRect.getBottom() + 10);
     trimCardRect = row1.removeFromRight(trimW);
     row1.removeFromRight(10);
     eqCardRect = row1;
@@ -2181,6 +2348,13 @@ void CalibreMasterAudioProcessorEditor::resized()
     auto row3 = leftCol;
 
     const int halfW = (row2.getWidth() - 10) / 2;
+    // Page 3: give Modules 02-05 the full leftCol height across 2 even rows
+    auto dynArea = body.reduced(14, 12);
+    dynArea.removeFromRight(rightColW + 12);
+    const int dynRowH = (dynArea.getHeight() - 10) / 2;
+    row2 = dynArea.removeFromTop(dynRowH);
+    dynArea.removeFromTop(10);
+    row3 = dynArea;
     compCardRect = row2.removeFromLeft(halfW);
     row2.removeFromLeft(10);
     satCardRect = row2;

@@ -159,6 +159,8 @@ public:
     void  setAuditionNormalizedPosition(float normPos);
     double getAuditionCurrentSeconds() const;
     double getAuditionTotalSeconds() const;
+    bool exportProcessedWav(const juce::File& outFile, juce::String& errorOut);
+    std::atomic<bool> scanActiveEnabled { false };
 
     // Lock-free snapshots for Spectrum Analyzer & Vectorscope UI
     void copyLatestScopeSamples(float* preMonoOut, float* postMonoOut,
@@ -177,12 +179,28 @@ public:
     double dcR_xL = 0.0, dcR_yL = 0.0, dcR_xR = 0.0, dcR_yR = 0.0;
     // Track Print V1 (8-band adaptive mastering scanner)
     void startOrStopTrackPrintScan();
+    void finalizeTrackPrintScan();
     void applyTrackPrintToEq();
+    void captureBaseEqGains();
+    std::array<float, 7> basePresetEqGainDb {{ 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f }};
     bool saveTrackPrintToFile(const juce::File& file) const;
     bool loadTrackPrintFromFile(const juce::File& file);
     std::atomic<bool>  trackPrintScanning { false };
     std::atomic<bool>  trackPrintValid    { false };
     std::atomic<float> trackPrintProgress { 0.0f };
+        std::atomic<int>   trackPrintScanMode { 0 }; // 0=6s, 1=12s, 2=Max (Full Track)
+    std::atomic<bool>  liveAutoEnabled    { false };
+    int    liveSamplesAccum = 0;
+    double liveSumSqL = 0.0, liveSumSqR = 0.0, liveSumLR = 0.0;
+    double liveMidSq  = 0.0, liveSideSq = 0.0;
+    float  livePeakLin = 0.0f;
+    std::array<double, 8> liveBandSum {{ 0.0 }};
+    std::array<juce::dsp::IIR::Filter<float>, 8> liveBandPass;
+    std::array<float, 8> liveSmoothOffsetDb {{ 0.0f }};
+    float  liveSmoothCompThresh = -12.0f, liveSmoothCompRatio = 2.0f, liveSmoothCompMix = 65.0f;
+    float  liveSmoothSatDrive = 10.0f, liveSmoothSatMix = 20.0f;
+    float  liveSmoothImgWidth = 100.0f, liveSmoothMonoHz = 95.0f, liveSmoothSideTilt = 0.0f;
+    float  liveSmoothLimDrive = 2.0f;
     std::atomic<float> trackPrintMatchAmt { 0.6f }; // 0.0 - 1.0 (default 60%)
     std::array<float, 8> trackPrintMixNorm {};
     std::atomic<int>   trackPrintZoneIdx { 0 };
@@ -190,7 +208,10 @@ public:
     std::array<float, 8> trackPrintOffsetDb {{ 0.0f }};
     std::array<double, 8> tpBandSum {{ 0.0 }};
     std::array<juce::dsp::IIR::Filter<float>, 8> tpBandPass;
-    int tpSamplesAccum = 0;
+        int tpSamplesAccum = 0;
+    double tpSumSqL = 0.0, tpSumSqR = 0.0, tpSumLR = 0.0;
+    double tpMidSq = 0.0, tpSideSq = 0.0;
+    float  tpPeakLin = 0.0f;
 
     std::atomic<float> meterTruePeakMax   { -96.0f };
     std::atomic<float> meterMomentaryLufs { -70.0f };
@@ -370,6 +391,7 @@ private:
     std::atomic<int>         atomicRefTotalFrames{ 0 };
     juce::String             activeSourceLabel { "DAW / Live Input" };
     std::atomic<bool>        auditionPlaying   { false };
+    std::atomic<bool>        isExportingOffline { false };
     std::atomic<bool>        liveInputEnabled  { false };
     std::atomic<bool>        referenceListen   { false };
     std::atomic<bool>        hasCustomRefFile  { false };
