@@ -2769,24 +2769,24 @@ void CaliberV2AudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
         std::array<float, calibre::v2::kNumDynBands> v2BandInputDb {};
         v2BandDetectors.measureBlockDb(buffer, v2BandInputDb);
         const int numCh = buffer.getNumChannels();
-        const int numSamples = buffer.getNumSamples();
-        if (numCh > 0 && numSamples > 0)
+        const int v2BlockSamples = buffer.getNumSamples();
+        if (numCh > 0 && v2BlockSamples > 0)
         {
             double sumSq = 0.0;
             for (int ch = 0; ch < numCh; ++ch)
             {
                 const float* data = buffer.getReadPointer(ch);
-                for (int i = 0; i < numSamples; ++i)
+                for (int i = 0; i < v2BlockSamples; ++i)
                     sumSq += static_cast<double>(data[i]) * static_cast<double>(data[i]);
             }
             const float rmsDb = juce::Decibels::gainToDecibels(
-                static_cast<float>(std::sqrt(sumSq / static_cast<double>(numCh * numSamples))), -120.0f);
+                static_cast<float>(std::sqrt(sumSq / static_cast<double>(numCh * v2BlockSamples))), -120.0f);
             v2BandInputDb.fill(rmsDb);
         }
 
         const auto& v2Snap = scanWorker.getLatestSnapshot();
         std::array<calibre::v2::BandControlOutput, calibre::v2::kNumDynBands> v2DynOut {};
-        dynamicEqHelper.computeBlock(apvts, v2Snap, v2BandInputDb, numSamples, v2DynOut);
+        dynamicEqHelper.computeBlock(apvts, v2Snap, v2BandInputDb, v2BlockSamples, v2DynOut);
         juce::ignoreUnused(v2DynOut);
     }
     scanWorker.pushAudioSamples(buffer);

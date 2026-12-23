@@ -97,21 +97,52 @@ public:
     }
 
     void resized() override {
-        auto area = getLocalBounds().reduced(4);
-        const int gap = 6;
-        scanSourceBtn_.setBounds(area.removeFromLeft(96));
-        area.removeFromLeft(gap);
-        scanRefBtn_.setBounds(area.removeFromLeft(92));
-        area.removeFromLeft(gap);
-        resetBtn_.setBounds(area.removeFromLeft(64));
-        area.removeFromLeft(gap);
-        modeBox_.setBounds(area.removeFromLeft(126));
-        area.removeFromLeft(gap);
-        applyBtn_.setBounds(area.removeFromLeft(72));
-        area.removeFromLeft(gap);
-        statusLabel_.setBounds(area.removeFromRight(76));
-        area.removeFromRight(gap);
-        blendSlider_.setBounds(area);
+        auto area = getLocalBounds().reduced(1);
+        if (area.getWidth() <= 0 || area.getHeight() <= 0)
+            return;
+
+        const int width = area.getWidth();
+        const int gap = width < 520 ? 2 : 4;
+        const bool showReset = width >= 960;
+        const bool showStatus = width >= 460;
+        const bool showBlend = width >= 340;
+
+        resetBtn_.setVisible(showReset);
+        statusLabel_.setVisible(showStatus);
+        blendSlider_.setVisible(showBlend);
+
+        auto takeComp = [&](juce::Component& comp, int desiredWidth, int minWidth) {
+            if (!comp.isVisible() || area.getWidth() < minWidth) {
+                comp.setBounds(0, 0, 0, 0);
+                return;
+            }
+            const int w = juce::jmin(desiredWidth, area.getWidth());
+            comp.setBounds(area.removeFromLeft(w));
+            if (area.getWidth() > gap)
+                area.removeFromLeft(gap);
+            else
+                area.setWidth(0);
+        };
+
+        takeComp(scanSourceBtn_, 72, 46);
+        takeComp(scanRefBtn_,    66, 44);
+        takeComp(resetBtn_,      48, 38);
+        takeComp(modeBox_,       94, 64);
+        takeComp(applyBtn_,      54, 40);
+
+        if (showStatus && area.getWidth() > 54) {
+            const int statusW = juce::jmin(56, area.getWidth() / 4);
+            statusLabel_.setBounds(area.removeFromRight(statusW));
+            if (area.getWidth() > gap)
+                area.removeFromRight(gap);
+        } else {
+            statusLabel_.setBounds(0, 0, 0, 0);
+        }
+
+        if (showBlend && area.getWidth() >= 44)
+            blendSlider_.setBounds(area);
+        else
+            blendSlider_.setBounds(0, 0, 0, 0);
     }
 
 private:

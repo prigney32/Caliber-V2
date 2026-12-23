@@ -2330,7 +2330,6 @@ void CaliberV2AudioProcessorEditor::paint(juce::Graphics& g)
 
 void CaliberV2AudioProcessorEditor::resized()
 {
-    if (v2MatchScanStrip != nullptr) v2MatchScanStrip->setBounds(getLocalBounds().removeFromTop(34));
     const int w = getWidth();
     const int h = getHeight();
 
@@ -2361,6 +2360,13 @@ void CaliberV2AudioProcessorEditor::resized()
     scanToggleBtn.setBounds(r2x, 46, 84, 28);     r2x += 90;
     liveAutoBtn.setBounds(r2x, 46, 62, 28);       r2x += 68;
     exportWavBtn.setBounds(r2x, 46, 68, 28);
+    if (v2MatchScanStrip != nullptr)
+    {
+        const int v2StartX = r2x + 68 + 8;
+        const int v2Width  = std::max(0, w - 16 - v2StartX);
+        v2MatchScanStrip->setVisible(v2Width >= 180);
+        v2MatchScanStrip->setBounds(v2StartX, 46, v2Width, 28);
+    }
 
     // --- Row 3 (y = 84): Presets + Full-Width Audition Transport & Timer ---
     presetBox.setBounds(16, 84, 230, 28);
@@ -2376,8 +2382,7 @@ void CaliberV2AudioProcessorEditor::resized()
     const int scrubX = 876;
     auditionScrubSlider.setBounds(scrubX, 88, std::max(60, timeX - scrubX - 8), 20);
     auditionTimeLabel.setBounds(timeX, 84, timeW, 28);
-
-    auto body = juce::Rectangle<int>(0, 122, w, h - 122);
+    auto body = juce::Rectangle<int>(0, 122, w, std::max(0, h - 122));
     loudnessScopePanel.setBounds(body);
 
     // Mastering Rack Layout (9-col left/center + 3-col right meters)
