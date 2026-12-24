@@ -139,6 +139,27 @@ public:
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
 
     // Global & Per-Module Presets (1-5), A/B Compare, Meter Reset
+    struct V2DynBandSpec
+    {
+        bool  enabled  = false;
+        float threshDb = -18.0f;
+        float ratio    = 2.0f;
+        float rangeDb  = 0.0f;
+    };
+
+    struct V2PresetOverlay
+    {
+        std::array<V2DynBandSpec, calibre::v2::kNumDynBands> bands {};
+        bool  resetMatchApply = true;
+        float matchBlendPct   = 0.0f;
+        int   matchModeIndex  = 0;
+    };
+
+    static V2PresetOverlay makeVocalV2Overlay();
+    static V2PresetOverlay makeDrumsV2Overlay();
+    static V2PresetOverlay makeMasteringV2Overlay();
+    static V2PresetOverlay v2OverlayForPresetIndex(int index);
+    void applyV2PresetOverlay(const V2PresetOverlay& v2);
     void applyFactoryPreset(int index);
     void applyEqPreset(int index);
     void applyCompPreset(int index);

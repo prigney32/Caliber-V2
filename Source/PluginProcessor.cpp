@@ -1,4 +1,5 @@
 #include "PluginProcessor.h"
+#include "V2ApvtsParams.h"
 #include "TonalZones.h"
 #include "PluginEditor.h"
 #include <cmath>
@@ -1250,6 +1251,86 @@ void CaliberV2AudioProcessor::applyLimPreset(int index)
     applyLimSpec(presets[static_cast<size_t>(index)]);
 }
 
+CaliberV2AudioProcessor::V2PresetOverlay CaliberV2AudioProcessor::makeVocalV2Overlay()
+{
+    V2PresetOverlay v2 {};
+    v2.resetMatchApply = true;
+    v2.matchBlendPct   = 0.0f;
+    v2.matchModeIndex  = 0;
+
+    // Gentle de-harsh / presence control on upper-mid & air Dyn-8 bands (indices 4..6)
+    v2.bands[4] = { true,  -22.0f, 2.2f, -3.0f };
+    v2.bands[5] = { true,  -20.0f, 2.5f, -3.5f };
+    v2.bands[6] = { true,  -19.0f, 2.0f, -2.5f };
+    return v2;
+}
+
+CaliberV2AudioProcessor::V2PresetOverlay CaliberV2AudioProcessor::makeDrumsV2Overlay()
+{
+    V2PresetOverlay v2 {};
+    v2.resetMatchApply = true;
+    v2.matchBlendPct   = 0.0f;
+    v2.matchModeIndex  = 0;
+
+    // Low-end weight & boxiness control on Dyn-8 bands (1, 2, 5)
+    v2.bands[1] = { true,  -18.0f, 2.5f, -3.0f };
+    v2.bands[2] = { true,  -20.0f, 2.2f, -3.5f };
+    v2.bands[5] = { true,  -21.0f, 2.0f, -2.5f };
+    return v2;
+}
+
+CaliberV2AudioProcessor::V2PresetOverlay CaliberV2AudioProcessor::makeMasteringV2Overlay()
+{
+    V2PresetOverlay v2 {};
+    v2.resetMatchApply = true;
+    v2.matchBlendPct   = 0.0f;
+    v2.matchModeIndex  = 0;
+
+    // Subtle bus-level Dyn-8 glue across low-mid and harshness bands (2, 3, 5, 6)
+    v2.bands[2] = { true,  -24.0f, 1.8f, -2.0f };
+    v2.bands[3] = { true,  -24.0f, 1.8f, -2.0f };
+    v2.bands[5] = { true,  -23.0f, 2.0f, -2.0f };
+    v2.bands[6] = { true,  -22.0f, 1.8f, -1.5f };
+    return v2;
+}
+
+CaliberV2AudioProcessor::V2PresetOverlay CaliberV2AudioProcessor::v2OverlayForPresetIndex(int index)
+{
+    const auto& presets = getFactoryPresets();
+    if (index < 0 || index >= static_cast<int>(presets.size()))
+        return V2PresetOverlay {};
+
+    const char* cat = presets[static_cast<size_t>(index)].category;
+    if (cat == nullptr)
+        return V2PresetOverlay {};
+
+    if (std::strcmp(cat, "Vocals") == 0)    return makeVocalV2Overlay();
+    if (std::strcmp(cat, "Drums") == 0)     return makeDrumsV2Overlay();
+    if (std::strcmp(cat, "Mastering") == 0) return makeMasteringV2Overlay();
+    return V2PresetOverlay {};
+}
+
+void CaliberV2AudioProcessor::applyV2PresetOverlay(const V2PresetOverlay& v2)
+{
+    using namespace calibre::v2::params;
+
+    for (int b = 0; b < calibre::v2::kNumDynBands; ++b)
+    {
+        const auto& spec = v2.bands[static_cast<size_t>(b)];
+        setParameterValue(dynBandParamId(b, "On"),     spec.enabled ? 1.0f : 0.0f);
+        setParameterValue(dynBandParamId(b, "Thresh"), spec.threshDb);
+        setParameterValue(dynBandParamId(b, "Ratio"),  spec.ratio);
+        setParameterValue(dynBandParamId(b, "Range"),  spec.rangeDb);
+    }
+
+    if (v2.resetMatchApply)
+    {
+        setParameterValue(kMatchApplyId, 0.0f);
+        setParameterValue(kMatchBlendId, v2.matchBlendPct);
+        setParameterValue(kMatchModeId,  static_cast<float>(v2.matchModeIndex));
+    }
+}
+
 void CaliberV2AudioProcessor::applyFactoryPreset(int index)
 {
     const auto& presets = getFactoryPresets();
@@ -1261,6 +1342,9 @@ void CaliberV2AudioProcessor::applyFactoryPreset(int index)
     applySatSpec(pr.sat);
     applyImgSpec(pr.img);
     applyLimSpec(pr.lim);
+
+    // Category-based V2 Dyn-8 overlay (keeps all 120 indices/specs intact; match stays off)
+    applyV2PresetOverlay(v2OverlayForPresetIndex(index));
 }
 
 void CaliberV2AudioProcessor::flattenEqBands()
