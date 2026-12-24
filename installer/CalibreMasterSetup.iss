@@ -25,12 +25,12 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
 
 [Files]
-; VST3 Plugin -> C:\Program Files\Common Files\VST3\Calibre Master.vst3
-Source: "..\build\CalibreMaster_artefacts\Release\VST3\Calibre Master.vst3\*"; DestDir: "{commoncf64}\VST3\Calibre Master.vst3"; Flags: ignoreversion recursesubdirs createallsubdirs
+; VST3 Plugin -> C:\Program Files\Common Files\VST3\Caliber V2.vst3
+Source: "..\build\CaliberV2_artefacts\Release\VST3\Caliber V2.vst3\*"; DestDir: "{commoncf64}\VST3\Caliber V2.vst3"; Flags: ignoreversion recursesubdirs createallsubdirs
 
-; Standalone App -> C:\Program Files\Calibre Master\Calibre Master.exe
-Source: "..\build\CalibreMaster_artefacts\Release\Standalone\Calibre Master.exe"; DestDir: "{app}"; Flags: ignoreversion
+; Standalone App -> C:\Program Files\Calibre Master\Caliber V2.exe
+Source: "..\build\CaliberV2_artefacts\Release\Standalone\Caliber V2.exe"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{group}\Calibre Master"; Filename: "{app}\Calibre Master.exe"
-Name: "{autodesktop}\Calibre Master"; Filename: "{app}\Calibre Master.exe"; Tasks: desktopicon
+Name: "{group}\Calibre Master"; Filename: "{app}\Caliber V2.exe"
+Name: "{autodesktop}\Calibre Master"; Filename: "{app}\Caliber V2.exe"; Tasks: desktopicon
