@@ -1,4 +1,5 @@
 #include "PluginProcessor.h"
+#include "V2ApvtsParams.h"
 #include "TonalZones.h"
 #include "PluginEditor.h"
 #include <cmath>
@@ -1250,6 +1251,27 @@ void CaliberV2AudioProcessor::applyLimPreset(int index)
     applyLimSpec(presets[static_cast<size_t>(index)]);
 }
 
+void CaliberV2AudioProcessor::applyV2PresetOverlay(const V2PresetOverlay& v2)
+{
+    using namespace calibre::v2::params;
+
+    for (int b = 0; b < calibre::v2::kNumDynBands; ++b)
+    {
+        const auto& spec = v2.bands[static_cast<size_t>(b)];
+        setParameterValue(dynBandParamId(b, "On"),     spec.enabled ? 1.0f : 0.0f);
+        setParameterValue(dynBandParamId(b, "Thresh"), spec.threshDb);
+        setParameterValue(dynBandParamId(b, "Ratio"),  spec.ratio);
+        setParameterValue(dynBandParamId(b, "Range"),  spec.rangeDb);
+    }
+
+    if (v2.resetMatchApply)
+    {
+        setParameterValue(kMatchApplyId, 0.0f);
+        setParameterValue(kMatchBlendId, v2.matchBlendPct);
+        setParameterValue(kMatchModeId,  static_cast<float>(v2.matchModeIndex));
+    }
+}
+
 void CaliberV2AudioProcessor::applyFactoryPreset(int index)
 {
     const auto& presets = getFactoryPresets();
@@ -1261,6 +1283,9 @@ void CaliberV2AudioProcessor::applyFactoryPreset(int index)
     applySatSpec(pr.sat);
     applyImgSpec(pr.img);
     applyLimSpec(pr.lim);
+
+    // Keep legacy/Studio One presets neutral on Dyn-8 & Match unless explicitly tuned
+    applyV2PresetOverlay(V2PresetOverlay {});
 }
 
 void CaliberV2AudioProcessor::flattenEqBands()
