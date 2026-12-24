@@ -1296,9 +1296,17 @@ CaliberV2AudioProcessor::V2PresetOverlay CaliberV2AudioProcessor::makeMasteringV
 
 CaliberV2AudioProcessor::V2PresetOverlay CaliberV2AudioProcessor::v2OverlayForPresetIndex(int index)
 {
-    if (index >= 0  && index < 30) return makeVocalV2Overlay();
-    if (index >= 30 && index < 60) return makeDrumsV2Overlay();
-    if (index >= 60 && index < 90) return makeMasteringV2Overlay();
+    const auto& presets = getFactoryPresets();
+    if (index < 0 || index >= static_cast<int>(presets.size()))
+        return V2PresetOverlay {};
+
+    const char* cat = presets[static_cast<size_t>(index)].category;
+    if (cat == nullptr)
+        return V2PresetOverlay {};
+
+    if (std::strcmp(cat, "Vocals") == 0)    return makeVocalV2Overlay();
+    if (std::strcmp(cat, "Drums") == 0)     return makeDrumsV2Overlay();
+    if (std::strcmp(cat, "Mastering") == 0) return makeMasteringV2Overlay();
     return V2PresetOverlay {};
 }
 
