@@ -430,25 +430,54 @@ void SpectrumEqComponent::paint(juce::Graphics& g)
     {
         const auto& zoneFreqs = kTonalZoneFreqs;
         const auto& targetDb  = kTonalZones[static_cast<size_t>(zoneIdx - 1)].db;
+        constexpr int zoneSteps = 220;
+        const double logMin = std::log10(20.0);
+        const double logMax = std::log10(20000.0);
+
+        auto sampleZoneDb = [&](double freq) -> float
+        {
+            const double lf = std::log10(juce::jlimit(20.0, 20000.0, freq));
+            const double f0 = std::log10(static_cast<double>(zoneFreqs[0]));
+            const double f7 = std::log10(static_cast<double>(zoneFreqs[7]));
+            if (lf <= f0) return targetDb[0];
+            if (lf >= f7) return targetDb[7];
+
+            for (size_t b = 0; b < 7; ++b)
+            {
+                const double la = std::log10(static_cast<double>(zoneFreqs[b]));
+                const double lb = std::log10(static_cast<double>(zoneFreqs[b + 1]));
+                if (lf >= la && lf <= lb)
+                {
+                    const float t = static_cast<float>((lf - la) / (lb - la));
+                    // Smoothstep interpolation in log-frequency space to avoid blocky shelves
+                    const float s = t * t * (3.0f - 2.0f * t);
+                    return targetDb[b] + (targetDb[b + 1] - targetDb[b]) * s;
+                }
+            }
+            return targetDb[0];
+        };
+
         juce::Path zoneBand;
-        for (size_t k = 0; k < 8; ++k)
+        for (int i = 0; i < zoneSteps; ++i)
         {
-            const float zx = freqToX(zoneFreqs[k]);
-            const float zyTop = specDbToY(targetDb[k] + 3.5f);
-            if (k == 0) zoneBand.startNewSubPath(zx, zyTop);
-            else        zoneBand.lineTo(zx, zyTop);
+            const float norm = static_cast<float>(i) / static_cast<float>(zoneSteps - 1);
+            const double freq = std::pow(10.0, logMin + norm * (logMax - logMin));
+            const float x = padLeft + norm * usableW;
+            const float yTop = specDbToY(sampleZoneDb(freq) + 3.5f);
+            if (i == 0) zoneBand.startNewSubPath(x, yTop);
+            else        zoneBand.lineTo(x, yTop);
         }
-        for (int k = 7; k >= 0; --k)
+        for (int i = zoneSteps - 1; i >= 0; --i)
         {
-            const float zx = freqToX(zoneFreqs[static_cast<size_t>(k)]);
-            const float zyBot = specDbToY(targetDb[static_cast<size_t>(k)] - 3.5f);
-            zoneBand.lineTo(zx, zyBot);
+            const float norm = static_cast<float>(i) / static_cast<float>(zoneSteps - 1);
+            const double freq = std::pow(10.0, logMin + norm * (logMax - logMin));
+            const float x = padLeft + norm * usableW;
+            const float yBot = specDbToY(sampleZoneDb(freq) - 3.5f);
+            zoneBand.lineTo(x, yBot);
         }
         zoneBand.closeSubPath();
         g.setColour(CalibrePalette::emerald.withAlpha(0.11f));
         g.fillPath(zoneBand);
-        g.setColour(CalibrePalette::emerald.withAlpha(0.32f));
-        g.strokePath(zoneBand, juce::PathStrokeType(1.0f));
     }
 
     juce::Path eqStroke, eqFill;
