@@ -1344,7 +1344,7 @@ void CaliberV2AudioProcessor::applyFactoryPreset(int index)
     applyLimSpec(pr.lim);
 
     // Category-based V2 Dyn-8 overlay (keeps all 120 indices/specs intact; match stays off)
-    applyV2PresetOverlay(v2OverlayForPresetIndex(index));
+    // Decoupled: Dynamics (dynB*) and Match are not altered by factory preset recall
 }
 
 void CaliberV2AudioProcessor::flattenEqBands()
@@ -1674,15 +1674,15 @@ void CaliberV2AudioProcessor::finalizeTrackPrintScan()
         const float autoCompThresh = juce::jlimit(-24.0f, -6.0f, rmsDb + 6.0f - (crest - 10.0f) * 0.45f * amt);
         const float autoCompRatio  = juce::jlimit(1.5f, 4.0f, 2.0f + (crest - 11.0f) * 0.12f * amt);
         const float autoCompMix    = juce::jlimit(25.0f, 100.0f, 65.0f + (crest - 10.0f) * 2.5f * amt);
-        setParameterValue("compThresh", autoCompThresh);
-        setParameterValue("compRatio",  autoCompRatio);
-        setParameterValue("compMix",    autoCompMix);
+        // setParameterValue("compThresh", autoCompThresh);
+        // setParameterValue("compRatio",  autoCompRatio);
+        // setParameterValue("compMix",    autoCompMix);
 
         const float airDeficit = 0.5f * (trackPrintOffsetDb[6] + trackPrintOffsetDb[7]);
         const float autoSatDrive = juce::jlimit(0.0f, 35.0f, (10.0f + std::max(0.0f, airDeficit) * 5.0f) * amt);
         const float autoSatMix   = juce::jlimit(10.0f, 50.0f, (20.0f + std::max(0.0f, airDeficit) * 6.0f) * amt);
-        setParameterValue("satDrive", autoSatDrive);
-        setParameterValue("satMix",   autoSatMix);
+        // setParameterValue("satDrive", autoSatDrive);
+        // setParameterValue("satMix",   autoSatMix);
 
         float targetWidth = 100.0f;
         if (corr > 0.35f && widthRatio < 0.45f)
@@ -1691,14 +1691,14 @@ void CaliberV2AudioProcessor::finalizeTrackPrintScan()
             targetWidth = 100.0f - juce::jlimit(0.0f, 22.0f, (widthRatio - 0.55f) * 50.0f * amt);
         const float targetMonoHz = (corr < 0.30f) ? 140.0f : 95.0f;
         const float targetSideTilt = juce::jlimit(-2.0f, 2.5f, airDeficit * 0.4f * amt);
-        setParameterValue("imgWidth",      targetWidth);
-        setParameterValue("monoMakerFreq", targetMonoHz);
-        setParameterValue("sideTilt",      targetSideTilt);
+        // setParameterValue("imgWidth",      targetWidth);
+        // setParameterValue("monoMakerFreq", targetMonoHz);
+        // setParameterValue("sideTilt",      targetSideTilt);
 
         const float headroom = -peakDb;
         const float autoLimDrive = juce::jlimit(0.0f, 9.0f, (std::max(0.0f, -9.5f - rmsDb) * 0.55f + std::max(0.0f, headroom) * 0.35f) * amt);
-        setParameterValue("limDrive",   autoLimDrive);
-        setParameterValue("limCeiling", -0.3f);
+        // setParameterValue("limDrive",   autoLimDrive);
+        // setParameterValue("limCeiling", -0.3f);
     }
 }
 
@@ -1809,30 +1809,30 @@ void CaliberV2AudioProcessor::applyTrackPrintToEq()
         }
     }
 
-    // Tie Modules 02-05 to Track Print (bidirectional, scaled by MATCH AMT)
-    const float lowBalance  = 0.5f * (smoothed[1] + smoothed[2]); // <0 = too much low/mud, >0 = needs low weight
-    const float airBalance  = (smoothed[5] + smoothed[6] + smoothed[7]) / 3.0f; // >0 = needs air/presence
-    const float avgGain     = (mappedDb[0] + mappedDb[1] + mappedDb[2] + mappedDb[3] + mappedDb[4] + mappedDb[5] + mappedDb[6]) / 7.0f;
-
-    auto setParam = [this](const char* id, float value)
-    {
-        if (auto* p = apvts.getParameter(id))
-            p->setValueNotifyingHost(p->convertTo0to1(value));
-    };
-
-    // 02. Glue Compressor — tighten threshold on excess lows, open up if thin
-    setParam("compThresh", juce::jlimit(-24.0f, -6.0f, -16.0f + lowBalance * 1.2f * amt));
-    setParam("compMakeup", juce::jlimit(  0.0f,  6.0f,   1.8f - lowBalance * 0.4f * amt));
-
-    // 03. Harmonic Exciter — add sheen when Track Print asks for air/presence, soften if bright
-    setParam("satDrive", juce::jlimit( 0.0f, 60.0f, 24.0f + airBalance * 5.0f * amt));
-    setParam("satTone",  juce::jlimit(-3.0f,  3.0f,  0.4f + airBalance * 0.6f * amt));
-
-    // 04. M/S Imager — subtly widen when highs are lifted, focus when darkened
-    setParam("imgWidth", juce::jlimit(85.0f, 140.0f, 112.0f + airBalance * 4.0f * amt));
-
-    // 05. True-Peak Limiter — gently balance push against net Track Print gain
-    setParam("limDrive", juce::jlimit(1.0f, 9.0f, 4.0f - avgGain * 0.6f * amt));
+    // Decoupled: Modules 02-05 are no longer tied to Track Print / Live Auto
+    // const float lowBalance  = 0.5f * (smoothed[1] + smoothed[2]); // <0 = too much low/mud, >0 = needs low weight
+    // const float airBalance  = (smoothed[5] + smoothed[6] + smoothed[7]) / 3.0f; // >0 = needs air/presence
+    // const float avgGain     = (mappedDb[0] + mappedDb[1] + mappedDb[2] + mappedDb[3] + mappedDb[4] + mappedDb[5] + mappedDb[6]) / 7.0f;
+    // 
+    // auto setParam = [this](const char* id, float value)
+    // {
+    // if (auto* p = apvts.getParameter(id))
+    // p->setValueNotifyingHost(p->convertTo0to1(value));
+    // };
+    // 
+    // // 02. Glue Compressor — tighten threshold on excess lows, open up if thin
+    // setParam("compThresh", juce::jlimit(-24.0f, -6.0f, -16.0f + lowBalance * 1.2f * amt));
+    // setParam("compMakeup", juce::jlimit(  0.0f,  6.0f,   1.8f - lowBalance * 0.4f * amt));
+    // 
+    // // 03. Harmonic Exciter — add sheen when Track Print asks for air/presence, soften if bright
+    // setParam("satDrive", juce::jlimit( 0.0f, 60.0f, 24.0f + airBalance * 5.0f * amt));
+    // setParam("satTone",  juce::jlimit(-3.0f,  3.0f,  0.4f + airBalance * 0.6f * amt));
+    // 
+    // // 04. M/S Imager — subtly widen when highs are lifted, focus when darkened
+    // setParam("imgWidth", juce::jlimit(85.0f, 140.0f, 112.0f + airBalance * 4.0f * amt));
+    // 
+    // // 05. True-Peak Limiter — gently balance push against net Track Print gain
+    // setParam("limDrive", juce::jlimit(1.0f, 9.0f, 4.0f - avgGain * 0.6f * amt));
 }
 
 bool CaliberV2AudioProcessor::saveTrackPrintToFile(const juce::File& file) const
@@ -2638,15 +2638,15 @@ void CaliberV2AudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
             liveSmoothSideTilt   += (tSideTilt   - liveSmoothSideTilt)   * slew;
             liveSmoothLimDrive   += (tLimDrive   - liveSmoothLimDrive)   * slew;
 
-            setParameterValue("compThresh",    liveSmoothCompThresh);
-            setParameterValue("compRatio",     liveSmoothCompRatio);
-            setParameterValue("compMix",       liveSmoothCompMix);
-            setParameterValue("satDrive",      liveSmoothSatDrive);
-            setParameterValue("satMix",        liveSmoothSatMix);
-            setParameterValue("imgWidth",      liveSmoothImgWidth);
-            setParameterValue("monoMakerFreq", liveSmoothMonoHz);
-            setParameterValue("sideTilt",      liveSmoothSideTilt);
-            setParameterValue("limDrive",      liveSmoothLimDrive);
+        // setParameterValue("compThresh",    liveSmoothCompThresh);
+        // setParameterValue("compRatio",     liveSmoothCompRatio);
+        // setParameterValue("compMix",       liveSmoothCompMix);
+        // setParameterValue("satDrive",      liveSmoothSatDrive);
+        // setParameterValue("satMix",        liveSmoothSatMix);
+        // setParameterValue("imgWidth",      liveSmoothImgWidth);
+        // setParameterValue("monoMakerFreq", liveSmoothMonoHz);
+        // setParameterValue("sideTilt",      liveSmoothSideTilt);
+        // setParameterValue("limDrive",      liveSmoothLimDrive);
 
             liveSamplesAccum = 0;
             liveSumSqL = liveSumSqR = liveSumLR = 0.0;

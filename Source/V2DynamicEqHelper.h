@@ -88,26 +88,16 @@ public:
                 }
             }
 
-            // 3. Spectral Matcher offset blend
-            const float suggestedDb = matchSnapshot.suggestedOffsetDb[idx];
-            float targetMatchDb = 0.0f;
-            if (matchMode == MatchMode::StaticTarget) {
-                targetMatchDb = suggestedDb * clampedBlend;
-            } else if (matchMode == MatchMode::DynamicBias && enabled) {
-                // Bias threshold/gain subtly when signal is active
-                const float activity01 = juce::jlimit(0.0f, 1.0f, (envelopeDb_[idx] - threshDb) / 12.0f);
-                targetMatchDb = suggestedDb * clampedBlend * activity01;
-            }
+            // 3. Spectral Matcher / Live Auto decoupled from Dynamics
+            smoothedMatchDb_[idx] = 0.0f;
 
-            smoothedMatchDb_[idx] = targetMatchDb + blockSlew * (smoothedMatchDb_[idx] - targetMatchDb);
-
-            // 4. Combine & slew final per-band EQ gain offset
-            const float targetTotalDb = enabled ? (dynGainDb + smoothedMatchDb_[idx]) : 0.0f;
+            // 4. Manual Dynamic EQ gain only (no Live Auto / Match offset)
+            const float targetTotalDb = enabled ? dynGainDb : 0.0f;
             smoothedGainDb_[idx] = targetTotalDb + blockSlew * (smoothedGainDb_[idx] - targetTotalDb);
 
             outBands[idx] = BandControlOutput {
                 dynGainDb,
-                smoothedMatchDb_[idx],
+                0.0f,
                 smoothedGainDb_[idx],
                 envelopeDb_[idx],
                 enabled
