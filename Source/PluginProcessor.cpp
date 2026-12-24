@@ -1251,6 +1251,57 @@ void CaliberV2AudioProcessor::applyLimPreset(int index)
     applyLimSpec(presets[static_cast<size_t>(index)]);
 }
 
+CaliberV2AudioProcessor::V2PresetOverlay CaliberV2AudioProcessor::makeVocalV2Overlay()
+{
+    V2PresetOverlay v2 {};
+    v2.resetMatchApply = true;
+    v2.matchBlendPct   = 0.0f;
+    v2.matchModeIndex  = 0;
+
+    // Gentle de-harsh / presence control on upper-mid & air Dyn-8 bands (indices 4..6)
+    v2.bands[4] = { true,  -22.0f, 2.2f, -3.0f };
+    v2.bands[5] = { true,  -20.0f, 2.5f, -3.5f };
+    v2.bands[6] = { true,  -19.0f, 2.0f, -2.5f };
+    return v2;
+}
+
+CaliberV2AudioProcessor::V2PresetOverlay CaliberV2AudioProcessor::makeDrumsV2Overlay()
+{
+    V2PresetOverlay v2 {};
+    v2.resetMatchApply = true;
+    v2.matchBlendPct   = 0.0f;
+    v2.matchModeIndex  = 0;
+
+    // Low-end weight & boxiness control on Dyn-8 bands (1, 2, 5)
+    v2.bands[1] = { true,  -18.0f, 2.5f, -3.0f };
+    v2.bands[2] = { true,  -20.0f, 2.2f, -3.5f };
+    v2.bands[5] = { true,  -21.0f, 2.0f, -2.5f };
+    return v2;
+}
+
+CaliberV2AudioProcessor::V2PresetOverlay CaliberV2AudioProcessor::makeMasteringV2Overlay()
+{
+    V2PresetOverlay v2 {};
+    v2.resetMatchApply = true;
+    v2.matchBlendPct   = 0.0f;
+    v2.matchModeIndex  = 0;
+
+    // Subtle bus-level Dyn-8 glue across low-mid and harshness bands (2, 3, 5, 6)
+    v2.bands[2] = { true,  -24.0f, 1.8f, -2.0f };
+    v2.bands[3] = { true,  -24.0f, 1.8f, -2.0f };
+    v2.bands[5] = { true,  -23.0f, 2.0f, -2.0f };
+    v2.bands[6] = { true,  -22.0f, 1.8f, -1.5f };
+    return v2;
+}
+
+CaliberV2AudioProcessor::V2PresetOverlay CaliberV2AudioProcessor::v2OverlayForPresetIndex(int index)
+{
+    if (index >= 0  && index < 30) return makeVocalV2Overlay();
+    if (index >= 30 && index < 60) return makeDrumsV2Overlay();
+    if (index >= 60 && index < 90) return makeMasteringV2Overlay();
+    return V2PresetOverlay {};
+}
+
 void CaliberV2AudioProcessor::applyV2PresetOverlay(const V2PresetOverlay& v2)
 {
     using namespace calibre::v2::params;
@@ -1284,8 +1335,8 @@ void CaliberV2AudioProcessor::applyFactoryPreset(int index)
     applyImgSpec(pr.img);
     applyLimSpec(pr.lim);
 
-    // Keep legacy/Studio One presets neutral on Dyn-8 & Match unless explicitly tuned
-    applyV2PresetOverlay(V2PresetOverlay {});
+    // Category-based V2 Dyn-8 overlay (keeps all 120 indices/specs intact; match stays off)
+    applyV2PresetOverlay(v2OverlayForPresetIndex(index));
 }
 
 void CaliberV2AudioProcessor::flattenEqBands()

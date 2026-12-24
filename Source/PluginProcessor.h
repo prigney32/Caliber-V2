@@ -155,6 +155,10 @@ public:
         int   matchModeIndex  = 0;
     };
 
+    static V2PresetOverlay makeVocalV2Overlay();
+    static V2PresetOverlay makeDrumsV2Overlay();
+    static V2PresetOverlay makeMasteringV2Overlay();
+    static V2PresetOverlay v2OverlayForPresetIndex(int index);
     void applyV2PresetOverlay(const V2PresetOverlay& v2);
     void applyFactoryPreset(int index);
     void applyEqPreset(int index);
