@@ -42,4 +42,4 @@ jobs:
           name: CalibreMaster-Windows-Installer
           path: |
             dist/CalibreMaster-Setup.exe
-            build/CalibreMaster_artefacts/Release/VST3/Calibre Master.vst3/**
+            build/CaliberV2_artefacts/Release/VST3/Caliber V2.vst3/**
