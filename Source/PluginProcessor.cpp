@@ -1014,6 +1014,86 @@ void CaliberV2AudioProcessor::stopV2Scan(calibre::v2::ScanMode mode) noexcept
 void CaliberV2AudioProcessor::resetV2Profiles() noexcept
 {
     scanWorker.resetProfiles();
+    trackPrintValid.store(false);
+    scanActiveEnabled.store(false);
+    trackPrintOffsetDb.fill(0.0f);
+    liveSmoothOffsetDb.fill(0.0f);
+    v2MatchAppliedActive = false;
+}
+
+void CaliberV2AudioProcessor::applyV2MatchToEq(bool autoArmIfOff)
+{
+    const auto& snap = scanWorker.getLatestSnapshot();
+    if (snap.version == 0)
+        return;
+
+    auto setParamGesture = [](juce::RangedAudioParameter* param, float plainValue)
+    {
+        if (param == nullptr) return;
+        param->beginChangeGesture();
+        param->setValueNotifyingHost(juce::jlimit(0.0f, 1.0f, param->convertTo0to1(plainValue)));
+        param->endChangeGesture();
+    };
+
+    float blendPct = 100.0f;
+    if (auto* rawBlend = apvts.getRawParameterValue(calibre::v2::params::kMatchBlendId))
+        blendPct = rawBlend->load();
+
+    int modeIdx = 0;
+    if (auto* rawMode = apvts.getRawParameterValue(calibre::v2::params::kMatchModeId))
+        modeIdx = static_cast<int>(std::lround(rawMode->load()));
+
+    if (autoArmIfOff)
+    {
+        if (!v2MatchAppliedActive)
+            captureBaseEqGains();
+        v2MatchAppliedActive = true;
+
+        if (blendPct <= 0.5f)
+        {
+            blendPct = 100.0f;
+            setParamGesture(apvts.getParameter(calibre::v2::params::kMatchBlendId), 100.0f);
+        }
+        if (modeIdx == 0)
+        {
+            modeIdx = 2;
+            setParamGesture(apvts.getParameter(calibre::v2::params::kMatchModeId), 2.0f);
+        }
+    }
+    else if (!v2MatchAppliedActive)
+    {
+        return;
+    }
+
+    setParamGesture(apvts.getParameter("eqEnabled"), 1.0f);
+
+    const float blend01 = (modeIdx == 0) ? 0.0f : juce::jlimit(0.0f, 1.0f, blendPct * 0.01f);
+    const float overlapComp = 0.78f;
+    const int count = std::min(kNumEqBands, calibre::v2::kNumDynBands);
+
+    for (int i = 0; i < count; ++i)
+    {
+        const size_t idx = static_cast<size_t>(i);
+        setParamGesture(apvts.getParameter(eqParamId(i, "On")), 1.0f);
+
+        const float rawOffset = juce::jlimit(-9.0f, 9.0f, snap.suggestedOffsetDb[idx]);
+        const float scaledOffset = rawOffset * blend01 * overlapComp;
+        const float baseDb = basePresetEqGainDb[idx];
+
+        if (modeIdx == 1)
+        {
+            const float staticDb = juce::jlimit(-12.0f, 12.0f, baseDb + scaledOffset * 0.40f);
+            const float dynDb    = juce::jlimit(-12.0f, 12.0f, scaledOffset * 0.60f);
+            setParamGesture(apvts.getParameter(eqParamId(i, "Gain")), staticDb);
+            setParamGesture(apvts.getParameter(eqParamId(i, "Dyn")),  dynDb);
+        }
+        else if (modeIdx == 2)
+        {
+            const float staticDb = juce::jlimit(-12.0f, 12.0f, baseDb + scaledOffset);
+            setParamGesture(apvts.getParameter(eqParamId(i, "Gain")), staticDb);
+            setParamGesture(apvts.getParameter(eqParamId(i, "Dyn")),  0.0f);
+        }
+    }
 }
 
 void CaliberV2AudioProcessor::syncScanWorkerBandFrequencies() noexcept
@@ -1524,7 +1604,7 @@ void CaliberV2AudioProcessor::updateFilters()
         float effectiveGainDb = baseGainDb;
         if (std::abs(dynRangeDb) > 0.05f && on)
         {
-            const float threshDb = -24.0f;
+            const float threshDb = -42.0f;
             const float over = juce::jlimit(0.0f, 24.0f, eqDynEnvDb[idx] - threshDb);
             const float normAmt = over / 24.0f;
             effectiveGainDb = juce::jlimit(-18.0f, 18.0f, baseGainDb + dynRangeDb * normAmt);
@@ -1762,14 +1842,18 @@ void CaliberV2AudioProcessor::captureBaseEqGains()
 void CaliberV2AudioProcessor::applyTrackPrintToEq()
 {
     const bool useLive = liveAutoEnabled.load();
+    const bool useActiveScan = scanActiveEnabled.load() && trackPrintValid.load();
     if (!useLive && !trackPrintValid.load()) return;
 
-    if (auto* eqOn = apvts.getParameter("eqEnabled"))
-        eqOn->setValueNotifyingHost(1.0f);
+    int v2Mode = 0;
+    if (auto* rawMode = apvts.getRawParameterValue(calibre::v2::params::kMatchModeId))
+        v2Mode = static_cast<int>(std::lround(rawMode->load()));
+
+    setParameterValue("eqEnabled", 1.0f);
 
     std::array<float, 8> raw;
     for (size_t b = 0; b < 8; ++b)
-        raw[b] = useLive ? liveSmoothOffsetDb[b] : trackPrintOffsetDb[b];
+        raw[b] = (useLive || useActiveScan) ? liveSmoothOffsetDb[b] : trackPrintOffsetDb[b];
 
     std::array<float, 8> smoothed;
     smoothed[0] = (raw[0] + raw[0] + raw[1]) / 3.0f;
@@ -1788,51 +1872,40 @@ void CaliberV2AudioProcessor::applyTrackPrintToEq()
     }};
 
     const std::array<float, 7> targetFreqs {{ 45.0f, 150.0f, 400.0f, 1000.0f, 3000.0f, 8000.0f, 16000.0f }};
-    const float amt = trackPrintMatchAmt.load();
-    const float overlapComp = 0.78f; // prevents adjacent bell/shelf filters from summing above the target curve
+    const float amt = juce::jlimit(0.0f, 1.0f, trackPrintMatchAmt.load());
+    const float overlapComp = 0.78f;
+    const bool useDynBias = (v2Mode == 1);
 
     for (int i = 0; i < kNumEqBands; ++i)
     {
-        const juce::String num(i + 1);
-        if (auto* bOn = apvts.getParameter(("eqB" + num + "On").toRawUTF8()))
-            bOn->setValueNotifyingHost(1.0f);
+        const size_t idx = static_cast<size_t>(i);
+        setParameterValue(eqParamId(i, "On"), 1.0f);
         if (activePresetIndex.load() < 0)
+            setParameterValue(eqParamId(i, "Freq"), targetFreqs[idx]);
+
+        const float offsetDb = mappedDb[idx] * amt * overlapComp;
+        const float baseDb   = basePresetEqGainDb[idx];
+
+        const float targetGain = juce::jlimit(-12.0f, 12.0f,
+            useDynBias ? (baseDb + offsetDb * 0.40f) : (baseDb + offsetDb));
+        if (auto* rawGain = apvts.getRawParameterValue(eqParamId(i, "Gain")))
+            if (std::abs(rawGain->load() - targetGain) > 0.05f)
+                setParameterValue(eqParamId(i, "Gain"), targetGain);
+
+        if (useDynBias)
         {
-            if (auto* bFreq = apvts.getParameter(("eqB" + num + "Freq").toRawUTF8()))
-                bFreq->setValueNotifyingHost(bFreq->convertTo0to1(targetFreqs[static_cast<size_t>(i)]));
+            const float targetDyn = juce::jlimit(-12.0f, 12.0f, offsetDb * 0.60f);
+            if (auto* rawDyn = apvts.getRawParameterValue(eqParamId(i, "Dyn")))
+                if (std::abs(rawDyn->load() - targetDyn) > 0.05f)
+                    setParameterValue(eqParamId(i, "Dyn"), targetDyn);
         }
-        if (auto* bGain = apvts.getParameter(("eqB" + num + "Gain").toRawUTF8()))
+        else if (!useLive)
         {
-            const float offsetDb = mappedDb[static_cast<size_t>(i)] * amt * overlapComp;
-            const float totalDb  = basePresetEqGainDb[static_cast<size_t>(i)] + offsetDb;
-            bGain->setValueNotifyingHost(bGain->convertTo0to1(juce::jlimit(-12.0f, 12.0f, totalDb)));
+            if (auto* rawDyn = apvts.getRawParameterValue(eqParamId(i, "Dyn")))
+                if (std::abs(rawDyn->load()) > 0.05f)
+                    setParameterValue(eqParamId(i, "Dyn"), 0.0f);
         }
     }
-
-    // Decoupled: Modules 02-05 are no longer tied to Track Print / Live Auto
-    // const float lowBalance  = 0.5f * (smoothed[1] + smoothed[2]); // <0 = too much low/mud, >0 = needs low weight
-    // const float airBalance  = (smoothed[5] + smoothed[6] + smoothed[7]) / 3.0f; // >0 = needs air/presence
-    // const float avgGain     = (mappedDb[0] + mappedDb[1] + mappedDb[2] + mappedDb[3] + mappedDb[4] + mappedDb[5] + mappedDb[6]) / 7.0f;
-    // 
-    // auto setParam = [this](const char* id, float value)
-    // {
-    // if (auto* p = apvts.getParameter(id))
-    // p->setValueNotifyingHost(p->convertTo0to1(value));
-    // };
-    // 
-    // // 02. Glue Compressor — tighten threshold on excess lows, open up if thin
-    // setParam("compThresh", juce::jlimit(-24.0f, -6.0f, -16.0f + lowBalance * 1.2f * amt));
-    // setParam("compMakeup", juce::jlimit(  0.0f,  6.0f,   1.8f - lowBalance * 0.4f * amt));
-    // 
-    // // 03. Harmonic Exciter — add sheen when Track Print asks for air/presence, soften if bright
-    // setParam("satDrive", juce::jlimit( 0.0f, 60.0f, 24.0f + airBalance * 5.0f * amt));
-    // setParam("satTone",  juce::jlimit(-3.0f,  3.0f,  0.4f + airBalance * 0.6f * amt));
-    // 
-    // // 04. M/S Imager — subtly widen when highs are lifted, focus when darkened
-    // setParam("imgWidth", juce::jlimit(85.0f, 140.0f, 112.0f + airBalance * 4.0f * amt));
-    // 
-    // // 05. True-Peak Limiter — gently balance push against net Track Print gain
-    // setParam("limDrive", juce::jlimit(1.0f, 9.0f, 4.0f - avgGain * 0.6f * amt));
 }
 
 bool CaliberV2AudioProcessor::saveTrackPrintToFile(const juce::File& file) const
@@ -2524,7 +2597,7 @@ void CaliberV2AudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
 
 
     // Live Auto Real-Time Mastering Adaptation (~250ms window, silence freeze, smooth glide)
-    if (liveAutoEnabled.load() && !trackPrintScanning.load())
+    if ((liveAutoEnabled.load() || (scanActiveEnabled.load() && trackPrintValid.load())) && !trackPrintScanning.load())
     {
         const double curSr = currentSampleRate.load() > 1000.0 ? currentSampleRate.load() : 48000.0;
         if (std::abs(curSr - lastLiveSr) > 1.0)
@@ -2571,7 +2644,6 @@ void CaliberV2AudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
             const float amt   = juce::jlimit(0.0f, 1.0f, trackPrintMatchAmt.load());
             const float slew  = 0.25f;
 
-            const bool hasScanBlueprint = trackPrintValid.load();
             std::array<float, 8> avgDb {{ 0.0f }};
             float meanDb = 0.0f;
             for (size_t b = 0; b < 8; ++b)
@@ -2590,7 +2662,8 @@ void CaliberV2AudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
             {
                 const float targetCurve = kTonalZones[juce::jlimit(0, 119, tonalZoneIndex.load())].db[b] - refMean;
                 const float liveMixNorm = avgDb[b] - meanDb;
-                const float inputNorm   = hasScanBlueprint
+                const bool useScanBlueprint = !liveAutoEnabled.load() && scanActiveEnabled.load() && trackPrintValid.load();
+                const float inputNorm   = useScanBlueprint
                     ? (0.70f * liveMixNorm + 0.30f * trackPrintMixNorm[b])
                     : liveMixNorm;
                 const float targetOff   = juce::jlimit(-4.5f, 4.5f, targetCurve - inputNorm);
@@ -2852,21 +2925,7 @@ void CaliberV2AudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
     {
         std::array<float, calibre::v2::kNumDynBands> v2BandInputDb {};
         v2BandDetectors.measureBlockDb(buffer, v2BandInputDb);
-        const int numCh = buffer.getNumChannels();
         const int v2BlockSamples = buffer.getNumSamples();
-        if (numCh > 0 && v2BlockSamples > 0)
-        {
-            double sumSq = 0.0;
-            for (int ch = 0; ch < numCh; ++ch)
-            {
-                const float* data = buffer.getReadPointer(ch);
-                for (int i = 0; i < v2BlockSamples; ++i)
-                    sumSq += static_cast<double>(data[i]) * static_cast<double>(data[i]);
-            }
-            const float rmsDb = juce::Decibels::gainToDecibels(
-                static_cast<float>(std::sqrt(sumSq / static_cast<double>(numCh * v2BlockSamples))), -120.0f);
-            v2BandInputDb.fill(rmsDb);
-        }
 
         const auto& v2Snap = scanWorker.getLatestSnapshot();
         std::array<calibre::v2::BandControlOutput, calibre::v2::kNumDynBands> v2DynOut {};

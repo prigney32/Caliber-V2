@@ -552,12 +552,12 @@ void SpectrumEqComponent::paint(juce::Graphics& g)
         const juce::String dStr = (hoverDb >= 0.0f ? "+" : "") + juce::String(hoverDb, 1) + " dB";
         const juce::String hudText = fStr + "  |  " + dStr;
 
-        auto hudRect = juce::Rectangle<float>(w - 154.0f, 8.0f, 142.0f, 20.0f);
-        g.setColour(CalibrePalette::bgCanvas.withAlpha(0.88f));
-        g.fillRoundedRectangle(hudRect, 3.0f);
+        auto hudRect = juce::Rectangle<float>(w - 322.0f, 8.0f, 152.0f, 22.0f);
+        g.setColour(CalibrePalette::bgCanvas.withAlpha(0.92f));
+        g.fillRoundedRectangle(hudRect, 4.0f);
         g.setColour(CalibrePalette::border);
-        g.drawRoundedRectangle(hudRect, 3.0f, 1.0f);
-        g.setFont(monoFont(10.0f));
+        g.drawRoundedRectangle(hudRect, 4.0f, 1.0f);
+        g.setFont(monoFont(11.5f, true));
         g.setColour(CalibrePalette::textMuted);
         g.drawText(hudText, hudRect.toNearestInt(), juce::Justification::centred);
     }
@@ -567,15 +567,16 @@ void SpectrumEqComponent::paint(juce::Graphics& g)
     g.setColour(CalibrePalette::textDim);
     // Track Print V1: 8-band adaptive mastering curve overlay
     const bool showLiveCurve = processor.liveAutoEnabled.load();
-    const bool showScanCurve = processor.trackPrintValid.load() && processor.scanActiveEnabled.load();
+    const bool showScanCurve = !showLiveCurve && processor.trackPrintValid.load() && processor.scanActiveEnabled.load();
     if (showLiveCurve || showScanCurve)
     {
+        const auto curveCol = showLiveCurve ? juce::Colour(0xFF00C8A8) : juce::Colour(0xFF00E5FF);
         juce::Path tpPath;
         const float midY = h * 0.5f;
         const float pxPerDb = (h * 0.35f) / 6.0f; // +/-6 dB visual span
         std::array<float, 8> raw;
         for (size_t b = 0; b < 8; ++b)
-            raw[b] = showLiveCurve ? processor.liveSmoothOffsetDb[b] : processor.trackPrintOffsetDb[b];
+            raw[b] = processor.liveSmoothOffsetDb[b];
         std::array<float, 8> smoothed;
         smoothed[0] = (raw[0] + raw[0] + raw[1]) / 3.0f;
         for (size_t b = 1; b < 7; ++b)
@@ -590,23 +591,30 @@ void SpectrumEqComponent::paint(juce::Graphics& g)
             if (b == 0) tpPath.startNewSubPath(x, y);
             else        tpPath.lineTo(x, y);
         }
-        g.setColour(juce::Colour(0xFF00E5FF).withAlpha(0.75f));
+        g.setColour(curveCol.withAlpha(0.75f));
         g.strokePath(tpPath, juce::PathStrokeType(1.6f));
         for (size_t b = 0; b < 8; ++b)
         {
             const float x = freqToX(kTonalZoneFreqs[b]);
             const float db = juce::jlimit(-4.5f, 4.5f, smoothed[b]);
             const float y = midY - db * pxPerDb;
-            g.setColour(juce::Colour(0xFF00E5FF).withAlpha(0.95f));
+            g.setColour(curveCol.withAlpha(0.95f));
             g.fillEllipse(x - 2.5f, y - 2.5f, 5.0f, 5.0f);
         }
-        g.setFont(monoFont(9.0f, true));
-        g.setColour(juce::Colour(0xFF00E5FF).withAlpha(0.9f));
-        g.drawText("TRACK PRINT", static_cast<int>(w) - 102, 8, 92, 14, juce::Justification::centredRight);
+        auto tpBadge = juce::Rectangle<float>(w - 158.0f, 7.0f, 148.0f, 20.0f);
+        g.setColour(juce::Colour(0xDD0D131F));
+        g.fillRoundedRectangle(tpBadge, 4.0f);
+        g.setColour(curveCol.withAlpha(0.55f));
+        g.drawRoundedRectangle(tpBadge, 4.0f, 1.0f);
+        g.setFont(monoFont(12.5f, true));
+        g.setColour(curveCol);
+        g.drawText(showLiveCurve ? "LIVE AUTO" : "READ SCAN", tpBadge.toNearestInt(), juce::Justification::centred);
     }
 
+    g.setFont(uiFont(11.5f));
+    g.setColour(CalibrePalette::textDim);
     g.drawText("Drag any of 7 EQ nodes  |  Scroll on Bell nodes for Q  |  Double-click node to flatten",
-               static_cast<int>(padLeft) + 4, static_cast<int>(h - padBottom) - 15, 460, 14,
+               static_cast<int>(padLeft) + 4, static_cast<int>(h - padBottom) - 17, 520, 16,
                juce::Justification::centredLeft);
 
     // V2 8-Band Dynamic EQ frequency ticks, live offset pills & bottom activity strip
@@ -615,7 +623,7 @@ void SpectrumEqComponent::paint(juce::Graphics& g)
         const bool hasSnap = (scanSnap.version > 0);
         const float stripY = h - padBottom + 3.0f;
         const float maxStripH = 6.0f;
-        g.setFont(monoFont(8.5f, true));
+        g.setFont(monoFont(11.5f, true));
 
         for (int b = 0; b < calibre::v2::kNumDynBands; ++b)
         {
@@ -642,20 +650,28 @@ void SpectrumEqComponent::paint(juce::Graphics& g)
             if (hasSnap && std::abs(offsetDb) >= 0.25f)
             {
                 const juce::String pill = (offsetDb > 0.0f ? "+" : "") + juce::String(offsetDb, 1);
-                const float pillY = padTop + 4.0f;
-                g.setColour(juce::Colour(0xCC111622));
-                g.fillRoundedRectangle(x - 16.0f, pillY, 32.0f, 13.0f, 3.0f);
+                const float pillY = padTop + 5.0f;
+                g.setColour(juce::Colour(0xE6111622));
+                g.fillRoundedRectangle(x - 22.0f, pillY, 44.0f, 18.0f, 4.0f);
+                g.setColour(bandCol.withAlpha(0.65f));
+                g.drawRoundedRectangle(x - 22.0f, pillY, 44.0f, 18.0f, 4.0f, 1.0f);
                 g.setColour(bandCol);
-                g.drawText(pill, static_cast<int>(x) - 16, static_cast<int>(pillY), 32, 13,
+                g.drawText(pill, static_cast<int>(x) - 22, static_cast<int>(pillY), 44, 18,
                            juce::Justification::centred);
             }
         }
 
-        g.setColour(juce::Colour(0xB8FFB347));
         const juce::String tag = hasSnap
             ? ("V2 DYN-8  v" + juce::String(scanSnap.version))
             : juce::String("V2 DYN-8");
-        g.drawText(tag, static_cast<int>(w) - 122, 22, 112, 12, juce::Justification::centredRight);
+        auto dynBadge = juce::Rectangle<float>(w - 158.0f, 30.0f, 148.0f, 20.0f);
+        g.setColour(juce::Colour(0xDD0D131F));
+        g.fillRoundedRectangle(dynBadge, 4.0f);
+        g.setColour(juce::Colour(0xFFFFB347).withAlpha(0.55f));
+        g.drawRoundedRectangle(dynBadge, 4.0f, 1.0f);
+        g.setFont(monoFont(12.5f, true));
+        g.setColour(juce::Colour(0xFFFFB347));
+        g.drawText(tag, dynBadge.toNearestInt(), juce::Justification::centred);
     }
 }
 
@@ -805,17 +821,57 @@ void VectorscopeComponent::updateFromAudio()
         const float cy = static_cast<float>(phosphorImage.getHeight()) * 0.5f;
         const float radius = std::min(cx, cy) * 0.84f;
 
-        ig.setColour(CalibrePalette::accent.withAlpha(0.75f));
+        // Slightly faster decay so wide stereo doesn't build a solid box
+        ig.setColour(CalibrePalette::bgDeep.withAlpha(0.22f));
+        ig.fillRect(phosphorImage.getBounds());
+
+        juce::Path trace;
+        bool hasPoint = false;
+        float prevX = 0.0f, prevY = 0.0f;
+
         for (size_t i = 0; i < leftBuf.size(); i += 2)
         {
             const float l = leftBuf[i];
             const float r = rightBuf[i];
-            const float side = (l - r) * 0.7071f;
-            const float mid  = (l + r) * 0.7071f;
-            const float px = cx + side * radius * 1.15f;
-            const float py = cy - mid * radius * 1.15f;
-            ig.fillRect(px - 0.8f, py - 0.8f, 1.6f, 1.6f);
+            if (!std::isfinite(l) || !std::isfinite(r))
+                continue;
+
+            const float side = (l - r) * 0.70710678f;
+            const float mid  = (l + r) * 0.70710678f;
+
+            // Keep coordinates within the circular graticule instead of clipping to a square
+            float dx = side * radius;
+            float dy = -mid * radius;
+            const float dist = std::sqrt(dx * dx + dy * dy);
+            if (dist > radius && dist > 1e-6f)
+            {
+                const float s = radius / dist;
+                dx *= s;
+                dy *= s;
+            }
+
+            const float px = cx + dx;
+            const float py = cy + dy;
+
+            if (!hasPoint)
+            {
+                trace.startNewSubPath(px, py);
+                hasPoint = true;
+            }
+            else if (std::abs(px - prevX) < radius * 0.45f && std::abs(py - prevY) < radius * 0.45f)
+            {
+                trace.lineTo(px, py);
+            }
+            else
+            {
+                trace.startNewSubPath(px, py);
+            }
+            prevX = px;
+            prevY = py;
         }
+
+        ig.setColour(CalibrePalette::accent.withAlpha(0.55f));
+        ig.strokePath(trace, juce::PathStrokeType(1.15f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
     }
 
     repaint();
@@ -1309,7 +1365,8 @@ CaliberV2AudioProcessorEditor::CaliberV2AudioProcessorEditor(CaliberV2AudioProce
         processor.apvts,
         [this](calibre::v2::ScanMode mode) { processor.startV2Scan(mode, false); },
         [this](calibre::v2::ScanMode mode) { processor.stopV2Scan(mode); },
-        [this]() { processor.resetV2Profiles(); });
+        [this]() { processor.resetV2Profiles(); },
+        [this](bool autoArm) { processor.applyV2MatchToEq(autoArm); });
     addAndMakeVisible(*v2MatchScanStrip);
     setLookAndFeel(&calibreLnf);
     const int savedBgMode = processor.uiBgMode.load();
@@ -1485,17 +1542,19 @@ CaliberV2AudioProcessorEditor::CaliberV2AudioProcessorEditor(CaliberV2AudioProce
     liveAutoBtn.setColour(juce::TextButton::textColourOnId, juce::Colour(0xff0d1117));
     liveAutoBtn.onClick = [this]() {
         const bool on = liveAutoBtn.getToggleState();
-        processor.liveAutoEnabled.store(on);
         if (on)
         {
             processor.trackPrintScanning.store(false);
-        }
-        else if (processor.trackPrintValid.load() && processor.scanActiveEnabled.load())
-        {
-            processor.applyTrackPrintToEq();
+            processor.scanActiveEnabled.store(false);
+            scanToggleBtn.setToggleState(false, juce::dontSendNotification);
+            processor.liveSmoothOffsetDb.fill(0.0f);
+            processor.captureBaseEqGains();
+            processor.liveAutoEnabled.store(true);
         }
         else
         {
+            processor.liveAutoEnabled.store(false);
+            processor.liveSmoothOffsetDb.fill(0.0f);
             for (int i = 0; i < 7; ++i)
                 if (auto* p = processor.apvts.getParameter("eqB" + juce::String(i + 1) + "Gain"))
                     p->setValueNotifyingHost(p->convertTo0to1(processor.basePresetEqGainDb[static_cast<size_t>(i)]));
@@ -1509,22 +1568,32 @@ CaliberV2AudioProcessorEditor::CaliberV2AudioProcessorEditor(CaliberV2AudioProce
     scanToggleBtn.setColour(juce::TextButton::textColourOnId, juce::Colour(0xff0d1117));
     scanToggleBtn.onClick = [this]() {
         const bool on = scanToggleBtn.getToggleState();
-        processor.scanActiveEnabled.store(on);
         if (on)
         {
-            if (processor.trackPrintValid.load())
-                processor.applyTrackPrintToEq();
+            if (!processor.trackPrintValid.load())
+            {
+                scanToggleBtn.setToggleState(false, juce::dontSendNotification);
+                processor.scanActiveEnabled.store(false);
+                return;
+            }
+            processor.liveAutoEnabled.store(false);
+            liveAutoBtn.setToggleState(false, juce::dontSendNotification);
+            processor.liveSmoothOffsetDb = processor.trackPrintOffsetDb;
+            processor.scanActiveEnabled.store(true);
+            processor.applyTrackPrintToEq();
         }
-        else if (!processor.liveAutoEnabled.load())
+        else
         {
+            processor.scanActiveEnabled.store(false);
+            processor.liveSmoothOffsetDb.fill(0.0f);
             const int pIdx = processor.activePresetIndex.load();
             if (pIdx >= 0)
                 processor.applyFactoryPreset(pIdx);
             else
             {
-                for (int i = 1; i <= 7; ++i)
-                    if (auto* p = processor.apvts.getParameter("eqB" + juce::String(i) + "Gain"))
-                        p->setValueNotifyingHost(p->convertTo0to1(0.0f));
+                for (int i = 0; i < 7; ++i)
+                    if (auto* p = processor.apvts.getParameter("eqB" + juce::String(i + 1) + "Gain"))
+                        p->setValueNotifyingHost(p->convertTo0to1(processor.basePresetEqGainDb[static_cast<size_t>(i)]));
             }
         }
         spectrumEq.repaint();
