@@ -1723,16 +1723,26 @@ CaliberV2AudioProcessorEditor::CaliberV2AudioProcessorEditor(CaliberV2AudioProce
                 if (std::strcmp(pr.category, cat) == 0)
                     sub.addItem(i + 1, juce::String(pr.name) + " (" + juce::String(pr.targetLufs, 0) + " LUFS)");
             }
-            if (sub.getNumItems() > 0)
-                instrumentsMenu.addSubMenu(cat, sub);
+            if (sub.getNumItems() > 0) root->addSubMenu(cat, sub);
         }
-        if (instrumentsMenu.getNumItems() > 0)
-            root->addSubMenu("Instruments", instrumentsMenu);
+        // Flattened Instruments to 1-level submenus so ComboBox selects all 120 items reliably
     }
     presetBox.setSelectedId(processor.activePresetIndex.load() + 1, juce::dontSendNotification);
     presetBox.onChange = [this]() {
         const int idx = presetBox.getSelectedId() - 1;
-        if (idx >= 0) processor.applyFactoryPreset(idx);
+        if (idx >= 0) {
+            processor.applyFactoryPreset(idx);
+            liveAutoBtn.setToggleState(false, juce::dontSendNotification);
+            scanToggleBtn.setToggleState(false, juce::dontSendNotification);
+            const int pickerId = idx + 1;
+            eqPresetBox.setSelectedId(pickerId, juce::dontSendNotification);
+            compPresetBox.setSelectedId(pickerId, juce::dontSendNotification);
+            satPresetBox.setSelectedId(pickerId, juce::dontSendNotification);
+            imgPresetBox.setSelectedId(pickerId, juce::dontSendNotification);
+            limPresetBox.setSelectedId(pickerId, juce::dontSendNotification);
+            refreshButtonStates();
+            spectrumEq.repaint();
+        }
     };
     addAndMakeVisible(presetBox);
     addAndMakeVisible(savePresetBtn);
@@ -1744,7 +1754,8 @@ CaliberV2AudioProcessorEditor::CaliberV2AudioProcessorEditor(CaliberV2AudioProce
     {
         const int idx = userPresetBox.getSelectedItemIndex();
         if (idx >= 0 && idx < userPresetFiles.size())
-            processor.loadPresetFromFile(userPresetFiles[idx]);
+            
+        refreshUserPresets();
     };
 
     savePresetBtn.onClick = [this]
@@ -1792,7 +1803,8 @@ CaliberV2AudioProcessorEditor::CaliberV2AudioProcessorEditor(CaliberV2AudioProce
         {
             auto file = fc.getResult();
             if (file.existsAsFile())
-                processor.loadPresetFromFile(file);
+                
+        refreshUserPresets();
         });
     };
 
@@ -1804,6 +1816,12 @@ CaliberV2AudioProcessorEditor::CaliberV2AudioProcessorEditor(CaliberV2AudioProce
         targetBox.addItem(juce::String(targets[static_cast<size_t>(i)].shortName)
                           + " LUFS | " + juce::String(targets[static_cast<size_t>(i)].maxTruePeak, 1) + " dBTP", i + 1);
     targetBox.setSelectedId(processor.activeTargetIndex.load() + 1, juce::dontSendNotification);
+        // Sync module preset boxes on slot switch
+        eqPresetBox.setSelectedId(processor.uiEqPresetId.load(), juce::dontSendNotification);
+        compPresetBox.setSelectedId(processor.uiCompPresetId.load(), juce::dontSendNotification);
+        satPresetBox.setSelectedId(processor.uiSatPresetId.load(), juce::dontSendNotification);
+        imgPresetBox.setSelectedId(processor.uiImgPresetId.load(), juce::dontSendNotification);
+        limPresetBox.setSelectedId(processor.uiLimPresetId.load(), juce::dontSendNotification);
     targetBox.onChange = [this]() {
         const int idx = targetBox.getSelectedId() - 1;
         if (idx >= 0) processor.activeTargetIndex.store(idx);
@@ -1831,9 +1849,8 @@ CaliberV2AudioProcessorEditor::CaliberV2AudioProcessorEditor(CaliberV2AudioProce
 
             juce::PopupMenu instrumentsMenu;
             for (const char* cat : { "Vocals", "Guitar", "Bass", "Keys", "Drums" })
-                addCatMenu(instrumentsMenu, cat);
-            if (instrumentsMenu.getNumItems() > 0)
-                root->addSubMenu("Instruments", instrumentsMenu);
+                addCatMenu(*root, cat);
+            // Flattened Instruments to 1-level submenus so ComboBox selects all 120 items reliably
 
             for (const char* cat : { "Arena Rock", "Rock", "Alt Rock", "Modern Country", "Indie Rock", "Grunge Rock" })
                 addCatMenu(*root, cat);
@@ -1846,7 +1863,7 @@ CaliberV2AudioProcessorEditor::CaliberV2AudioProcessorEditor(CaliberV2AudioProce
         addAndMakeVisible(box);
     };
 
-    setupModulePresetBox(eqPresetBox,   CaliberV2AudioProcessor::getEqPresets(),   [this](int i) { processor.uiEqPresetId.store(i + 1);   processor.applyEqPreset(i); });
+    setupModulePresetBox(eqPresetBox,   CaliberV2AudioProcessor::getEqPresets(),   [this](int i) { processor.liveAutoEnabled.store(false); processor.scanActiveEnabled.store(false); liveAutoBtn.setToggleState(false, juce::dontSendNotification); scanToggleBtn.setToggleState(false, juce::dontSendNotification); processor.uiEqPresetId.store(i + 1); processor.applyEqPreset(i); spectrumEq.repaint(); });
     setupModulePresetBox(compPresetBox, CaliberV2AudioProcessor::getCompPresets(), [this](int i) { processor.uiCompPresetId.store(i + 1); processor.applyCompPreset(i); });
     setupModulePresetBox(satPresetBox,  CaliberV2AudioProcessor::getSatPresets(),  [this](int i) { processor.uiSatPresetId.store(i + 1);  processor.applySatPreset(i); });
     setupModulePresetBox(imgPresetBox,  CaliberV2AudioProcessor::getImgPresets(),  [this](int i) { processor.uiImgPresetId.store(i + 1);  processor.applyImgPreset(i); });
@@ -1862,6 +1879,12 @@ CaliberV2AudioProcessorEditor::CaliberV2AudioProcessorEditor(CaliberV2AudioProce
         matchAmtSlider.setValue(juce::jlimit(0.0, 100.0, processor.trackPrintMatchAmt.load() * 100.0), juce::dontSendNotification);
         presetBox.setSelectedId(processor.activePresetIndex.load() + 1, juce::dontSendNotification);
         targetBox.setSelectedId(processor.activeTargetIndex.load() + 1, juce::dontSendNotification);
+        // Sync module preset boxes on slot switch
+        eqPresetBox.setSelectedId(processor.uiEqPresetId.load(), juce::dontSendNotification);
+        compPresetBox.setSelectedId(processor.uiCompPresetId.load(), juce::dontSendNotification);
+        satPresetBox.setSelectedId(processor.uiSatPresetId.load(), juce::dontSendNotification);
+        imgPresetBox.setSelectedId(processor.uiImgPresetId.load(), juce::dontSendNotification);
+        limPresetBox.setSelectedId(processor.uiLimPresetId.load(), juce::dontSendNotification);
         const int z = processor.tonalZoneIndex.load();
         if (z >= 1 && z <= kNumTonalZones)
         {
@@ -1965,6 +1988,10 @@ CaliberV2AudioProcessorEditor::CaliberV2AudioProcessorEditor(CaliberV2AudioProce
                 else if (result >= 1 && result <= kNumTonalZones)
                 {
                     processor.tonalZoneIndex.store(result);
+        if (result > 0)
+            processor.recomputeTrackPrintForZone(result - 1);
+        else
+            processor.recomputeTrackPrintForZone(-1);
                     tonalZoneBtn.setButtonText(kTonalZones[static_cast<size_t>(result - 1)].name);
                     tonalZoneBtn.setToggleState(true, juce::dontSendNotification);
                     spectrumEq.repaint();

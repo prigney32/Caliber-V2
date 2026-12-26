@@ -13,7 +13,7 @@ juce::String CaliberV2AudioProcessor::eqParamId(int bandIndex, const char* suffi
 const std::array<CaliberV2AudioProcessor::EqModulePreset, 120>&
 CaliberV2AudioProcessor::getEqPresets()
 {
-    static const std::array<EqModulePreset, 120> presets {{
+    static std::array<EqModulePreset, 120> presets {{
         { "Mastering", "Flat Mastering Init",      true, true, 28.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, {  0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
         { "Mastering", "Sub Clean & Air Lift",     true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, {  0.9f,  0.4f, -1.1f,  0.0f,  0.6f,  0.5f,  1.6f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
         { "Mastering", "Warm Analog Tilt",         true, true, 26.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, {  1.4f,  0.9f, -0.7f,  0.3f, -0.5f,  0.4f,  1.1f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
@@ -135,11 +135,52 @@ CaliberV2AudioProcessor::getEqPresets()
         { "Grunge Rock", "Grunge Rock - Thick & Aggressive", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } },
         { "Grunge Rock", "Grunge Rock - Loud Competitive", true, true, 30.0f, { 48.0f, 115.0f, 310.0f, 950.0f, 2600.0f, 6200.0f, 12500.0f }, { 1.2f, 0.9f, -1.1f, 0.2f, 1.1f, 1.0f, 1.4f }, { 0.7f, 1.0f, 1.2f, 1.1f, 1.0f, 1.1f, 0.7f }, { 0, 1, 1, 1, 1, 1, 2 } }
     }};
+        static const bool genreEqDifferentiated = []() {
+        const float genreHp[6] = { 28.0f, 32.0f, 34.0f, 30.0f, 36.0f, 33.0f };
+        const float genreFreqs[6][7] = {
+            { 46.0f, 110.0f, 290.0f,  950.0f, 2700.0f, 6400.0f, 13000.0f },
+            { 50.0f, 120.0f, 310.0f, 1000.0f, 2600.0f, 5800.0f, 12000.0f },
+            { 52.0f, 125.0f, 280.0f,  850.0f, 2800.0f, 6200.0f, 12500.0f },
+            { 48.0f, 115.0f, 270.0f, 1100.0f, 3100.0f, 6800.0f, 13500.0f },
+            { 55.0f, 135.0f, 330.0f,  900.0f, 2400.0f, 5600.0f, 11500.0f },
+            { 48.0f, 110.0f, 260.0f,  750.0f, 2500.0f, 5200.0f, 10500.0f }
+        };
+        const float genreBase[6][7] = {
+            {  1.6f,  1.1f, -1.5f,  0.2f,  1.3f,  1.2f,  1.8f },
+            {  1.2f,  1.3f, -1.3f,  0.5f,  1.4f,  0.9f,  1.2f },
+            {  1.4f,  0.8f, -1.8f, -0.4f,  1.6f,  1.3f,  1.5f },
+            {  1.3f,  0.7f, -1.6f,  0.4f,  1.5f,  1.4f,  2.1f },
+            {  0.6f,  1.1f, -0.9f,  0.7f,  0.8f,  0.6f,  1.1f },
+            {  1.8f,  1.6f, -2.1f, -0.6f,  1.9f,  0.8f,  0.4f }
+        };
+        const float styleDelta[10][7] = {
+            { -0.3f, -0.2f,  0.3f,  0.0f, -0.2f,  0.1f,  0.3f },
+            {  0.5f,  0.7f, -0.2f,  0.3f, -0.5f, -0.6f, -0.7f },
+            {  0.4f,  0.6f, -0.4f,  0.4f, -0.3f, -0.4f, -0.3f },
+            {  0.1f,  0.0f, -0.4f,  0.1f,  0.3f,  0.3f,  0.4f },
+            { -0.2f,  0.3f, -0.6f,  0.9f,  0.8f,  0.2f, -0.1f },
+            {  0.4f, -0.2f, -0.5f, -0.3f,  0.4f,  0.7f,  0.9f },
+            { -0.3f, -0.3f, -0.4f,  0.1f,  0.7f,  1.1f,  1.4f },
+            {  0.5f,  0.6f, -0.7f,  0.5f,  0.9f,  0.5f,  0.3f },
+            {  0.9f,  0.9f, -0.9f,  0.3f,  0.6f,  0.1f, -0.3f },
+            {  0.8f,  0.4f, -1.0f, -0.2f,  1.0f,  0.9f,  1.1f }
+        };
+        for (int g = 0; g < 6; ++g) {
+            for (int s = 0; s < 10; ++s) {
+                auto& p = presets[static_cast<size_t>(60 + g * 10 + s)];
+                p.hpFreq = genreHp[g] + (s == 1 ? -2.0f : (s == 9 ? 3.0f : 0.0f));
+                for (int b = 0; b < 7; ++b) {
+                    p.freqs[static_cast<size_t>(b)] = genreFreqs[g][b];
+                    p.gains[static_cast<size_t>(b)] = genreBase[g][b] + styleDelta[s][b];
+                }
+            }
+        }
+        return true;
+    }();
     return presets;
 }
 
-const std::array<CaliberV2AudioProcessor::CompModulePreset, 120>&
-CaliberV2AudioProcessor::getCompPresets()
+const std::array<CaliberV2AudioProcessor::CompModulePreset, 120>& CaliberV2AudioProcessor::getCompPresets()
 {
     static std::array<CompModulePreset, 120> presets {{
         { "Mastering", "Transparent Mastering Glue", true, -15.0f, 2.0f, 24.0f, 170.0f, 10.0f, 1.2f,  70.0f },
@@ -1417,11 +1458,24 @@ void CaliberV2AudioProcessor::applyFactoryPreset(int index)
     if (index < 0 || index >= static_cast<int>(presets.size())) return;
     const auto& pr = presets[static_cast<size_t>(index)];
     activePresetIndex.store(index);
+    liveAutoEnabled.store(false);
+    scanActiveEnabled.store(false);
+    v2MatchAppliedActive = false;
+    liveSmoothOffsetDb.fill(0.0f);
+
     applyEqSpec(pr.eq);
     applyCompSpec(pr.comp);
     applySatSpec(pr.sat);
     applyImgSpec(pr.img);
     applyLimSpec(pr.lim);
+    captureBaseEqGains();
+
+    const int pickerId = index + 1;
+    uiEqPresetId.store(pickerId);
+    uiCompPresetId.store(pickerId);
+    uiSatPresetId.store(pickerId);
+    uiImgPresetId.store(pickerId);
+    uiLimPresetId.store(pickerId);
 
     // Category-based V2 Dyn-8 overlay (keeps all 120 indices/specs intact; match stays off)
     // Decoupled: Dynamics (dynB*) and Match are not altered by factory preset recall
@@ -1720,12 +1774,12 @@ void CaliberV2AudioProcessor::finalizeTrackPrintScan()
     meanDb /= 8.0f;
 
     float refMean = 0.0f;
-    for (size_t b = 0; b < 8; ++b) refMean += kTonalZones[juce::jlimit(0, 119, tonalZoneIndex.load())].db[b];
+    for (size_t b = 0; b < 8; ++b) refMean += kTonalZones[juce::jlimit(0, 119, tonalZoneIndex.load() - 1)].db[b];
     refMean /= 8.0f;
 
     for (size_t b = 0; b < 8; ++b)
     {
-        const float refNorm = kTonalZones[juce::jlimit(0, 119, tonalZoneIndex.load())].db[b] - refMean;
+        const float refNorm = kTonalZones[juce::jlimit(0, 119, tonalZoneIndex.load() - 1)].db[b] - refMean;
         const float mixNorm = avgDb[b] - meanDb;
         trackPrintMixNorm[b] = mixNorm;
         trackPrintOffsetDb[b] = juce::jlimit(-4.5f, 4.5f, (refNorm - mixNorm));
@@ -1926,7 +1980,7 @@ bool CaliberV2AudioProcessor::loadTrackPrintFromFile(const juce::File& file)
     auto xml = juce::XmlDocument::parse(file);
     if (xml == nullptr || !xml->hasTagName("TrackPrint")) return false;
 
-    const int z = juce::jlimit(0, 119, tonalZoneIndex.load());
+    const int z = juce::jlimit(0, 119, tonalZoneIndex.load() - 1);
     float refMean = 0.0f;
     for (size_t b = 0; b < 8; ++b) refMean += kTonalZones[z].db[b];
     refMean /= 8.0f;
@@ -2579,12 +2633,12 @@ void CaliberV2AudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
 
             // Compare normalized mix balance against Commercial Master (kTonalZones[0])
             float refMean = 0.0f;
-            for (size_t b = 0; b < 8; ++b) refMean += kTonalZones[juce::jlimit(0, 119, tonalZoneIndex.load())].db[b];
+            for (size_t b = 0; b < 8; ++b) refMean += kTonalZones[juce::jlimit(0, 119, tonalZoneIndex.load() - 1)].db[b];
             refMean /= 8.0f;
 
             for (size_t b = 0; b < 8; ++b)
             {
-                const float refNorm = kTonalZones[juce::jlimit(0, 119, tonalZoneIndex.load())].db[b] - refMean;
+                const float refNorm = kTonalZones[juce::jlimit(0, 119, tonalZoneIndex.load() - 1)].db[b] - refMean;
                 const float mixNorm = avgDb[b] - meanDb;
                 trackPrintMixNorm[b] = mixNorm; trackPrintOffsetDb[b] = juce::jlimit(-4.5f, 4.5f, (refNorm - mixNorm));
             }
@@ -2655,12 +2709,12 @@ void CaliberV2AudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
             meanDb /= 8.0f;
 
             float refMean = 0.0f;
-            for (size_t b = 0; b < 8; ++b) refMean += kTonalZones[juce::jlimit(0, 119, tonalZoneIndex.load())].db[b];
+            for (size_t b = 0; b < 8; ++b) refMean += kTonalZones[juce::jlimit(0, 119, tonalZoneIndex.load() - 1)].db[b];
             refMean /= 8.0f;
 
             for (size_t b = 0; b < 8; ++b)
             {
-                const float targetCurve = kTonalZones[juce::jlimit(0, 119, tonalZoneIndex.load())].db[b] - refMean;
+                const float targetCurve = kTonalZones[juce::jlimit(0, 119, tonalZoneIndex.load() - 1)].db[b] - refMean;
                 const float liveMixNorm = avgDb[b] - meanDb;
                 const bool useScanBlueprint = !liveAutoEnabled.load() && scanActiveEnabled.load() && trackPrintValid.load();
                 const float inputNorm   = useScanBlueprint
