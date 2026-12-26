@@ -24,6 +24,8 @@ public:
     void startV2Scan(calibre::v2::ScanMode mode, bool resetProfile = false) noexcept;
     void stopV2Scan(calibre::v2::ScanMode mode) noexcept;
     void resetV2Profiles() noexcept;
+    void applyV2MatchToEq(bool autoArmIfOff = true);
+    bool v2MatchAppliedActive = false;
     static constexpr int kFftOrder      = 11; // 2048-point FFT
     static constexpr int kFftSize       = 1 << kFftOrder;
 

@@ -16,14 +16,17 @@ class MatchScanStrip : public juce::Component {
 public:
     using ScanCallback  = std::function<void(ScanMode)>;
     using ResetCallback = std::function<void()>;
+    using ApplyCallback = std::function<void(bool)>;
 
     MatchScanStrip(juce::AudioProcessorValueTreeState& apvts,
                    ScanCallback onStartScan,
                    ScanCallback onStopScan,
-                   ResetCallback onResetProfiles)
+                   ResetCallback onResetProfiles,
+                   ApplyCallback onApply = nullptr)
         : onStartScan_(std::move(onStartScan)),
           onStopScan_(std::move(onStopScan)),
-          onResetProfiles_(std::move(onResetProfiles)) {
+          onResetProfiles_(std::move(onResetProfiles)),
+          onApply_(std::move(onApply)) {
         addAndMakeVisible(scanSourceBtn_);
         addAndMakeVisible(scanRefBtn_);
         addAndMakeVisible(resetBtn_);
@@ -66,10 +69,21 @@ public:
 
         blendAttachment_ = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(
             apvts, params::kMatchBlendId, blendSlider_);
+        blendSlider_.onValueChange = [this] {
+            if (inBlendCallback_) return;
+            inBlendCallback_ = true;
+            if (onApply_) onApply_(false);
+            inBlendCallback_ = false;
+        };
         modeAttachment_ = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment>(
             apvts, params::kMatchModeId, modeBox_);
-        applyAttachment_ = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(
-            apvts, params::kMatchApplyId, applyBtn_);
+
+        applyBtn_.onClick = [this] {
+            if (onApply_) onApply_(true);
+        };
+        modeBox_.onChange = [this] {
+            if (onApply_) onApply_(false);
+        };
 
         statusLabel_.setText("Idle", juce::dontSendNotification);
         statusLabel_.setJustificationType(juce::Justification::centredRight);
@@ -149,6 +163,7 @@ private:
     ScanCallback onStartScan_;
     ScanCallback onStopScan_;
     ResetCallback onResetProfiles_;
+    ApplyCallback onApply_;
 
     juce::TextButton scanSourceBtn_ { "Scan Source" };
     juce::TextButton scanRefBtn_    { "Scan Ref" };
@@ -162,6 +177,7 @@ private:
     std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> modeAttachment_;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> applyAttachment_;
 
+    bool inBlendCallback_ = false;
     uint32_t lastVersion_ = 0;
     ScanMode lastMode_ = ScanMode::Idle;
 };
