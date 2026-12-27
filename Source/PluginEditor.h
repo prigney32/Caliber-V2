@@ -16,6 +16,7 @@ public:
                           float sliderPos, float rotaryStartAngle, float rotaryEndAngle,
                           juce::Slider&) override;
 
+    void drawToggleButton(juce::Graphics&, juce::ToggleButton&, bool, bool) override;
     void drawButtonBackground(juce::Graphics&, juce::Button&, const juce::Colour& backgroundColour,
                               bool shouldDrawButtonAsHighlighted, bool shouldDrawButtonAsDown) override;
 
@@ -173,6 +174,7 @@ public:
     ~CaliberV2AudioProcessorEditor() override;
 
     void paint(juce::Graphics&) override;
+    void paintOverChildren(juce::Graphics& g) override;
     void resized() override;
 
 private:
@@ -205,9 +207,9 @@ private:
     int selectedEqBand = 1;
 
     // Top Navigation & Studio Toolbar Controls
-    juce::TextButton tabRackBtn    { "EQ" };
-    juce::TextButton tabDynBtn   { "DYNAMICS" };
-    juce::TextButton tabScopeBtn   { "Loudness & Scope" };
+    juce::TextButton tabRackBtn    { "PAGE 1: EQ" };
+    juce::TextButton tabDynBtn   { "PAGE 3: DYNAMICS" };
+    juce::TextButton tabScopeBtn   { "PAGE 2: SCOPE" };
     juce::TextButton bgPickerBtn   { "Background..." };
     juce::TextButton auditionBtn   { "Audition" };
     juce::TextButton liveInBtn     { "Live In" };
@@ -256,7 +258,7 @@ private:
 
     // Module Power & Utility Toggles
     juce::ToggleButton eqPowerBtn   { "01. Multi-Band EQ" };
-    juce::ToggleButton compPowerBtn { "02. Glue Compressor" };
+    juce::ToggleButton compPowerBtn { "02. Glue Comp" };
     juce::ToggleButton satPowerBtn  { "03. Harmonic Exciter" };
     juce::ToggleButton imgPowerBtn  { "04. M/S Imager" };
     juce::ToggleButton limPowerBtn  { "05. True-Peak Limiter" };

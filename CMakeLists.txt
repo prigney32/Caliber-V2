@@ -40,7 +40,25 @@ juce_add_plugin(CaliberV2
 
 juce_add_binary_data(CalibreMasterAssets
     SOURCES
-        Assets/background.jpg
+        
+        Assets/Hardware3D/brushed_gunmetal_tile.png
+        Assets/Hardware3D/hex_screw.png
+        Assets/Hardware3D/knob_amber_64.png
+        Assets/Hardware3D/knob_cyan_64.png
+        Assets/Hardware3D/vu_gr_faceplate.png
+        Assets/Hardware3D/chassis_page1_eq.png
+        Assets/Hardware3D/chassis_page2_scope.png
+        Assets/Hardware3D/chassis_page3_dynamics.png
+        Assets/Hardware3D/rack_bay_frame_9slice.png
+        Assets/Hardware3D/scope_glass_bezel_9slice.png
+        Assets/Hardware3D/compliance_plate_9slice.png
+        Assets/Hardware3D/toggle_off.png
+        Assets/Hardware3D/toggle_on.png
+        Assets/Hardware3D/btn_off.png
+        Assets/Hardware3D/btn_hover.png
+        Assets/Hardware3D/btn_on_cyan.png
+        Assets/Hardware3D/btn_on_amber.png
+Assets/background.jpg
         Assets/logo.jpg
         Assets/inter.ttf
         Assets/jetbrains_mono.ttf

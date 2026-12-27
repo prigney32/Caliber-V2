@@ -2988,6 +2988,23 @@ void CaliberV2AudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
             v2DynGainDb[b].store(v2DynOut[b].dynamicGainDb, std::memory_order_relaxed);
     }
     scanWorker.pushAudioSamples(buffer);
+
+    // Studio menu Mid/Side audition (0=Stereo, 1=Mid, 2=Side)
+    {
+        const int monMode = uiMonitorMode.load();
+        if (monMode != 0 && buffer.getNumChannels() >= 2)
+        {
+            auto* l = buffer.getWritePointer(0);
+            auto* r = buffer.getWritePointer(1);
+            for (int i = 0; i < buffer.getNumSamples(); ++i)
+            {
+                const float mid  = 0.5f * (l[i] + r[i]);
+                const float side = 0.5f * (l[i] - r[i]);
+                if (monMode == 1) { l[i] = mid;  r[i] = mid; }
+                else              { l[i] = side; r[i] = -side; }
+            }
+        }
+    }
 }
 
 juce::AudioProcessorEditor* CaliberV2AudioProcessor::createEditor()

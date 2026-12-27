@@ -272,7 +272,8 @@ public:
     std::atomic<int>   uiSelectedEqBand   { 1 };
     std::atomic<int>   uiEditorWidth      { 1360 };
     std::atomic<int>   uiEditorHeight     { 865 };
-    std::atomic<int>   uiBgMode           { 0 }; // 0=Default, 1=Obsidian, 2=Custom file
+    std::atomic<int>   uiBgMode           { 0 }; // 0..5=Chassis finishes, 6=Custom file
+    std::atomic<int>   uiMonitorMode      { 0 }; // 0=Stereo, 1=Mid, 2=Side
     std::atomic<bool>  uiShowPreSpectrum  { true };
     juce::String       uiBgImagePath;
     std::atomic<int>   uiEqPresetId       { 0 };
