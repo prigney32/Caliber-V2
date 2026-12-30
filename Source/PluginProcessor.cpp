@@ -762,6 +762,11 @@ CaliberV2AudioProcessor::CaliberV2AudioProcessor()
     slotStateB = apvts.copyState();
 }
 
+CaliberV2AudioProcessor::~CaliberV2AudioProcessor()
+{
+    if (aliveFlag)
+        aliveFlag->store(false, std::memory_order_release);
+}
 juce::AudioProcessorValueTreeState::ParameterLayout
 CaliberV2AudioProcessor::createParameterLayout()
 {
@@ -1152,28 +1157,16 @@ void CaliberV2AudioProcessor::syncScanWorkerBandFrequencies() noexcept
 
 void CaliberV2AudioProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
 {
-    scanWorker.prepare(sampleRate, 128);
-    dynamicEqHelper.prepare(sampleRate);
-    {
-        std::array<float, calibre::v2::kNumDynBands> initFreqs {};
-        const int count = std::min(kNumEqBands, calibre::v2::kNumDynBands);
-        for (int i = 0; i < count; ++i)
-            if (auto* raw = apvts.getRawParameterValue(eqParamId(i, "Freq")))
-                initFreqs[static_cast<size_t>(i)] = raw->load();
-        for (int i = count; i < calibre::v2::kNumDynBands; ++i)
-            initFreqs[static_cast<size_t>(i)] = 1000.0f;
-        v2BandDetectors.prepare(sampleRate, initFreqs);
-    }
-    syncScanWorkerBandFrequencies();
     const double sr = sampleRate > 1000.0 ? sampleRate : 48000.0;
     currentSampleRate.store(sr);
+    maxPreparedBlockSize = std::max(512, samplesPerBlock);
     lufsHopTargetSamples = std::max(1, static_cast<int>(std::round(sr * 0.1)));
 
     if (!hasCustomRefFile.load())
         buildSyntheticReferenceMix(sr);
 
-    juce::dsp::ProcessSpec stereoSpec { sr, static_cast<juce::uint32>(samplesPerBlock), 2 };
-    juce::dsp::ProcessSpec monoSpec   { sr, static_cast<juce::uint32>(samplesPerBlock), 1 };
+    juce::dsp::ProcessSpec stereoSpec { sr, static_cast<juce::uint32>(maxPreparedBlockSize), 2 };
+    juce::dsp::ProcessSpec monoSpec   { sr, static_cast<juce::uint32>(maxPreparedBlockSize), 1 };
 
     eqHp64.reset();
     eqSoloFilter64.reset();
@@ -1188,6 +1181,7 @@ void CaliberV2AudioProcessor::prepareToPlay(double sampleRate, int samplesPerBlo
         eqBands64[idx].reset();
         eqMidBands64[idx].reset();
         eqSideBands64[idx].reset();
+        eqDynDet64[idx].reset();
         eqDynDetFilters[idx].prepare(monoSpec);
         eqDynEnvDb[idx] = -96.0f;
         lastEqFreq[idx] = -1.0f;
@@ -1197,41 +1191,79 @@ void CaliberV2AudioProcessor::prepareToPlay(double sampleRate, int samplesPerBlo
     }
     lastHpFreq = -1.0f;
 
-    satOversampling.initProcessing(static_cast<size_t>(samplesPerBlock));
+    satOversampling.initProcessing(static_cast<size_t>(maxPreparedBlockSize));
     satOversampling.reset();
     satToneFilter.prepare(stereoSpec);
+    satTone64.reset();
     lastSatTone = -999.0f;
 
     sideMonoMakerHp.prepare(monoSpec);
     sideAirTilt.prepare(monoSpec);
+    sideMonoMaker64.reset();
+    sideAirTilt64.reset();
     lastMmFreq   = -1.0f;
     lastSideTilt = -999.0f;
+    imgSideLowState = 0.0f;
+    imgMidFast = 0.0f;
+    imgMidSlow = 0.0f;
+    imgCorrLR  = 0.0f;
+    imgCorrLL  = 1e-6f;
+    imgCorrRR  = 1e-6f;
 
-    limOversampling.initProcessing(static_cast<size_t>(samplesPerBlock));
+    limOversampling.initProcessing(static_cast<size_t>(maxPreparedBlockSize));
     limOversampling.reset();
     limDelaySamples = juce::jlimit(64, kMaxLookaheadSamples - 1, static_cast<int>(std::round(sr * 4.0 * 0.003)));
     limDelayL.fill(0.0f);
     limDelayR.fill(0.0f);
-    limDelayPos = 0;
+    limDelayPos   = 0;
+    limDequeHead  = 0;
+    limDequeTail  = 0;
+    limSampleTick = 0;
+
+    const float nyqSafe = static_cast<float>(sr * 0.45);
+    lastLiveSr = sr;
+    for (size_t b = 0; b < 8; ++b)
+    {
+        const float safeBandHz = juce::jlimit(20.0f, nyqSafe, kTonalZoneFreqs[b]);
+        tpBandPass[b].coefficients   = juce::dsp::IIR::Coefficients<float>::makeBandPass(sr, safeBandHz, 1.8f);
+        tpBandPass[b].reset();
+        liveBandPass[b].coefficients = juce::dsp::IIR::Coefficients<float>::makeBandPass(sr, safeBandHz, 1.8f);
+        liveBandPass[b].reset();
+    }
+
+    scanWorker.prepare(sr, 128);
+    dynamicEqHelper.prepare(sr);
+    {
+        std::array<float, calibre::v2::kNumDynBands> initFreqs {};
+        const int count = std::min(kNumEqBands, calibre::v2::kNumDynBands);
+        for (int i = 0; i < count; ++i)
+            if (auto* raw = apvts.getRawParameterValue(eqParamId(i, "Freq")))
+                initFreqs[static_cast<size_t>(i)] = raw->load();
+        for (int i = count; i < calibre::v2::kNumDynBands; ++i)
+            initFreqs[static_cast<size_t>(i)] = 1000.0f;
+        v2BandDetectors.prepare(sr, initFreqs);
+    }
+    syncScanWorkerBandFrequencies();
 
     kShelf64.reset();
     kHp64.reset();
-    auto kShelfCoeff = juce::dsp::IIR::Coefficients<float>::makeHighShelf(
-        sr, 1681.97f, 0.71f, juce::Decibels::decibelsToGain(4.0f));
-    auto kHpCoeff = juce::dsp::IIR::Coefficients<float>::makeHighPass(sr, 38.14f, 0.5f);
-    kShelf64.setFromJuceCoeffs(*kShelfCoeff);
-    kHp64.setFromJuceCoeffs(*kHpCoeff);
+    kShelf64.setHighShelf64(sr, 1681.97, 0.71, juce::Decibels::decibelsToGain(4.0));
+    kHp64.setHighPass64(sr, 38.14, 0.5);
 
-    dryScratchBuffer.setSize(2, samplesPerBlock);
-    preBypassBuffer.setSize(2, samplesPerBlock);
+    chunkWorkBuffer.setSize(2, maxPreparedBlockSize, false, true, true);
+    dryScratchBuffer.setSize(2, maxPreparedBlockSize, false, true, true);
+    preBypassBuffer.setSize(2, maxPreparedBlockSize, false, true, true);
 
     compEnvDb = -96.0f;
     compFastEnvDb = -96.0f;
     compEnvDbR = -96.0f;
     compFastEnvDbR = -96.0f;
     limEnvGain = 1.0f;
-    ditherErrL = 0.0f;
-    ditherErrR = 0.0f;
+    dcR_xL = 0.0; dcR_yL = 0.0; dcR_xR = 0.0; dcR_yR = 0.0;
+    ditherErrL = 0.0f;  ditherErrR = 0.0f;
+    ditherErr2L = 0.0f; ditherErr2R = 0.0f;
+    prevL = { 0.0f, 0.0f, 0.0f };
+    prevR = { 0.0f, 0.0f, 0.0f };
     preEnergySmooth = 1e-6;
     postEnergySmooth = 1e-6;
     autoGainSmoothDb = 0.0f;
@@ -1242,7 +1274,6 @@ void CaliberV2AudioProcessor::prepareToPlay(double sampleRate, int samplesPerBlo
     const int osLat = static_cast<int>(std::round(satOversampling.getLatencyInSamples() + limOversampling.getLatencyInSamples()));
     setLatencySamples(osLat + (laOn ? (limDelaySamples / 4) : 0));
 }
-
 void CaliberV2AudioProcessor::releaseResources()
 {
     satOversampling.reset();
@@ -1624,7 +1655,7 @@ void CaliberV2AudioProcessor::copyLatestScopeSamples(
 
 void CaliberV2AudioProcessor::updateFilters()
 {
-    const double sr = currentSampleRate.load();
+    const double sr = currentSampleRate.load() > 1000.0 ? currentSampleRate.load() : 48000.0;
     const float nyquistLimit = static_cast<float>(sr * 0.47);
 
     const bool hpOn = apvts.getRawParameterValue("hpEnabled")->load() > 0.5f;
@@ -1632,16 +1663,14 @@ void CaliberV2AudioProcessor::updateFilters()
         hpOn ? apvts.getRawParameterValue("hpFreq")->load() : 10.0f);
     if (std::abs(hpFreq - lastHpFreq) > 0.01f)
     {
-        auto c = juce::dsp::IIR::Coefficients<float>::makeHighPass(sr, hpFreq, 0.707f);
-        eqHp64.setFromJuceCoeffs(*c);
+        eqHp64.setHighPass64(sr, static_cast<double>(hpFreq), 0.7071067811865476);
         lastHpFreq = hpFreq;
     }
 
     const float scFreq = juce::jlimit(20.0f, nyquistLimit, apvts.getRawParameterValue("compScFreq")->load());
     if (std::abs(scFreq - lastCompScFreq) > 0.05f)
     {
-        auto scC = juce::dsp::IIR::Coefficients<float>::makeHighPass(sr, scFreq, 0.707f);
-        compScHp64.setFromJuceCoeffs(*scC);
+        compScHp64.setHighPass64(sr, static_cast<double>(scFreq), 0.7071067811865476);
         lastCompScFreq = scFreq;
     }
 
@@ -1671,21 +1700,19 @@ void CaliberV2AudioProcessor::updateFilters()
             || std::abs(q - lastEqQ[idx]) > 0.005f
             || type != lastEqType[idx])
         {
-            const float gainLin = juce::Decibels::decibelsToGain(effectiveGainDb);
-            juce::dsp::IIR::Coefficients<float>::Ptr coeff;
-            if (type == 0)
-                coeff = juce::dsp::IIR::Coefficients<float>::makeLowShelf(sr, freq, 0.707f, gainLin);
-            else if (type == 2)
-                coeff = juce::dsp::IIR::Coefficients<float>::makeHighShelf(sr, freq, 0.707f, gainLin);
-            else
-                coeff = juce::dsp::IIR::Coefficients<float>::makePeakFilter(sr, freq, q, gainLin);
-
-            eqBands64[idx].setFromJuceCoeffs(*coeff);
-            eqMidBands64[idx].setFromJuceCoeffs(*coeff);
-            eqSideBands64[idx].setFromJuceCoeffs(*coeff);
+            const double gainLin = juce::Decibels::decibelsToGain(static_cast<double>(effectiveGainDb));
+            auto setBandCoeffs = [&](Biquad64& bq)
+            {
+                if (type == 0)      bq.setLowShelf64 (sr, static_cast<double>(freq), 0.7071067811865476, gainLin);
+                else if (type == 2) bq.setHighShelf64(sr, static_cast<double>(freq), 0.7071067811865476, gainLin);
+                else                bq.setPeaking64  (sr, static_cast<double>(freq), static_cast<double>(q), gainLin);
+            };
+            setBandCoeffs(eqBands64[idx]);
+            setBandCoeffs(eqMidBands64[idx]);
+            setBandCoeffs(eqSideBands64[idx]);
 
             if (std::abs(freq - lastEqFreq[idx]) > 0.05f || std::abs(q - lastEqQ[idx]) > 0.005f)
-                eqDynDetFilters[idx].coefficients = juce::dsp::IIR::Coefficients<float>::makeBandPass(sr, freq, std::max(0.7f, q));
+                eqDynDet64[idx].setBandPass64(sr, static_cast<double>(freq), std::max(0.7, static_cast<double>(q)));
 
             lastEqFreq[idx] = freq;
             lastEqGain[idx] = effectiveGainDb;
@@ -1697,8 +1724,8 @@ void CaliberV2AudioProcessor::updateFilters()
     const float satTone = apvts.getRawParameterValue("satTone")->load();
     if (std::abs(satTone - lastSatTone) > 0.01f)
     {
-        *satToneFilter.state = *juce::dsp::IIR::Coefficients<float>::makeHighShelf(
-            sr, 3200.0f, 0.707f, juce::Decibels::decibelsToGain(satTone));
+        satTone64.setHighShelf64(sr, std::min(3200.0, sr * 0.45), 0.7071067811865476,
+                                 juce::Decibels::decibelsToGain(static_cast<double>(satTone)));
         lastSatTone = satTone;
     }
 
@@ -1708,17 +1735,16 @@ void CaliberV2AudioProcessor::updateFilters()
     const float sideTilt = apvts.getRawParameterValue("sideTilt")->load();
     if (std::abs(mmFreq - lastMmFreq) > 0.05f)
     {
-        sideMonoMakerHp.coefficients = juce::dsp::IIR::Coefficients<float>::makeHighPass(sr, mmFreq, 0.707f);
+        sideMonoMaker64.setHighPass64(sr, static_cast<double>(mmFreq), 0.7071067811865476);
         lastMmFreq = mmFreq;
     }
     if (std::abs(sideTilt - lastSideTilt) > 0.01f)
     {
-        sideAirTilt.coefficients = juce::dsp::IIR::Coefficients<float>::makeHighShelf(
-            sr, 1800.0f, 0.707f, juce::Decibels::decibelsToGain(sideTilt));
+        sideAirTilt64.setHighShelf64(sr, std::min(1800.0, sr * 0.45), 0.7071067811865476,
+                                     juce::Decibels::decibelsToGain(static_cast<double>(sideTilt)));
         lastSideTilt = sideTilt;
     }
 }
-
 float CaliberV2AudioProcessor::applySaturationSample(float x, int mode, float driveNorm)
 {
     const float amount = std::max(0.01f, driveNorm * 6.5f);
@@ -1851,12 +1877,14 @@ void CaliberV2AudioProcessor::startOrStopTrackPrintScan()
     }
 
     const double sr = currentSampleRate.load() > 1000.0 ? currentSampleRate.load() : 48000.0;
+    const float nyqSafe = static_cast<float>(sr * 0.45);
     for (size_t b = 0; b < 8; ++b)
     {
+        const float safeHz = juce::jlimit(20.0f, nyqSafe, kTonalZoneFreqs[b]);
         tpBandSum[b] = 0.0;
-        tpBandPass[b].coefficients = juce::dsp::IIR::Coefficients<float>::makeBandPass(sr, kTonalZoneFreqs[b], 1.8f);
+        tpBandPass[b].coefficients = juce::dsp::IIR::Coefficients<float>::makeBandPass(sr, safeHz, 1.8f);
         tpBandPass[b].reset();
-        liveBandPass[b].coefficients = juce::dsp::IIR::Coefficients<float>::makeBandPass(sr, kTonalZoneFreqs[b], 1.8f);
+        liveBandPass[b].coefficients = juce::dsp::IIR::Coefficients<float>::makeBandPass(sr, safeHz, 1.8f);
         liveBandPass[b].reset();
     }
     tpSamplesAccum = 0;
@@ -2013,9 +2041,20 @@ void CaliberV2AudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
     }
 
     juce::ScopedNoDenormals noDenormals;
-    const int numSamples = buffer.getNumSamples();
-    if (buffer.getNumChannels() < 2 || numSamples == 0)
+    const int numChannels = buffer.getNumChannels();
+    const int totalSamples = buffer.getNumSamples();
+    if (numChannels < 2 || totalSamples <= 0)
+    {
+        if (numChannels == 1 && totalSamples > 0)
+        {
+            auto* ch0 = buffer.getWritePointer(0);
+            for (int i = 0; i < totalSamples; ++i)
+                if (!std::isfinite(ch0[i])) ch0[i] = 0.0f;
+        }
         return;
+    }
+    for (int ch = 2; ch < numChannels; ++ch)
+        buffer.clear(ch, 0, totalSamples);
 
     if (resetMetersFlag.exchange(false))
     {
@@ -2031,20 +2070,21 @@ void CaliberV2AudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
         smoothPeakR = -96.0f;
     }
 
-    if (dryScratchBuffer.getNumSamples() < numSamples)
-        dryScratchBuffer.setSize(2, numSamples, false, false, true);
-    if (preBypassBuffer.getNumSamples() < numSamples)
-        preBypassBuffer.setSize(2, numSamples, false, false, true);
-
-    // In Standalone mode, mute live hardware input preamps unless Audition or Live In is active
     const bool playRef = !isExportingOffline.load() && auditionPlaying.load();
     const bool liveIn  = liveInputEnabled.load();
     if (wrapperType == wrapperType_Standalone && !playRef && !liveIn && !isExportingOffline.load())
-    {
         buffer.clear();
+
+    {
+        auto* inL = buffer.getWritePointer(0);
+        auto* inR = buffer.getWritePointer(1);
+        for (int i = 0; i < totalSamples; ++i)
+        {
+            if (!std::isfinite(inL[i])) inL[i] = 0.0f;
+            if (!std::isfinite(inR[i])) inR[i] = 0.0f;
+        }
     }
 
-    // Feed built-in reference mix or loaded audio file with automatic sample-rate adaptation
     if (playRef)
     {
         const juce::SpinLock::ScopedTryLockType sl(refBufferLock);
@@ -2057,15 +2097,15 @@ void CaliberV2AudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
             const auto* refR = referenceBuffer.getReadPointer(1);
             auto* dstL = buffer.getWritePointer(0);
             auto* dstR = buffer.getWritePointer(1);
-
             const double pi = juce::MathConstants<double>::pi;
-            for (int i = 0; i < numSamples; ++i)
+
+            for (int i = 0; i < totalSamples; ++i)
             {
                 const int center = static_cast<int>(std::floor(referenceReadPos));
                 const double frac = referenceReadPos - static_cast<double>(center);
                 if (std::abs(frac) < 1e-7)
                 {
-                    const int idx = center % refLen;
+                    const int idx = ((center % refLen) + refLen) % refLen;
                     dstL[i] = refL[idx];
                     dstR[i] = refR[idx];
                 }
@@ -2076,17 +2116,16 @@ void CaliberV2AudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
                     {
                         const double x = frac - static_cast<double>(tap);
                         const double pix = pi * x;
-                        const double w = (std::sin(pix) / pix) * (std::sin(pix * 0.25) / (pix * 0.25));
-                        const int sIdx = (center + tap + refLen) % refLen;
+                        const double w = (std::abs(pix) < 1e-9) ? 1.0 : ((std::sin(pix) / pix) * (std::sin(pix * 0.25) / (pix * 0.25)));
+                        const int sIdx = (((center + tap) % refLen) + refLen) % refLen;
                         accL += w * static_cast<double>(refL[sIdx]);
                         accR += w * static_cast<double>(refR[sIdx]);
                         wSum += w;
                     }
-                    const double invW = wSum > 1e-9 ? (1.0 / wSum) : 1.0;
+                    const double invW = std::abs(wSum) > 1e-9 ? (1.0 / wSum) : 1.0;
                     dstL[i] = static_cast<float>(accL * invW);
                     dstR[i] = static_cast<float>(accR * invW);
                 }
-
                 referenceReadPos += stepRatio;
                 if (referenceReadPos >= static_cast<double>(refLen))
                     referenceReadPos = std::fmod(referenceReadPos, static_cast<double>(refLen));
@@ -2095,887 +2134,646 @@ void CaliberV2AudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
         }
     }
 
-    updateFilters();
-
-    const double sr = currentSampleRate.load();
-    const bool bypassed  = apvts.getRawParameterValue("globalBypass")->load() > 0.5f;
+    const double sr = currentSampleRate.load() > 1000.0 ? currentSampleRate.load() : 48000.0;
+    const bool refBypass = playRef && referenceListen.load();
+    const bool bypassed  = refBypass || (apvts.getRawParameterValue("globalBypass")->load() > 0.5f);
     const bool autoGain  = apvts.getRawParameterValue("autoGainMatch")->load() > 0.5f;
     const bool deltaSolo = apvts.getRawParameterValue("deltaSolo")->load() > 0.5f;
     const bool laEnabled = apvts.getRawParameterValue("limLookahead")->load() > 0.5f;
 
     const int osLat = static_cast<int>(std::round(satOversampling.getLatencyInSamples() + limOversampling.getLatencyInSamples()));
-    setLatencySamples(osLat + (laEnabled ? (limDelaySamples / 4) : 0));
-
-    const float inGain = juce::Decibels::decibelsToGain(apvts.getRawParameterValue("inGain")->load());
-    const float polarity = apvts.getRawParameterValue("phaseInvert")->load() > 0.5f ? -1.0f : 1.0f;
-    const bool monoCheck = apvts.getRawParameterValue("monoCheck")->load() > 0.5f;
-    const bool swapLR = apvts.getRawParameterValue("swapLR")->load() > 0.5f;
-
-    {
-        auto* l = buffer.getWritePointer(0);
-        auto* r = buffer.getWritePointer(1);
-        const float g = inGain * polarity;
-        for (int i = 0; i < numSamples; ++i)
-        {
-            float sl = l[i] * g;
-            float srSample = r[i] * g;
-            if (monoCheck)
-            {
-                const float m = 0.5f * (sl + srSample);
-                sl = m;
-                srSample = m;
-            }
-            else if (swapLR)
-            {
-                std::swap(sl, srSample);
-            }
-            l[i] = sl;
-            r[i] = srSample;
-        }
-    }
-
-    preBypassBuffer.copyFrom(0, 0, buffer, 0, 0, numSamples);
-    preBypassBuffer.copyFrom(1, 0, buffer, 1, 0, numSamples);
+    const int desiredLatency = osLat + (laEnabled ? (limDelaySamples / 4) : 0);
+    if (getLatencySamples() != desiredLatency)
+        setLatencySamples(desiredLatency);
 
     float compGrBlockMin = 0.0f;
-    float limGrBlockMin = 0.0f;
-
-    if (!bypassed)
-    {
-        juce::dsp::AudioBlock<float> block(buffer);
-        juce::dsp::ProcessContextReplacing<float> context(block);
-
-        // 01. 64-Bit 7-Band Parametric EQ + Sub HPF (Stereo / Mid / Side + Dynamic EQ + Band Solo)
-        const int soloBand = static_cast<int>(apvts.getRawParameterValue("eqSoloBand")->load());
-        if (soloBand >= 1 && soloBand <= 8 && apvts.getRawParameterValue("eqEnabled")->load() > 0.5f)
-        {
-            const float nyq = static_cast<float>(sr * 0.47);
-            float sFreq = 1000.0f;
-            float sQ    = 2.0f;
-            int   sMs   = 0;
-
-            if (soloBand == 1)
-            {
-                sFreq = juce::jlimit(20.0f, nyq, apvts.getRawParameterValue("hpFreq")->load());
-                sQ    = 0.707f;
-            }
-            else
-            {
-                const int bIdx = soloBand - 2;
-                sFreq = juce::jlimit(20.0f, nyq, apvts.getRawParameterValue(eqParamId(bIdx, "Freq"))->load());
-                sQ    = std::max(0.7f, apvts.getRawParameterValue(eqParamId(bIdx, "Q"))->load());
-                sMs   = static_cast<int>(apvts.getRawParameterValue(eqParamId(bIdx, "Ms"))->load());
-            }
-
-            if (soloBand != lastSoloBand || std::abs(sFreq - lastSoloFreq) > 0.05f || std::abs(sQ - lastSoloQ) > 0.005f)
-            {
-                auto sc = (soloBand == 1)
-                    ? juce::dsp::IIR::Coefficients<float>::makeHighPass(sr, sFreq, sQ)
-                    : juce::dsp::IIR::Coefficients<float>::makeBandPass(sr, sFreq, sQ);
-                eqSoloFilter64.setFromJuceCoeffs(*sc);
-                lastSoloBand = soloBand;
-                lastSoloFreq = sFreq;
-                lastSoloQ    = sQ;
-            }
-
-            auto* l = buffer.getWritePointer(0);
-            auto* r = buffer.getWritePointer(1);
-            for (int i = 0; i < numSamples; ++i)
-            {
-                if (sMs == 0)
-                {
-                    eqSoloFilter64.processStereo(l[i], r[i]);
-                }
-                else
-                {
-                    float mid  = 0.5f * (l[i] + r[i]);
-                    float side = 0.5f * (l[i] - r[i]);
-                    if (sMs == 1) { mid = eqSoloFilter64.processMono(mid); side = 0.0f; }
-                    else          { side = eqSoloFilter64.processMono(side); mid = 0.0f; }
-                    l[i] = mid + side;
-                    r[i] = mid - side;
-                }
-            }
-        }
-        else if (apvts.getRawParameterValue("eqEnabled")->load() > 0.5f)
-        {
-            auto* l = buffer.getWritePointer(0);
-            auto* r = buffer.getWritePointer(1);
-            for (int i = 0; i < numSamples; ++i)
-                eqHp64.processStereo(l[i], r[i]);
-
-            const float dynAtt = std::exp(-1.0f / static_cast<float>(sr * 0.015));
-            const float dynRel = std::exp(-1.0f / static_cast<float>(sr * 0.140));
-
-            for (int b = 0; b < kNumEqBands; ++b)
-            {
-                const auto idx = static_cast<size_t>(b);
-                const bool on = apvts.getRawParameterValue(eqParamId(b, "On"))->load() > 0.5f;
-                if (!on) continue;
-
-                const float dynAmt = apvts.getRawParameterValue(eqParamId(b, "Dyn"))->load();
-                if (std::abs(dynAmt) > 0.05f)
-                {
-                    for (int i = 0; i < numSamples; ++i)
-                    {
-                        const float mono = 0.5f * (l[i] + r[i]);
-                        const float det = std::abs(eqDynDetFilters[idx].processSample(mono));
-                        const float dDb = juce::Decibels::gainToDecibels(det, -96.0f);
-                        eqDynEnvDb[idx] = (dDb > eqDynEnvDb[idx])
-                            ? (dynAtt * eqDynEnvDb[idx] + (1.0f - dynAtt) * dDb)
-                            : (dynRel * eqDynEnvDb[idx] + (1.0f - dynRel) * dDb);
-                    }
-                }
-
-                const int msMode = static_cast<int>(apvts.getRawParameterValue(eqParamId(b, "Ms"))->load());
-                if (msMode == 0)
-                {
-                    for (int i = 0; i < numSamples; ++i)
-                        eqBands64[idx].processStereo(l[i], r[i]);
-                }
-                else
-                {
-                    for (int i = 0; i < numSamples; ++i)
-                    {
-                        float mid  = 0.5f * (l[i] + r[i]);
-                        float side = 0.5f * (l[i] - r[i]);
-                        if (msMode == 1) mid  = eqMidBands64[idx].processMono(mid);
-                        else             side = eqSideBands64[idx].processMono(side);
-                        l[i] = mid + side;
-                        r[i] = mid - side;
-                    }
-                }
-            }
-        }
-
-        // 02. Stereo-Linked Soft-Knee VCA Bus Compressor (Sidechain HPF + Program Auto-Release)
-        if (apvts.getRawParameterValue("compEnabled")->load() > 0.5f)
-        {
-            const float threshDb = apvts.getRawParameterValue("compThresh")->load();
-            const float ratio    = std::max(1.0f, apvts.getRawParameterValue("compRatio")->load());
-            const float attMs    = std::max(0.5f, apvts.getRawParameterValue("compAttack")->load());
-            const float relMs    = std::max(20.0f, apvts.getRawParameterValue("compRelease")->load());
-            const bool  autoRel  = apvts.getRawParameterValue("compAutoRel")->load() > 0.5f;
-            const float linkAmt  = juce::jlimit(0.0f, 1.0f, apvts.getRawParameterValue("compLink")->load() * 0.01f);
-            const float kneeDb   = std::max(0.0f, apvts.getRawParameterValue("compKnee")->load());
-            const float makeup   = juce::Decibels::decibelsToGain(apvts.getRawParameterValue("compMakeup")->load());
-            const float wet      = apvts.getRawParameterValue("compMix")->load() * 0.01f;
-            const float dry      = 1.0f - wet;
-
-            const float attCoeff     = std::exp(-1.0f / static_cast<float>(sr * (attMs * 0.001)));
-            const float slowRelCoeff = std::exp(-1.0f / static_cast<float>(sr * (relMs * 0.001)));
-            const float fastRelCoeff = std::exp(-1.0f / static_cast<float>(sr * 0.045));
-            const float halfKnee     = kneeDb * 0.5f;
-
-            auto* l = buffer.getWritePointer(0);
-            auto* r = buffer.getWritePointer(1);
-
-            auto calcGrDb = [threshDb, ratio, kneeDb, halfKnee](float envDb) -> float
-            {
-                const float overDb = envDb - threshDb;
-                if (kneeDb > 0.01f && overDb > -halfKnee && overDb < halfKnee)
-                {
-                    const float x = overDb + halfKnee;
-                    return -((1.0f - 1.0f / ratio) * (x * x)) / (2.0f * kneeDb);
-                }
-                if (overDb >= halfKnee)
-                    return -(overDb * (1.0f - 1.0f / ratio));
-                return 0.0f;
-            };
-
-            auto stepEnv = [attCoeff, slowRelCoeff, fastRelCoeff, autoRel, threshDb](float inDb, float& env, float& fastEnv)
-            {
-                if (inDb > env)
-                {
-                    env     = attCoeff * env     + (1.0f - attCoeff) * inDb;
-                    fastEnv = attCoeff * fastEnv + (1.0f - attCoeff) * inDb;
-                }
-                else
-                {
-                    fastEnv = fastRelCoeff * fastEnv + (1.0f - fastRelCoeff) * inDb;
-                    env     = slowRelCoeff * env     + (1.0f - slowRelCoeff) * inDb;
-                    if (autoRel)
-                    {
-                        // Program-dependent dual-stage release: deeper transient peaks recover faster
-                        const float crestOver = juce::jlimit(0.0f, 1.0f, (fastEnv - threshDb) / 12.0f);
-                        const float fastBlend = 0.25f + 0.35f * crestOver;
-                        env = (1.0f - fastBlend) * env + fastBlend * fastEnv;
-                    }
-                }
-            };
-
-            for (int i = 0; i < numSamples; ++i)
-            {
-                float scL = l[i], scR = r[i];
-                compScHp64.processStereo(scL, scR);
-                const float absL = std::abs(scL);
-                const float absR = std::abs(scR);
-                const float maxLR = std::max(absL, absR);
-
-                const float detL = absL + (maxLR - absL) * linkAmt;
-                const float detR = absR + (maxLR - absR) * linkAmt;
-
-                stepEnv(juce::Decibels::gainToDecibels(detL, -96.0f), compEnvDb,  compFastEnvDb);
-                stepEnv(juce::Decibels::gainToDecibels(detR, -96.0f), compEnvDbR, compFastEnvDbR);
-
-                const float grDbL = calcGrDb(compEnvDb);
-                const float grDbR = calcGrDb(compEnvDbR);
-                const float grMin = std::min(grDbL, grDbR);
-                if (grMin < compGrBlockMin)
-                    compGrBlockMin = grMin;
-
-                const float wetGainL = juce::Decibels::decibelsToGain(grDbL) * makeup;
-                const float wetGainR = juce::Decibels::decibelsToGain(grDbR) * makeup;
-                l[i] = l[i] * dry + (l[i] * wetGainL) * wet;
-                r[i] = r[i] * dry + (r[i] * wetGainR) * wet;
-            }
-        }
-
-        // 03. 4x Oversampled Harmonic Exciter
-        if (apvts.getRawParameterValue("satEnabled")->load() > 0.5f)
-        {
-            const int mode = static_cast<int>(apvts.getRawParameterValue("satMode")->load());
-            const float driveNorm = apvts.getRawParameterValue("satDrive")->load() * 0.01f;
-            const float wet = apvts.getRawParameterValue("satMix")->load() * 0.01f;
-            const float dry = 1.0f - wet;
-
-            dryScratchBuffer.copyFrom(0, 0, buffer, 0, 0, numSamples);
-            dryScratchBuffer.copyFrom(1, 0, buffer, 1, 0, numSamples);
-
-            auto osBlock = satOversampling.processSamplesUp(block);
-            const size_t osSamples = osBlock.getNumSamples();
-            for (size_t ch = 0; ch < osBlock.getNumChannels(); ++ch)
-            {
-                auto* ptr = osBlock.getChannelPointer(ch);
-                for (size_t i = 0; i < osSamples; ++i)
-                    ptr[i] = applySaturationSample(ptr[i], mode, driveNorm);
-            }
-            satOversampling.processSamplesDown(block);
-            satToneFilter.process(context);
-
-            // Auto-gain compensation tied to Drive so harmonic color is heard without loudness bias
-            const float satAutoGain = 1.0f / (1.0f + driveNorm * 0.45f);
-            for (int ch = 0; ch < 2; ++ch)
-            {
-                auto* dst = buffer.getWritePointer(ch);
-                const auto* srcDry = dryScratchBuffer.getReadPointer(ch);
-                for (int i = 0; i < numSamples; ++i)
-                    dst[i] = srcDry[i] * dry + (dst[i] * satAutoGain) * wet;
-            }
-        }
-
-        // 04. M/S Stereo Imager + Mono Maker
-        if (apvts.getRawParameterValue("imgEnabled")->load() > 0.5f)
-        {
-            const float width = apvts.getRawParameterValue("imgWidth")->load() * 0.01f;
-            auto* l = buffer.getWritePointer(0);
-            auto* r = buffer.getWritePointer(1);
-
-            // Next-level M/S Imager:
-            //  1) Dynamic Transient Focus (briefly anchors width on punchy Mid hits)
-            //  2) Split-Band Air Width (widens Side highs slightly more than Side mids)
-            //  3) Phase-Correlation Guard (prevents mono cancellation)
-            const float splitCoeff = std::exp(-2.0f * juce::MathConstants<float>::pi * 2200.0f / static_cast<float>(sr));
-            const float envFastC   = std::exp(-1.0f / (static_cast<float>(sr) * 0.004f));
-            const float envSlowC   = std::exp(-1.0f / (static_cast<float>(sr) * 0.045f));
-            const float corrCoeff  = 0.995f;
-
-            float sideLowState = 0.0f;
-            float midFast = 0.0f, midSlow = 0.0f;
-            float corrLR = 0.0f, corrLL = 1e-6f, corrRR = 1e-6f;
-
-            for (int i = 0; i < numSamples; ++i)
-            {
-                const float mid = 0.5f * (l[i] + r[i]);
-                float side = 0.5f * (l[i] - r[i]);
-                side = sideMonoMakerHp.processSample(side);
-                side = sideAirTilt.processSample(side);
-
-                // 1) Gentle Dynamic Transient Focus on Mid energy (keeps center punch without collapsing width)
-                const float absMid = std::abs(mid);
-                midFast = envFastC * midFast + (1.0f - envFastC) * absMid;
-                midSlow = envSlowC * midSlow + (1.0f - envSlowC) * absMid;
-                const float transient = juce::jlimit(0.0f, 1.0f, (midFast - midSlow) * 5.0f);
-                const float dynWidth  = (width > 1.0f)
-                    ? (1.0f + (width - 1.0f) * (1.0f - transient * 0.20f))
-                    : width;
-
-                // 2) Bold Split-band Air Width (2.2 kHz split + subtle side harmonic sheen)
-                sideLowState = splitCoeff * sideLowState + (1.0f - splitCoeff) * side;
-                const float sideHigh = side - sideLowState;
-                const float highBoost = (dynWidth > 1.0f) ? (dynWidth + (dynWidth - 1.0f) * 0.65f) : dynWidth;
-                const float sideAirDrive = (dynWidth > 1.0f) ? std::tanh(sideHigh * (1.0f + (dynWidth - 1.0f) * 0.8f)) : sideHigh;
-                const float shapedSide = sideLowState * dynWidth + sideAirDrive * highBoost;
-
-                float outL = mid + shapedSide;
-                float outR = mid - shapedSide;
-
-                // 3) Phase-correlation guard
-                corrLR = corrCoeff * corrLR + (1.0f - corrCoeff) * (outL * outR);
-                corrLL = corrCoeff * corrLL + (1.0f - corrCoeff) * (outL * outL);
-                corrRR = corrCoeff * corrRR + (1.0f - corrCoeff) * (outR * outR);
-                const float corr = corrLR / std::sqrt(std::max(1e-12f, corrLL * corrRR));
-                if (corr < 0.15f && width > 1.0f)
-                {
-                    const float guard = juce::jlimit(0.65f, 1.0f, 1.0f - (0.15f - corr) * 0.4f);
-                    outL = mid + shapedSide * guard;
-                    outR = mid - shapedSide * guard;
-                }
-
-                l[i] = outL;
-                r[i] = outR;
-            }
-        }
-
-        // 05. 4x Oversampled 3.0 ms Lookahead True-Peak Brickwall Maximizer
-        if (apvts.getRawParameterValue("limEnabled")->load() > 0.5f)
-        {
-            const float driveGain  = juce::Decibels::decibelsToGain(apvts.getRawParameterValue("limDrive")->load());
-            const float ceilingDb  = apvts.getRawParameterValue("limCeiling")->load();
-            const float ceilingLin = juce::Decibels::decibelsToGain(ceilingDb);
-            const float threshLin  = juce::Decibels::decibelsToGain(std::max(-24.0f, ceilingDb - 0.15f));
-            const float relMs      = std::max(10.0f, apvts.getRawParameterValue("limRelease")->load());
-            const double osSr      = sr * 4.0;
-            const float relCoeff   = std::exp(-1.0f / static_cast<float>(osSr * (relMs * 0.001)));
-            const float attCoeff   = laEnabled
-                ? std::exp(-1.0f / std::max(1.0f, static_cast<float>(limDelaySamples) * 0.35f))
-                : 0.0f;
-
-            auto osBlock = limOversampling.processSamplesUp(block);
-            const size_t osSamples = osBlock.getNumSamples();
-            auto* osL = osBlock.getChannelPointer(0);
-            auto* osR = osBlock.getChannelPointer(1);
-
-            for (size_t i = 0; i < osSamples; ++i)
-            {
-                // Pre-limiter 4x oversampled soft-clipper bounded strictly below ceilingLin
-                auto softClip = [threshLin, ceilingLin](float x) -> float
-                {
-                    const float ax = std::abs(x);
-                    if (ax <= threshLin) return x;
-                    const float span = std::max(1e-5f, ceilingLin - threshLin);
-                    const float over = (ax - threshLin) / std::max(threshLin, 1e-4f);
-                    const float shaped = threshLin + span * std::tanh(over);
-                    return (x >= 0.0f) ? shaped : -shaped;
-                };
-                const float inL = softClip(osL[i] * driveGain);
-                const float inR = softClip(osR[i] * driveGain);
-
-                float procL = inL;
-                float procR = inR;
-                float peak = std::max(std::abs(inL), std::abs(inR));
-
-                if (laEnabled && limDelaySamples > 1)
-                {
-                    const size_t dIdx = static_cast<size_t>(limDelayPos);
-                    procL = limDelayL[dIdx];
-                    procR = limDelayR[dIdx];
-                    limDelayL[dIdx] = inL;
-                    limDelayR[dIdx] = inR;
-                    limDelayPos = (limDelayPos + 1) % limDelaySamples;
-
-                    // Lookahead peak across the delay buffer so gain reduction anticipates transients
-                    float winPeak = peak;
-                    for (int k = 0; k < limDelaySamples; ++k)
-                    {
-                        const size_t idx = static_cast<size_t>(k);
-                        winPeak = std::max(winPeak, std::max(std::abs(limDelayL[idx]), std::abs(limDelayR[idx])));
-                    }
-                    peak = winPeak;
-                }
-
-                const float desiredGain = (peak > threshLin) ? (threshLin / std::max(peak, 1e-6f)) : 1.0f;
-
-                if (desiredGain < limEnvGain)
-                {
-                    limEnvGain = laEnabled
-                        ? std::min(desiredGain, attCoeff * limEnvGain + (1.0f - attCoeff) * desiredGain)
-                        : desiredGain;
-                }
-                else
-                {
-                    limEnvGain = relCoeff * limEnvGain + (1.0f - relCoeff) * desiredGain;
-                }
-
-                const float grDb = juce::Decibels::gainToDecibels(limEnvGain, -48.0f);
-                if (grDb < limGrBlockMin)
-                    limGrBlockMin = grDb;
-
-                osL[i] = applyBrickwallSample(procL * limEnvGain, ceilingLin);
-                osR[i] = applyBrickwallSample(procR * limEnvGain, ceilingLin);
-            }
-            limOversampling.processSamplesDown(block);
-
-            // Final post-downsampler brickwall guard against inter-sample reconstruction overshoot
-            for (int ch = 0; ch < static_cast<int>(juce::jmin<size_t>(2u, block.getNumChannels())); ++ch)
-            {
-                auto* data = block.getChannelPointer(ch);
-                for (size_t s = 0; s < block.getNumSamples(); ++s)
-                    data[s] = applyBrickwallSample(data[s], ceilingLin);
-            }
-        }
-    }
-
-    // Loudness-Matched Auto-Gain Compensation
-    double blockPreSq = 0.0, blockPostSq = 0.0;
-    {
-        const auto* preL = preBypassBuffer.getReadPointer(0);
-        const auto* preR = preBypassBuffer.getReadPointer(1);
-        const auto* outL = buffer.getReadPointer(0);
-        const auto* outR = buffer.getReadPointer(1);
-        for (int i = 0; i < numSamples; ++i)
-        {
-            blockPreSq  += 0.5 * (static_cast<double>(preL[i]) * preL[i] + static_cast<double>(preR[i]) * preR[i]);
-            blockPostSq += 0.5 * (static_cast<double>(outL[i]) * outL[i] + static_cast<double>(outR[i]) * outR[i]);
-        }
-    }
-    const double agAlpha = std::exp(-static_cast<double>(numSamples) / (sr * 0.4));
-    preEnergySmooth  = agAlpha * preEnergySmooth  + (1.0 - agAlpha) * (blockPreSq / numSamples);
-    postEnergySmooth = agAlpha * postEnergySmooth + (1.0 - agAlpha) * (blockPostSq / numSamples);
-
-    float targetAutoGainDb = 0.0f;
-    if (preEnergySmooth > 1e-7 && postEnergySmooth > 1e-7 && !bypassed)
-    {
-        const float deltaDb = static_cast<float>(10.0 * std::log10(std::max(1e-12, preEnergySmooth) / std::max(1e-12, postEnergySmooth)));
-        targetAutoGainDb = juce::jlimit(-18.0f, 12.0f, deltaDb);
-    }
-    autoGainSmoothDb = 0.85f * autoGainSmoothDb + 0.15f * targetAutoGainDb;
-    meterAutoGainDb.store(autoGainSmoothDb);
-
-    const float dimOffset = apvts.getRawParameterValue("dimEnabled")->load() > 0.5f ? -12.0f : 0.0f;
-    const float autoGainOffset = autoGain ? autoGainSmoothDb : 0.0f;
-    const float outGain = juce::Decibels::decibelsToGain(
-        apvts.getRawParameterValue("outGain")->load() + dimOffset + autoGainOffset);
-    buffer.applyGain(outGain);
-
-    // Delta Monitor Solo (Outputs Post - Pre difference signal)
-    if (deltaSolo && !bypassed)
-    {
-        const auto* preL = preBypassBuffer.getReadPointer(0);
-        const auto* preR = preBypassBuffer.getReadPointer(1);
-        auto* outL = buffer.getWritePointer(0);
-        auto* outR = buffer.getWritePointer(1);
-        for (int i = 0; i < numSamples; ++i)
-        {
-            outL[i] -= preL[i];
-            outR[i] -= preR[i];
-        }
-    }
-
-    // Mastering TPDF / Noise-Shaped Output Dithering (24-Bit or 16-Bit CD/Streaming)
-    // 25 Hz 1st-order Post-Limiter DC Blocker (removes asymmetric saturation/clipper DC offset)
-    {
-        const double srSafe = currentSampleRate.load() > 1000.0 ? currentSampleRate.load() : 48000.0;
-        const double dcCoeff = std::exp(-juce::MathConstants<double>::twoPi * 25.0 / srSafe);
-        auto* outL = buffer.getWritePointer(0);
-        auto* outR = buffer.getNumChannels() > 1 ? buffer.getWritePointer(1) : nullptr;
-        for (int i = 0; i < buffer.getNumSamples(); ++i)
-        {
-            const double xL = static_cast<double>(outL[i]);
-            dcR_yL = xL - dcR_xL + dcCoeff * dcR_yL;
-            dcR_xL = xL;
-            outL[i] = static_cast<float>(dcR_yL);
-            if (outR != nullptr)
-            {
-                const double xR = static_cast<double>(outR[i]);
-                dcR_yR = xR - dcR_xR + dcCoeff * dcR_yR;
-                dcR_xR = xR;
-                outR[i] = static_cast<float>(dcR_yR);
-            }
-        }
-    }
-
-    // Track Print V1: 8-band bandpass mastering scanner (active only while scanning)
-    if (trackPrintScanning.load())
-    {
-        const double srSafe = currentSampleRate.load() > 1000.0 ? currentSampleRate.load() : 48000.0;
-        const int scanMode = trackPrintScanMode.load();
-        const double scanSec = (scanMode == 1) ? 12.0 : 6.0;
-        const int targetSamples = (scanMode == 2) ? std::numeric_limits<int>::max() : static_cast<int>(srSafe * scanSec);
-        const auto* scanL = preBypassBuffer.getReadPointer(0);
-        const auto* scanR = preBypassBuffer.getNumChannels() > 1 ? preBypassBuffer.getReadPointer(1) : scanL;
-        for (int i = 0; i < numSamples; ++i)
-        {
-            const float mono = 0.5f * (scanL[i] + scanR[i]);
-            if (std::abs(mono) > 0.0012f) // ignore silence (~-58 dBFS)
-            {
-                for (size_t b = 0; b < 8; ++b)
-                    tpBandSum[b] += static_cast<double>(std::abs(tpBandPass[b].processSample(mono)));
-                const float lS = scanL[i];
-                const float rS = scanR[i];
-                const float midS = 0.5f * (lS + rS);
-                const float sideS = 0.5f * (lS - rS);
-                tpSumSqL += static_cast<double>(lS * lS);
-                tpSumSqR += static_cast<double>(rS * rS);
-                tpSumLR  += static_cast<double>(lS * rS);
-                tpMidSq  += static_cast<double>(midS * midS);
-                tpSideSq += static_cast<double>(sideS * sideS);
-                tpPeakLin = std::max(tpPeakLin, std::max(std::abs(lS), std::abs(rS)));
-                ++tpSamplesAccum;
-            }
-        }
-        if (scanMode == 2)
-            trackPrintProgress.store(static_cast<float>(tpSamplesAccum) / static_cast<float>(srSafe));
-        else
-            trackPrintProgress.store(juce::jlimit(0.0f, 1.0f, static_cast<float>(tpSamplesAccum) / static_cast<float>(std::max(1, targetSamples))));
-
-        if (scanMode != 2 && tpSamplesAccum >= targetSamples)
-        {
-            std::array<float, 8> avgDb {{ 0.0f }};
-            float meanDb = 0.0f;
-            for (size_t b = 0; b < 8; ++b)
-            {
-                const double avgLin = std::max(1e-6, tpBandSum[b] / static_cast<double>(std::max(1, tpSamplesAccum)));
-                avgDb[b] = static_cast<float>(20.0 * std::log10(avgLin));
-                meanDb += avgDb[b];
-            }
-            meanDb /= 8.0f;
-
-            // Compare normalized mix balance against Commercial Master (kTonalZones[0])
-            float refMean = 0.0f;
-            for (size_t b = 0; b < 8; ++b) refMean += kTonalZones[juce::jlimit(0, 119, tonalZoneIndex.load() - 1)].db[b];
-            refMean /= 8.0f;
-
-            for (size_t b = 0; b < 8; ++b)
-            {
-                const float refNorm = kTonalZones[juce::jlimit(0, 119, tonalZoneIndex.load() - 1)].db[b] - refMean;
-                const float mixNorm = avgDb[b] - meanDb;
-                trackPrintMixNorm[b] = mixNorm; trackPrintOffsetDb[b] = juce::jlimit(-4.5f, 4.5f, (refNorm - mixNorm));
-            }
-            trackPrintValid.store(true);
-            trackPrintScanning.store(false);
-            scanActiveEnabled.store(true);
-            applyTrackPrintToEq();
-        }
-    }
-
-
-    // Live Auto Real-Time Mastering Adaptation (~250ms window, silence freeze, smooth glide)
-    if ((liveAutoEnabled.load() || (scanActiveEnabled.load() && trackPrintValid.load())) && !trackPrintScanning.load())
-    {
-        const double curSr = currentSampleRate.load() > 1000.0 ? currentSampleRate.load() : 48000.0;
-        if (std::abs(curSr - lastLiveSr) > 1.0)
-        {
-            lastLiveSr = curSr;
-            for (size_t b = 0; b < 8; ++b)
-            {
-                liveBandPass[b].coefficients = juce::dsp::IIR::Coefficients<float>::makeBandPass(curSr, kTonalZoneFreqs[b], 1.8f);
-                liveBandPass[b].reset();
-            }
-            liveSamplesAccum = 0;
-            liveSumSqL = liveSumSqR = liveSumLR = 0.0;
-            liveMidSq = liveSideSq = 0.0;
-            livePeakLin = 0.0f;
-            for (size_t b = 0; b < 8; ++b) liveBandSum[b] = 0.0;
-        }
-        const int updateSamples = static_cast<int>(curSr * 0.25);
-        const auto* lPtr = preBypassBuffer.getReadPointer(0);
-        const auto* rPtr = preBypassBuffer.getNumChannels() > 1 ? preBypassBuffer.getReadPointer(1) : lPtr;
-
-        for (int i = 0; i < numSamples; ++i)
-        {
-            const float lS = lPtr[i];
-            const float rS = rPtr[i];
-            const float mono = 0.5f * (lS + rS);
-            if (std::abs(mono) > 0.0012f)
-            {
-                const float side = 0.5f * (lS - rS);
-                for (size_t b = 0; b < 8; ++b)
-                    liveBandSum[b] += static_cast<double>(std::abs(liveBandPass[b].processSample(mono)));
-                liveSumSqL += static_cast<double>(lS * lS);
-                liveSumSqR += static_cast<double>(rS * rS);
-                liveSumLR  += static_cast<double>(lS * rS);
-                liveMidSq  += static_cast<double>(mono * mono);
-                liveSideSq += static_cast<double>(side * side);
-                livePeakLin = std::max(livePeakLin, std::max(std::abs(lS), std::abs(rS)));
-                ++liveSamplesAccum;
-            }
-        }
-
-        if (liveSamplesAccum >= updateSamples)
-        {
-            const double invN = 1.0 / static_cast<double>(liveSamplesAccum);
-            const float amt   = juce::jlimit(0.0f, 1.0f, trackPrintMatchAmt.load());
-            const float slew  = 0.25f;
-
-            std::array<float, 8> avgDb {{ 0.0f }};
-            float meanDb = 0.0f;
-            for (size_t b = 0; b < 8; ++b)
-            {
-                const double avgLin = std::max(1e-6, liveBandSum[b] * invN);
-                avgDb[b] = static_cast<float>(20.0 * std::log10(avgLin));
-                meanDb += avgDb[b];
-            }
-            meanDb /= 8.0f;
-
-            float refMean = 0.0f;
-            for (size_t b = 0; b < 8; ++b) refMean += kTonalZones[juce::jlimit(0, 119, tonalZoneIndex.load() - 1)].db[b];
-            refMean /= 8.0f;
-
-            for (size_t b = 0; b < 8; ++b)
-            {
-                const float targetCurve = kTonalZones[juce::jlimit(0, 119, tonalZoneIndex.load() - 1)].db[b] - refMean;
-                const float liveMixNorm = avgDb[b] - meanDb;
-                const bool useScanBlueprint = !liveAutoEnabled.load() && scanActiveEnabled.load() && trackPrintValid.load();
-                const float inputNorm   = useScanBlueprint
-                    ? (0.70f * liveMixNorm + 0.30f * trackPrintMixNorm[b])
-                    : liveMixNorm;
-                const float targetOff   = juce::jlimit(-4.5f, 4.5f, targetCurve - inputNorm);
-                liveSmoothOffsetDb[b] += (targetOff - liveSmoothOffsetDb[b]) * slew;
-            }
-            pendingTrackPrintApply.store(true);
-
-            const double rmsLin = std::sqrt(std::max(1e-12, 0.5 * (liveSumSqL + liveSumSqR) * invN));
-            const float  rmsDb  = static_cast<float>(20.0 * std::log10(rmsLin));
-            const float  peakDb = static_cast<float>(20.0 * std::log10(std::max(1e-6f, livePeakLin)));
-            const float  crest  = juce::jlimit(3.0f, 24.0f, peakDb - rmsDb);
-
-            const double midRms  = std::sqrt(std::max(1e-12, liveMidSq * invN));
-            const double sideRms = std::sqrt(std::max(1e-12, liveSideSq * invN));
-            const float  widthRatio = static_cast<float>(sideRms / midRms);
-            const double corrDenom  = std::sqrt(std::max(1e-12, liveSumSqL * liveSumSqR));
-            const float  corr       = juce::jlimit(-1.0f, 1.0f, static_cast<float>(liveSumLR / corrDenom));
-
-            const float tCompThresh = juce::jlimit(-24.0f, -6.0f, rmsDb + 6.0f - (crest - 10.0f) * 0.40f * amt);
-            const float tCompRatio  = juce::jlimit(1.5f, 3.5f, 2.0f + (crest - 11.0f) * 0.10f * amt);
-            const float tCompMix    = juce::jlimit(25.0f, 100.0f, 65.0f + (crest - 10.0f) * 2.0f * amt);
-
-            const float airDeficit  = 0.5f * (liveSmoothOffsetDb[6] + liveSmoothOffsetDb[7]);
-            const float tSatDrive   = juce::jlimit(0.0f, 30.0f, (10.0f + std::max(0.0f, airDeficit) * 4.5f) * amt);
-            const float tSatMix     = juce::jlimit(10.0f, 45.0f, (20.0f + std::max(0.0f, airDeficit) * 5.0f) * amt);
-
-            float tWidth = 100.0f;
-            if (corr > 0.35f && widthRatio < 0.45f)
-                tWidth = 100.0f + juce::jlimit(0.0f, 15.0f, (0.45f - widthRatio) * 60.0f * amt);
-            else if (corr < 0.25f || widthRatio > 0.70f)
-                tWidth = 100.0f - juce::jlimit(0.0f, 15.0f, (widthRatio - 0.55f) * 40.0f * amt);
-            const float tMonoHz   = (corr < 0.30f) ? 140.0f : 95.0f;
-            const float tSideTilt = juce::jlimit(-1.5f, 2.0f, airDeficit * 0.35f * amt);
-
-            const float headroom  = -peakDb;
-            const float tLimDrive = juce::jlimit(0.0f, 7.5f, (std::max(0.0f, -9.5f - rmsDb) * 0.45f + std::max(0.0f, headroom) * 0.30f) * amt);
-
-            liveSmoothCompThresh += (tCompThresh - liveSmoothCompThresh) * slew;
-            liveSmoothCompRatio  += (tCompRatio  - liveSmoothCompRatio)  * slew;
-            liveSmoothCompMix    += (tCompMix    - liveSmoothCompMix)    * slew;
-            liveSmoothSatDrive   += (tSatDrive   - liveSmoothSatDrive)   * slew;
-            liveSmoothSatMix     += (tSatMix     - liveSmoothSatMix)     * slew;
-            liveSmoothImgWidth   += (tWidth      - liveSmoothImgWidth)   * slew;
-            liveSmoothMonoHz     += (tMonoHz     - liveSmoothMonoHz)     * slew;
-            liveSmoothSideTilt   += (tSideTilt   - liveSmoothSideTilt)   * slew;
-            liveSmoothLimDrive   += (tLimDrive   - liveSmoothLimDrive)   * slew;
-
-        // setParameterValue("compThresh",    liveSmoothCompThresh);
-        // setParameterValue("compRatio",     liveSmoothCompRatio);
-        // setParameterValue("compMix",       liveSmoothCompMix);
-        // setParameterValue("satDrive",      liveSmoothSatDrive);
-        // setParameterValue("satMix",        liveSmoothSatMix);
-        // setParameterValue("imgWidth",      liveSmoothImgWidth);
-        // setParameterValue("monoMakerFreq", liveSmoothMonoHz);
-        // setParameterValue("sideTilt",      liveSmoothSideTilt);
-        // setParameterValue("limDrive",      liveSmoothLimDrive);
-
-            liveSamplesAccum = 0;
-            liveSumSqL = liveSumSqR = liveSumLR = 0.0;
-            liveMidSq = liveSideSq = 0.0;
-            livePeakLin = 0.0f;
-            for (size_t b = 0; b < 8; ++b) liveBandSum[b] = 0.0;
-        }
-    }
-    const int ditherMode = static_cast<int>(apvts.getRawParameterValue("ditherMode")->load());
-    if (ditherMode > 0)
-    {
-        const float scale = (ditherMode == 1) ? 8388608.0f : 32768.0f; // 2^23 vs 2^15
-        const float invScale = 1.0f / scale;
-        // 2nd-order gentle noise-shaping curve for 16-Bit Shaped (ditherMode == 2)
-        const float c1 = (ditherMode == 2) ? 1.5f : 0.0f;
-        const float c2 = (ditherMode == 2) ? -0.5f : 0.0f;
-        const float errLimit = 2.0f * invScale;
-        auto* outL = buffer.getWritePointer(0);
-        auto* outR = buffer.getWritePointer(1);
-        for (int i = 0; i < numSamples; ++i)
-        {
-            const float tpdfL = (ditherRng.nextFloat() - ditherRng.nextFloat()) * invScale;
-            const float inL   = outL[i] - (c1 * ditherErrL + c2 * ditherErr2L);
-            const float qL    = std::round((inL + tpdfL) * scale) * invScale;
-            ditherErr2L       = ditherErrL;
-            ditherErrL        = juce::jlimit(-errLimit, errLimit, qL - inL);
-            outL[i]           = qL;
-
-            const float tpdfR = (ditherRng.nextFloat() - ditherRng.nextFloat()) * invScale;
-            const float inR   = outR[i] - (c1 * ditherErrR + c2 * ditherErr2R);
-            const float qR    = std::round((inR + tpdfR) * scale) * invScale;
-            ditherErr2R       = ditherErrR;
-            ditherErrR        = juce::jlimit(-errLimit, errLimit, qR - inR);
-            outR[i]           = qR;
-        }
-    }
-
-    // Final output ceiling guard after outGain, DC blocker, and dither
-    if (!bypassed && !deltaSolo && apvts.getRawParameterValue("limEnabled")->load() > 0.5f)
-    {
-        const float finalCeilingLin = juce::Decibels::decibelsToGain(
-            apvts.getRawParameterValue("limCeiling")->load());
-        const int numCh = std::min(2, buffer.getNumChannels());
-        for (int ch = 0; ch < numCh; ++ch)
-        {
-            auto* data = buffer.getWritePointer(ch);
-            for (int i = 0; i < numSamples; ++i)
-                data[i] = applyBrickwallSample(data[i], finalCeilingLin);
-        }
-    }
-
-    // Telemetry + Scope Ring Buffer
-    const auto* preL = preBypassBuffer.getReadPointer(0);
-    const auto* preR = preBypassBuffer.getReadPointer(1);
-    const auto* outL = buffer.getReadPointer(0);
-    const auto* outR = buffer.getReadPointer(1);
-
+    float limGrBlockMin  = 0.0f;
     float peakL = 0.0f, peakR = 0.0f;
     float tpL = 0.0f, tpR = 0.0f;
     double sumSqL = 0.0, sumSqR = 0.0, dotLR = 0.0;
     int wPos = scopeWritePos.load(std::memory_order_relaxed);
 
-    for (int i = 0; i < numSamples; ++i)
+    const int maxChunk = std::max(1, std::min({ maxPreparedBlockSize,
+                                                chunkWorkBuffer.getNumSamples(),
+                                                dryScratchBuffer.getNumSamples(),
+                                                preBypassBuffer.getNumSamples() }));
+
+    for (int baseOffset = 0; baseOffset < totalSamples; baseOffset += maxChunk)
     {
-        const float sl = outL[i];
-        const float srSample = outR[i];
-        const float al = std::abs(sl);
-        const float ar = std::abs(srSample);
-        if (al > peakL) peakL = al;
-        if (ar > peakR) peakR = ar;
+        const int numSamples = std::min(maxChunk, totalSamples - baseOffset);
+        updateFilters();
 
-        sumSqL += static_cast<double>(sl) * sl;
-        sumSqR += static_cast<double>(srSample) * srSample;
-        dotLR  += static_cast<double>(sl) * srSample;
+        chunkWorkBuffer.copyFrom(0, 0, buffer, 0, baseOffset, numSamples);
+        chunkWorkBuffer.copyFrom(1, 0, buffer, 1, baseOffset, numSamples);
 
-        const float midL = std::abs(-0.0625f * prevL[0] + 0.5625f * prevL[1] + 0.5625f * prevL[2] - 0.0625f * sl);
-        const float midR = std::abs(-0.0625f * prevR[0] + 0.5625f * prevR[1] + 0.5625f * prevR[2] - 0.0625f * srSample);
-        tpL = std::max(tpL, std::max(al, midL));
-        tpR = std::max(tpR, std::max(ar, midR));
+        const float inGain = juce::Decibels::decibelsToGain(apvts.getRawParameterValue("inGain")->load());
+        const float polarity = apvts.getRawParameterValue("phaseInvert")->load() > 0.5f ? -1.0f : 1.0f;
+        const bool monoCheck = apvts.getRawParameterValue("monoCheck")->load() > 0.5f;
+        const bool swapLR = apvts.getRawParameterValue("swapLR")->load() > 0.5f;
 
-        prevL[0] = prevL[1]; prevL[1] = prevL[2]; prevL[2] = sl;
-        prevR[0] = prevR[1]; prevR[1] = prevR[2]; prevR[2] = srSample;
-
-        float kl = sl, kr = srSample;
-        kShelf64.processStereo(kl, kr);
-        kHp64.processStereo(kl, kr);
-        lufsHopAccum += static_cast<double>(kl) * kl + static_cast<double>(kr) * kr;
-        ++lufsHopSamples;
-
-        if (lufsHopSamples >= lufsHopTargetSamples)
         {
-            const double hopMeanSq = lufsHopAccum / static_cast<double>(lufsHopSamples);
-            lufsHopAccum = 0.0;
-            lufsHopSamples = 0;
-
-            lufsBlocks[static_cast<size_t>(lufsBlockCursor)] = hopMeanSq;
-            lufsBlockCursor = (lufsBlockCursor + 1) % kLufsWindowBlocks;
-            if (lufsBlocksFilled < kLufsWindowBlocks)
-                ++lufsBlocksFilled;
-
-            // Momentary (400 ms = 4 hops)
-            const int mCount = std::min(4, lufsBlocksFilled);
-            double mSum = 0.0;
-            for (int k = 0; k < mCount; ++k)
-                mSum += lufsBlocks[static_cast<size_t>((lufsBlockCursor - 1 - k + kLufsWindowBlocks) % kLufsWindowBlocks)];
-            const double mAvg = mCount > 0 ? mSum / mCount : 0.0;
-            meterMomentaryLufs.store(mAvg > 1e-8 ? static_cast<float>(-0.691 + 10.0 * std::log10(mAvg)) : -70.0f);
-
-            // Short-Term (3.0 s = 30 hops)
-            double sSum = 0.0;
-            for (int k = 0; k < lufsBlocksFilled; ++k)
-                sSum += lufsBlocks[static_cast<size_t>(k)];
-            const double sAvg = lufsBlocksFilled > 0 ? sSum / lufsBlocksFilled : 0.0;
-            meterShortTermLufs.store(sAvg > 1e-8 ? static_cast<float>(-0.691 + 10.0 * std::log10(sAvg)) : -70.0f);
-
-            // ITU-R BS.1770-4 Two-Stage Gated Integrated LUFS (-70 LUFS abs + -10 LU rel) & LRA
-            if (mCount == 4 && mAvg > 1e-8)
+            auto* l = chunkWorkBuffer.getWritePointer(0);
+            auto* r = chunkWorkBuffer.getWritePointer(1);
+            const float g = inGain * polarity;
+            for (int i = 0; i < numSamples; ++i)
             {
-                const double blockLufs = -0.691 + 10.0 * std::log10(mAvg);
-                if (blockLufs > -70.0)
+                float sl = l[i] * g;
+                float srSample = r[i] * g;
+                if (monoCheck) { const float m = 0.5f * (sl + srSample); sl = m; srSample = m; }
+                else if (swapLR) { std::swap(sl, srSample); }
+                l[i] = sl; r[i] = srSample;
+            }
+        }
+
+        preBypassBuffer.copyFrom(0, 0, chunkWorkBuffer, 0, 0, numSamples);
+        preBypassBuffer.copyFrom(1, 0, chunkWorkBuffer, 1, 0, numSamples);
+
+
+
+        if (!bypassed)
+        {
+            float* chunkChs[2] = { chunkWorkBuffer.getWritePointer(0), chunkWorkBuffer.getWritePointer(1) };
+            juce::dsp::AudioBlock<float> block(chunkChs, 2, static_cast<size_t>(numSamples));
+
+            // 01. 64-Bit 7-Band Parametric EQ + Sub HPF (Zero-Alloc RBJ)
+            const int soloBand = static_cast<int>(apvts.getRawParameterValue("eqSoloBand")->load());
+            if (soloBand >= 1 && soloBand <= 8 && apvts.getRawParameterValue("eqEnabled")->load() > 0.5f)
+            {
+                const float nyq = static_cast<float>(sr * 0.47);
+                float sFreq = 1000.0f, sQ = 2.0f;
+                int sMs = 0;
+                if (soloBand == 1) { sFreq = juce::jlimit(20.0f, nyq, apvts.getRawParameterValue("hpFreq")->load()); sQ = 0.70710678f; }
+                else
                 {
-                    if (static_cast<int>(gatedBlockEnergies.size()) >= kMaxGatedBlocks)
-                        gatedBlockEnergies.erase(gatedBlockEnergies.begin());
-                    gatedBlockEnergies.push_back(mAvg);
-
-                    double ungatedSum = 0.0;
-                    for (double e : gatedBlockEnergies) ungatedSum += e;
-                    const double ungatedAvg = ungatedSum / static_cast<double>(gatedBlockEnergies.size());
-                    const double relThreshLufs = (-0.691 + 10.0 * std::log10(std::max(1e-12, ungatedAvg))) - 10.0;
-                    const double relThreshLin  = std::pow(10.0, (relThreshLufs + 0.691) / 10.0);
-
-                    double gatedSum = 0.0;
-                    int gatedCount = 0;
-                    lraSortScratch.clear();
-                    for (double e : gatedBlockEnergies)
+                    const int bIdx = soloBand - 2;
+                    sFreq = juce::jlimit(20.0f, nyq, apvts.getRawParameterValue(eqParamId(bIdx, "Freq"))->load());
+                    sQ    = std::max(0.7f, apvts.getRawParameterValue(eqParamId(bIdx, "Q"))->load());
+                    sMs   = static_cast<int>(apvts.getRawParameterValue(eqParamId(bIdx, "Ms"))->load());
+                }
+                if (soloBand != lastSoloBand || std::abs(sFreq - lastSoloFreq) > 0.05f || std::abs(sQ - lastSoloQ) > 0.005f)
+                {
+                    if (soloBand == 1) eqSoloFilter64.setHighPass64(sr, static_cast<double>(sFreq), static_cast<double>(sQ));
+                    else               eqSoloFilter64.setBandPass64(sr, static_cast<double>(sFreq), static_cast<double>(sQ));
+                    lastSoloBand = soloBand; lastSoloFreq = sFreq; lastSoloQ = sQ;
+                }
+                auto* l = chunkWorkBuffer.getWritePointer(0);
+                auto* r = chunkWorkBuffer.getWritePointer(1);
+                for (int i = 0; i < numSamples; ++i)
+                {
+                    if (sMs == 0) eqSoloFilter64.processStereo(l[i], r[i]);
+                    else
                     {
-                        if (e >= relThreshLin)
+                        float mid = 0.5f * (l[i] + r[i]), side = 0.5f * (l[i] - r[i]);
+                        if (sMs == 1) { mid = eqSoloFilter64.processMono(mid); side = 0.0f; }
+                        else          { side = eqSoloFilter64.processMono(side); mid = 0.0f; }
+                        l[i] = mid + side; r[i] = mid - side;
+                    }
+                }
+            }
+            else if (apvts.getRawParameterValue("eqEnabled")->load() > 0.5f)
+            {
+                auto* l = chunkWorkBuffer.getWritePointer(0);
+                auto* r = chunkWorkBuffer.getWritePointer(1);
+                if (apvts.getRawParameterValue("hpEnabled")->load() > 0.5f)
+                    for (int i = 0; i < numSamples; ++i) eqHp64.processStereo(l[i], r[i]);
+
+                const float dynAtt = std::exp(-1.0f / static_cast<float>(sr * 0.015));
+                const float dynRel = std::exp(-1.0f / static_cast<float>(sr * 0.140));
+                for (int b = 0; b < kNumEqBands; ++b)
+                {
+                    const auto idx = static_cast<size_t>(b);
+                    if (apvts.getRawParameterValue(eqParamId(b, "On"))->load() <= 0.5f) continue;
+                    const float dynAmt = apvts.getRawParameterValue(eqParamId(b, "Dyn"))->load();
+                    if (std::abs(dynAmt) > 0.05f)
+                    {
+                        for (int i = 0; i < numSamples; ++i)
                         {
-                            gatedSum += e;
-                            ++gatedCount;
-                            lraSortScratch.push_back(-0.691 + 10.0 * std::log10(e));
+                            const float det = std::abs(eqDynDet64[idx].processMono(0.5f * (l[i] + r[i])));
+                            const float dDb = juce::Decibels::gainToDecibels(det, -96.0f);
+                            eqDynEnvDb[idx] = (dDb > eqDynEnvDb[idx]) ? (dynAtt * eqDynEnvDb[idx] + (1.0f - dynAtt) * dDb)
+                                                                    : (dynRel * eqDynEnvDb[idx] + (1.0f - dynRel) * dDb);
                         }
                     }
-                    if (gatedCount > 0)
+                    const int msMode = static_cast<int>(apvts.getRawParameterValue(eqParamId(b, "Ms"))->load());
+                    if (msMode == 0)
+                        for (int i = 0; i < numSamples; ++i) eqBands64[idx].processStereo(l[i], r[i]);
+                    else
                     {
-                        const double iAvg = gatedSum / static_cast<double>(gatedCount);
-                        meterIntegratedLufs.store(static_cast<float>(-0.691 + 10.0 * std::log10(iAvg)));
+                        for (int i = 0; i < numSamples; ++i)
+                        {
+                            float mid = 0.5f * (l[i] + r[i]), side = 0.5f * (l[i] - r[i]);
+                            if (msMode == 1) mid  = eqMidBands64[idx].processMono(mid);
+                            else             side = eqSideBands64[idx].processMono(side);
+                            l[i] = mid + side; r[i] = mid - side;
+                        }
                     }
-                    if (lraSortScratch.size() >= 4)
+                }
+            }
+
+            // 02. Stereo-Linked Soft-Knee VCA Bus Compressor
+            if (apvts.getRawParameterValue("compEnabled")->load() > 0.5f)
+            {
+                const float threshDb = apvts.getRawParameterValue("compThresh")->load();
+                const float ratio    = std::max(1.0f, apvts.getRawParameterValue("compRatio")->load());
+                const float attMs    = std::max(0.5f, apvts.getRawParameterValue("compAttack")->load());
+                const float relMs    = std::max(20.0f, apvts.getRawParameterValue("compRelease")->load());
+                const bool  autoRel  = apvts.getRawParameterValue("compAutoRel")->load() > 0.5f;
+                const float linkAmt  = juce::jlimit(0.0f, 1.0f, apvts.getRawParameterValue("compLink")->load() * 0.01f);
+                const float kneeDb   = std::max(0.0f, apvts.getRawParameterValue("compKnee")->load());
+                const float makeup   = juce::Decibels::decibelsToGain(apvts.getRawParameterValue("compMakeup")->load());
+                const float wet      = apvts.getRawParameterValue("compMix")->load() * 0.01f;
+                const float dry      = 1.0f - wet;
+
+                const float attCoeff     = std::exp(-1.0f / static_cast<float>(sr * (attMs * 0.001)));
+                const float slowRelCoeff = std::exp(-1.0f / static_cast<float>(sr * (relMs * 0.001)));
+                const float fastRelCoeff = std::exp(-1.0f / static_cast<float>(sr * 0.045));
+                const float halfKnee     = kneeDb * 0.5f;
+
+                auto* l = chunkWorkBuffer.getWritePointer(0);
+                auto* r = chunkWorkBuffer.getWritePointer(1);
+                auto calcGrDb = [threshDb, ratio, kneeDb, halfKnee](float envDb) -> float
+                {
+                    const float overDb = envDb - threshDb;
+                    if (kneeDb > 0.01f && overDb > -halfKnee && overDb < halfKnee)
+                    { const float x = overDb + halfKnee; return -((1.0f - 1.0f / ratio) * (x * x)) / (2.0f * kneeDb); }
+                    if (overDb >= halfKnee) return -(overDb * (1.0f - 1.0f / ratio));
+                    return 0.0f;
+                };
+                auto stepEnv = [attCoeff, slowRelCoeff, fastRelCoeff, autoRel, threshDb](float inDb, float& env, float& fastEnv)
+                {
+                    if (inDb > env) { env = attCoeff * env + (1.0f - attCoeff) * inDb; fastEnv = attCoeff * fastEnv + (1.0f - attCoeff) * inDb; }
+                    else
                     {
-                        std::sort(lraSortScratch.begin(), lraSortScratch.end());
-                        const size_t p10 = static_cast<size_t>(lraSortScratch.size() * 0.10);
-                        const size_t p95 = std::min(lraSortScratch.size() - 1,
-                            static_cast<size_t>(lraSortScratch.size() * 0.95));
-                        meterLraLu.store(static_cast<float>(std::max(0.0, lraSortScratch[p95] - lraSortScratch[p10])));
+                        fastEnv = fastRelCoeff * fastEnv + (1.0f - fastRelCoeff) * inDb;
+                        env     = slowRelCoeff * env     + (1.0f - slowRelCoeff) * inDb;
+                        if (autoRel)
+                        {
+                            const float crestOver = juce::jlimit(0.0f, 1.0f, (fastEnv - threshDb) / 12.0f);
+                            env = (1.0f - (0.25f + 0.35f * crestOver)) * env + (0.25f + 0.35f * crestOver) * fastEnv;
+                        }
                     }
+                };
+                for (int i = 0; i < numSamples; ++i)
+                {
+                    float scL = l[i], scR = r[i];
+                    compScHp64.processStereo(scL, scR);
+                    const float absL = std::abs(scL), absR = std::abs(scR), maxLR = std::max(absL, absR);
+                    stepEnv(juce::Decibels::gainToDecibels(absL + (maxLR - absL) * linkAmt, -96.0f), compEnvDb,  compFastEnvDb);
+                    stepEnv(juce::Decibels::gainToDecibels(absR + (maxLR - absR) * linkAmt, -96.0f), compEnvDbR, compFastEnvDbR);
+                    const float grDbL = calcGrDb(compEnvDb), grDbR = calcGrDb(compEnvDbR);
+                    compGrBlockMin = std::min(compGrBlockMin, std::min(grDbL, grDbR));
+                    l[i] = l[i] * dry + (l[i] * juce::Decibels::decibelsToGain(grDbL) * makeup) * wet;
+                    r[i] = r[i] * dry + (r[i] * juce::Decibels::decibelsToGain(grDbR) * makeup) * wet;
+                }
+            }
+
+            // 03. 4x Oversampled Harmonic Exciter + Zero-Alloc 64-Bit Tone Filter
+            if (apvts.getRawParameterValue("satEnabled")->load() > 0.5f)
+            {
+                const int mode = static_cast<int>(apvts.getRawParameterValue("satMode")->load());
+                const float driveNorm = apvts.getRawParameterValue("satDrive")->load() * 0.01f;
+                const float wet = apvts.getRawParameterValue("satMix")->load() * 0.01f;
+                const float dry = 1.0f - wet;
+
+                dryScratchBuffer.copyFrom(0, 0, chunkWorkBuffer, 0, 0, numSamples);
+                dryScratchBuffer.copyFrom(1, 0, chunkWorkBuffer, 1, 0, numSamples);
+
+                auto osBlock = satOversampling.processSamplesUp(block);
+                const size_t osSamples = osBlock.getNumSamples();
+                for (size_t ch = 0; ch < osBlock.getNumChannels(); ++ch)
+                {
+                    auto* ptr = osBlock.getChannelPointer(ch);
+                    for (size_t i = 0; i < osSamples; ++i)
+                        ptr[i] = applySaturationSample(ptr[i], mode, driveNorm);
+                }
+                satOversampling.processSamplesDown(block);
+
+                auto* dstL = chunkWorkBuffer.getWritePointer(0);
+                auto* dstR = chunkWorkBuffer.getWritePointer(1);
+                const auto* srcDryL = dryScratchBuffer.getReadPointer(0);
+                const auto* srcDryR = dryScratchBuffer.getReadPointer(1);
+                const float satAutoGain = 1.0f / (1.0f + driveNorm * 0.45f);
+                for (int i = 0; i < numSamples; ++i)
+                {
+                    satTone64.processStereo(dstL[i], dstR[i]);
+                    dstL[i] = srcDryL[i] * dry + (dstL[i] * satAutoGain) * wet;
+                    dstR[i] = srcDryR[i] * dry + (dstR[i] * satAutoGain) * wet;
+                }
+            }
+
+            // 04. M/S Stereo Imager + Mono Maker (Persistent Crossover & Correlation State)
+            if (apvts.getRawParameterValue("imgEnabled")->load() > 0.5f)
+            {
+                const float width = apvts.getRawParameterValue("imgWidth")->load() * 0.01f;
+                const bool mmOn   = apvts.getRawParameterValue("monoMakerOn")->load() > 0.5f;
+                auto* l = chunkWorkBuffer.getWritePointer(0);
+                auto* r = chunkWorkBuffer.getWritePointer(1);
+
+                const float splitCoeff = std::exp(-2.0f * juce::MathConstants<float>::pi * std::min(2200.0f, static_cast<float>(sr * 0.42)) / static_cast<float>(sr));
+                const float envFastC   = std::exp(-1.0f / (static_cast<float>(sr) * 0.004f));
+                const float envSlowC   = std::exp(-1.0f / (static_cast<float>(sr) * 0.045f));
+                const float corrCoeff  = std::exp(-1.0f / (static_cast<float>(sr) * 0.010f));
+
+                for (int i = 0; i < numSamples; ++i)
+                {
+                    const float mid = 0.5f * (l[i] + r[i]);
+                    float side = 0.5f * (l[i] - r[i]);
+                    if (mmOn) side = sideMonoMaker64.processMono(side);
+                    side = sideAirTilt64.processMono(side);
+
+                    const float absMid = std::abs(mid);
+                    imgMidFast = envFastC * imgMidFast + (1.0f - envFastC) * absMid;
+                    imgMidSlow = envSlowC * imgMidSlow + (1.0f - envSlowC) * absMid;
+                    const float transient = juce::jlimit(0.0f, 1.0f, (imgMidFast - imgMidSlow) * 5.0f);
+                    const float dynWidth  = (width > 1.0f) ? (1.0f + (width - 1.0f) * (1.0f - transient * 0.20f)) : width;
+
+                    imgSideLowState = splitCoeff * imgSideLowState + (1.0f - splitCoeff) * side;
+                    const float sideHigh = side - imgSideLowState;
+                    const float highBoost = (dynWidth > 1.0f) ? (dynWidth + (dynWidth - 1.0f) * 0.65f) : dynWidth;
+                    const float sideAirDrive = (dynWidth > 1.0f) ? std::tanh(sideHigh * (1.0f + (dynWidth - 1.0f) * 0.8f)) : sideHigh;
+                    const float shapedSide = imgSideLowState * dynWidth + sideAirDrive * highBoost;
+
+                    float outL = mid + shapedSide, outR = mid - shapedSide;
+                    imgCorrLR = corrCoeff * imgCorrLR + (1.0f - corrCoeff) * (outL * outR);
+                    imgCorrLL = corrCoeff * imgCorrLL + (1.0f - corrCoeff) * (outL * outL);
+                    imgCorrRR = corrCoeff * imgCorrRR + (1.0f - corrCoeff) * (outR * outR);
+                    const float corr = imgCorrLR / std::sqrt(std::max(1e-12f, imgCorrLL * imgCorrRR));
+                    if (corr < 0.15f && width > 1.0f)
+                    {
+                        const float guard = juce::jlimit(0.65f, 1.0f, 1.0f - (0.15f - corr) * 0.4f);
+                        outL = mid + shapedSide * guard; outR = mid - shapedSide * guard;
+                    }
+                    l[i] = outL; r[i] = outR;
+                }
+            }
+
+            // 05. 4x Oversampled 3.0 ms Lookahead True-Peak Brickwall Maximizer (O(1) Deque)
+            if (apvts.getRawParameterValue("limEnabled")->load() > 0.5f)
+            {
+                const float driveGain  = juce::Decibels::decibelsToGain(apvts.getRawParameterValue("limDrive")->load());
+                const float ceilingDb  = apvts.getRawParameterValue("limCeiling")->load();
+                const float ceilingLin = juce::Decibels::decibelsToGain(ceilingDb);
+                const float threshLin  = juce::Decibels::decibelsToGain(std::max(-24.0f, ceilingDb - 0.15f));
+                const float relMs      = std::max(10.0f, apvts.getRawParameterValue("limRelease")->load());
+                const double osSr      = sr * 4.0;
+                const float relCoeff   = std::exp(-1.0f / static_cast<float>(osSr * (relMs * 0.001)));
+                const float attCoeff   = laEnabled ? std::exp(-1.0f / std::max(1.0f, static_cast<float>(limDelaySamples) * 0.25f)) : 0.0f;
+
+                auto osBlock = limOversampling.processSamplesUp(block);
+                const size_t osSamples = osBlock.getNumSamples();
+                auto* osL = osBlock.getChannelPointer(0);
+                auto* osR = osBlock.getChannelPointer(1);
+
+                for (size_t i = 0; i < osSamples; ++i)
+                {
+                    auto softClip = [threshLin, ceilingLin](float x) -> float
+                    {
+                        const float ax = std::abs(x);
+                        if (ax <= threshLin) return x;
+                        const float span = std::max(1e-5f, ceilingLin - threshLin);
+                        const float over = (ax - threshLin) / std::max(threshLin, 1e-4f);
+                        const float shaped = threshLin + span * std::tanh(over);
+                        return (x >= 0.0f) ? shaped : -shaped;
+                    };
+                    const float inL = softClip(osL[i] * driveGain);
+                    const float inR = softClip(osR[i] * driveGain);
+
+                    float procL = inL, procR = inR;
+                    const float curPeak = std::max(std::abs(inL), std::abs(inR));
+                    float peak = curPeak;
+
+                    if (laEnabled && limDelaySamples > 1)
+                    {
+                        const size_t dIdx = static_cast<size_t>(limDelayPos);
+                        procL = limDelayL[dIdx]; procR = limDelayR[dIdx];
+                        limDelayL[dIdx] = inL; limDelayR[dIdx] = inR;
+                        limDelayPos = (limDelayPos + 1) % limDelaySamples;
+
+                        const uint64_t tick = ++limSampleTick;
+                        const uint64_t windowSpan = static_cast<uint64_t>(limDelaySamples);
+                        while (limDequeHead != limDequeTail && (tick - limPeakDequeIdx[static_cast<size_t>(limDequeHead)] >= windowSpan))
+                            limDequeHead = (limDequeHead + 1) & kLookaheadDequeMask;
+                        while (limDequeHead != limDequeTail)
+                        {
+                            const int backPos = (limDequeTail - 1) & kLookaheadDequeMask;
+                            if (limPeakDequeVal[static_cast<size_t>(backPos)] <= curPeak) limDequeTail = backPos;
+                            else break;
+                        }
+                        limPeakDequeIdx[static_cast<size_t>(limDequeTail)] = tick;
+                        limPeakDequeVal[static_cast<size_t>(limDequeTail)] = curPeak;
+                        limDequeTail = (limDequeTail + 1) & kLookaheadDequeMask;
+                        peak = std::max(curPeak, limPeakDequeVal[static_cast<size_t>(limDequeHead)]);
+                    }
+
+                    const float desiredGain = (peak > threshLin) ? (threshLin / std::max(peak, 1e-6f)) : 1.0f;
+                    const float delayedPeak = std::max(std::abs(procL), std::abs(procR));
+                    const float delayedReqGain = (delayedPeak > threshLin) ? (threshLin / std::max(delayedPeak, 1e-6f)) : 1.0f;
+
+                    if (desiredGain < limEnvGain)
+                        limEnvGain = laEnabled ? std::min(attCoeff * limEnvGain + (1.0f - attCoeff) * desiredGain, delayedReqGain) : desiredGain;
+                    else
+                        limEnvGain = std::min(delayedReqGain, relCoeff * limEnvGain + (1.0f - relCoeff) * desiredGain);
+
+                    const float grDb = juce::Decibels::gainToDecibels(limEnvGain, -48.0f);
+                    if (grDb < limGrBlockMin) limGrBlockMin = grDb;
+
+                    osL[i] = applyBrickwallSample(procL * limEnvGain, ceilingLin);
+                    osR[i] = applyBrickwallSample(procR * limEnvGain, ceilingLin);
+                }
+                limOversampling.processSamplesDown(block);
+
+                for (int ch = 0; ch < 2; ++ch)
+                {
+                    auto* data = block.getChannelPointer(static_cast<size_t>(ch));
+                    for (int s = 0; s < numSamples; ++s)
+                        data[s] = applyBrickwallSample(data[s], ceilingLin);
                 }
             }
         }
 
-        const size_t idx = static_cast<size_t>(wPos);
-        ringPreMono[idx]  = 0.5f * (preL[i] + preR[i]);
-        ringPostMono[idx] = 0.5f * (sl + srSample);
-        ringPostL[idx]    = sl;
-        ringPostR[idx]    = srSample;
-        ringRefMono[idx]  = playRef ? ringPreMono[idx] : 0.0f;
-        wPos = (wPos + 1) % kScopeRingSize;
-    }
+        double blockPreSq = 0.0, blockPostSq = 0.0;
+        {
+            const auto* preL = preBypassBuffer.getReadPointer(0);
+            const auto* preR = preBypassBuffer.getReadPointer(1);
+            const auto* outL = chunkWorkBuffer.getReadPointer(0);
+            const auto* outR = chunkWorkBuffer.getReadPointer(1);
+            for (int i = 0; i < numSamples; ++i)
+            {
+                blockPreSq  += 0.5 * (static_cast<double>(preL[i]) * preL[i] + static_cast<double>(preR[i]) * preR[i]);
+                blockPostSq += 0.5 * (static_cast<double>(outL[i]) * outL[i] + static_cast<double>(outR[i]) * outR[i]);
+            }
+        }
+        const double agAlpha = std::exp(-static_cast<double>(numSamples) / (sr * 0.4));
+        preEnergySmooth  = agAlpha * preEnergySmooth  + (1.0 - agAlpha) * (blockPreSq / numSamples);
+        postEnergySmooth = agAlpha * postEnergySmooth + (1.0 - agAlpha) * (blockPostSq / numSamples);
 
+        float targetAutoGainDb = 0.0f;
+        if (preEnergySmooth > 1e-7 && postEnergySmooth > 1e-7 && !bypassed)
+            targetAutoGainDb = juce::jlimit(-18.0f, 12.0f, static_cast<float>(10.0 * std::log10(std::max(1e-12, preEnergySmooth) / std::max(1e-12, postEnergySmooth))));
+        const float agDbCoeff = std::exp(-static_cast<float>(numSamples) / static_cast<float>(sr * 0.12));
+        autoGainSmoothDb = agDbCoeff * autoGainSmoothDb + (1.0f - agDbCoeff) * targetAutoGainDb;
+        meterAutoGainDb.store(autoGainSmoothDb);
+
+        const float dimOffset = apvts.getRawParameterValue("dimEnabled")->load() > 0.5f ? -12.0f : 0.0f;
+        const float outGain = juce::Decibels::decibelsToGain(apvts.getRawParameterValue("outGain")->load() + dimOffset + (autoGain ? autoGainSmoothDb : 0.0f));
+        chunkWorkBuffer.applyGain(outGain);
+
+        if (deltaSolo && !bypassed)
+        {
+            const auto* preL = preBypassBuffer.getReadPointer(0);
+            const auto* preR = preBypassBuffer.getReadPointer(1);
+            auto* outL = chunkWorkBuffer.getWritePointer(0);
+            auto* outR = chunkWorkBuffer.getWritePointer(1);
+            for (int i = 0; i < numSamples; ++i) { outL[i] -= preL[i]; outR[i] -= preR[i]; }
+        }
+
+        {
+            const double dcCoeff = std::exp(-juce::MathConstants<double>::twoPi * 25.0 / sr);
+            auto* outL = chunkWorkBuffer.getWritePointer(0);
+            auto* outR = chunkWorkBuffer.getWritePointer(1);
+            for (int i = 0; i < numSamples; ++i)
+            {
+                const double xL = static_cast<double>(outL[i]); dcR_yL = xL - dcR_xL + dcCoeff * dcR_yL; dcR_xL = xL; outL[i] = static_cast<float>(dcR_yL);
+                const double xR = static_cast<double>(outR[i]); dcR_yR = xR - dcR_xR + dcCoeff * dcR_yR; dcR_xR = xR; outR[i] = static_cast<float>(dcR_yR);
+            }
+        }
+
+        if (trackPrintScanning.load())
+        {
+            const int scanMode = trackPrintScanMode.load();
+            const double scanSec = (scanMode == 1) ? 12.0 : 6.0;
+            const int targetSamples = (scanMode == 2) ? std::numeric_limits<int>::max() : static_cast<int>(sr * scanSec);
+            const auto* scanL = preBypassBuffer.getReadPointer(0);
+            const auto* scanR = preBypassBuffer.getReadPointer(1);
+            for (int i = 0; i < numSamples; ++i)
+            {
+                const float mono = 0.5f * (scanL[i] + scanR[i]);
+                if (std::abs(mono) > 0.0012f)
+                {
+                    for (size_t b = 0; b < 8; ++b) tpBandSum[b] += static_cast<double>(std::abs(tpBandPass[b].processSample(mono)));
+                    tpSumSqL += static_cast<double>(scanL[i] * scanL[i]); tpSumSqR += static_cast<double>(scanR[i] * scanR[i]);
+                    tpSumLR  += static_cast<double>(scanL[i] * scanR[i]);
+                    tpMidSq  += static_cast<double>(mono * mono); tpSideSq += static_cast<double>((0.5f * (scanL[i] - scanR[i])) * (0.5f * (scanL[i] - scanR[i])));
+                    tpPeakLin = std::max(tpPeakLin, std::max(std::abs(scanL[i]), std::abs(scanR[i])));
+                    ++tpSamplesAccum;
+                }
+            }
+            trackPrintProgress.store(scanMode == 2 ? (static_cast<float>(tpSamplesAccum) / static_cast<float>(sr))
+                                                   : juce::jlimit(0.0f, 1.0f, static_cast<float>(tpSamplesAccum) / static_cast<float>(std::max(1, targetSamples))));
+            if (scanMode != 2 && tpSamplesAccum >= targetSamples)
+            {
+                std::array<float, 8> avgDb {{ 0.0f }}; float meanDb = 0.0f;
+                for (size_t b = 0; b < 8; ++b) { avgDb[b] = static_cast<float>(20.0 * std::log10(std::max(1e-6, tpBandSum[b] / static_cast<double>(std::max(1, tpSamplesAccum))))); meanDb += avgDb[b]; }
+                meanDb /= 8.0f;
+                const int zIdx = juce::jlimit(0, 119, tonalZoneIndex.load());
+                float refMean = 0.0f; for (size_t b = 0; b < 8; ++b) refMean += kTonalZones[zIdx].db[b]; refMean /= 8.0f;
+                for (size_t b = 0; b < 8; ++b) { trackPrintMixNorm[b] = avgDb[b] - meanDb; trackPrintOffsetDb[b] = juce::jlimit(-4.5f, 4.5f, (kTonalZones[zIdx].db[b] - refMean) - trackPrintMixNorm[b]); }
+                trackPrintValid.store(true); trackPrintScanning.store(false); scanActiveEnabled.store(true); pendingTrackPrintApply.store(true);
+                auto deferApply = [this, alive = aliveFlag]() { if (!alive || !alive->load(std::memory_order_acquire)) return; applyTrackPrintToEq(); };
+                if (auto* mm = juce::MessageManager::getInstanceWithoutCreating(); mm != nullptr && !mm->isThisTheMessageThread()) juce::MessageManager::callAsync(deferApply);
+                else deferApply();
+            }
+        }
+
+        if (liveAutoEnabled.load() && !trackPrintScanning.load())
+        {
+            if (std::abs(sr - lastLiveSr) > 1.0)
+            {
+                lastLiveSr = sr;
+                const float nyqSafe = static_cast<float>(sr * 0.45);
+                for (size_t b = 0; b < 8; ++b)
+                {
+                    liveBandPass[b].coefficients = juce::dsp::IIR::Coefficients<float>::makeBandPass(sr, juce::jlimit(20.0f, nyqSafe, kTonalZoneFreqs[b]), 1.8f);
+                    liveBandPass[b].reset(); liveBandSum[b] = 0.0;
+                }
+                liveSamplesAccum = 0; liveSumSqL = liveSumSqR = liveSumLR = liveMidSq = liveSideSq = 0.0; livePeakLin = 0.0f;
+            }
+            const int updateSamples = static_cast<int>(sr * 0.25);
+            const auto* lPtr = preBypassBuffer.getReadPointer(0);
+            const auto* rPtr = preBypassBuffer.getReadPointer(1);
+            for (int i = 0; i < numSamples; ++i)
+            {
+                const float mono = 0.5f * (lPtr[i] + rPtr[i]);
+                if (std::abs(mono) > 0.0012f)
+                {
+                    for (size_t b = 0; b < 8; ++b) liveBandSum[b] += static_cast<double>(std::abs(liveBandPass[b].processSample(mono)));
+                    liveSumSqL += static_cast<double>(lPtr[i] * lPtr[i]); liveSumSqR += static_cast<double>(rPtr[i] * rPtr[i]);
+                    liveSumLR  += static_cast<double>(lPtr[i] * rPtr[i]);
+                    liveMidSq  += static_cast<double>(mono * mono); liveSideSq += static_cast<double>((0.5f * (lPtr[i] - rPtr[i])) * (0.5f * (lPtr[i] - rPtr[i])));
+                    livePeakLin = std::max(livePeakLin, std::max(std::abs(lPtr[i]), std::abs(rPtr[i])));
+                    ++liveSamplesAccum;
+                }
+            }
+            if (liveSamplesAccum >= updateSamples)
+            {
+                const double invN = 1.0 / static_cast<double>(liveSamplesAccum);
+                const float amt = juce::jlimit(0.0f, 1.0f, trackPrintMatchAmt.load()), slew = 0.25f;
+                std::array<float, 8> avgDb {{ 0.0f }}; float meanDb = 0.0f;
+                for (size_t b = 0; b < 8; ++b) { avgDb[b] = static_cast<float>(20.0 * std::log10(std::max(1e-6, liveBandSum[b] * invN))); meanDb += avgDb[b]; }
+                meanDb /= 8.0f;
+                const int zIdx = juce::jlimit(0, 119, tonalZoneIndex.load());
+                float refMean = 0.0f; for (size_t b = 0; b < 8; ++b) refMean += kTonalZones[zIdx].db[b]; refMean /= 8.0f;
+                for (size_t b = 0; b < 8; ++b)
+                {
+                    const float inputNorm = trackPrintValid.load() ? (0.70f * (avgDb[b] - meanDb) + 0.30f * trackPrintMixNorm[b]) : (avgDb[b] - meanDb);
+                    liveSmoothOffsetDb[b] += (juce::jlimit(-4.5f, 4.5f, (kTonalZones[zIdx].db[b] - refMean) - inputNorm) - liveSmoothOffsetDb[b]) * slew;
+                }
+                pendingTrackPrintApply.store(true);
+
+                const double rmsLin = std::sqrt(std::max(1e-12, 0.5 * (liveSumSqL + liveSumSqR) * invN));
+                const float  rmsDb  = static_cast<float>(20.0 * std::log10(rmsLin));
+                const float  peakDb = static_cast<float>(20.0 * std::log10(std::max(1e-6f, livePeakLin)));
+                const float  crest  = juce::jlimit(3.0f, 24.0f, peakDb - rmsDb);
+                const double midRms  = std::sqrt(std::max(1e-12, liveMidSq * invN));
+                const double sideRms = std::sqrt(std::max(1e-12, liveSideSq * invN));
+                const float  widthRatio = static_cast<float>(sideRms / midRms);
+                const double corrDenom  = std::sqrt(std::max(1e-12, liveSumSqL * liveSumSqR));
+                const float  corr       = juce::jlimit(-1.0f, 1.0f, static_cast<float>(liveSumLR / corrDenom));
+
+                const float tCompThresh = juce::jlimit(-24.0f, -6.0f, rmsDb + 6.0f - (crest - 10.0f) * 0.40f * amt);
+                const float tCompRatio  = juce::jlimit(1.5f, 3.5f, 2.0f + (crest - 11.0f) * 0.10f * amt);
+                const float tCompMix    = juce::jlimit(25.0f, 100.0f, 65.0f + (crest - 10.0f) * 2.0f * amt);
+                const float airDeficit  = 0.5f * (liveSmoothOffsetDb[6] + liveSmoothOffsetDb[7]);
+                const float tSatDrive   = juce::jlimit(0.0f, 30.0f, (10.0f + std::max(0.0f, airDeficit) * 4.5f) * amt);
+                const float tSatMix     = juce::jlimit(10.0f, 45.0f, (20.0f + std::max(0.0f, airDeficit) * 5.0f) * amt);
+                float tWidth = 100.0f;
+                if (corr > 0.35f && widthRatio < 0.45f)
+                    tWidth = 100.0f + juce::jlimit(0.0f, 15.0f, (0.45f - widthRatio) * 60.0f * amt);
+                else if (corr < 0.25f || widthRatio > 0.70f)
+                    tWidth = 100.0f - juce::jlimit(0.0f, 15.0f, (widthRatio - 0.55f) * 40.0f * amt);
+                const float tMonoHz   = (corr < 0.30f) ? 140.0f : 95.0f;
+                const float tSideTilt = juce::jlimit(-1.5f, 2.0f, airDeficit * 0.35f * amt);
+                const float headroom  = -peakDb;
+                const float tLimDrive = juce::jlimit(0.0f, 7.5f, (std::max(0.0f, -9.5f - rmsDb) * 0.45f + std::max(0.0f, headroom) * 0.30f) * amt);
+
+                liveSmoothCompThresh += (tCompThresh - liveSmoothCompThresh) * slew;
+                liveSmoothCompRatio  += (tCompRatio  - liveSmoothCompRatio)  * slew;
+                liveSmoothCompMix    += (tCompMix    - liveSmoothCompMix)    * slew;
+                liveSmoothSatDrive   += (tSatDrive   - liveSmoothSatDrive)   * slew;
+                liveSmoothSatMix     += (tSatMix     - liveSmoothSatMix)     * slew;
+                liveSmoothImgWidth   += (tWidth      - liveSmoothImgWidth)   * slew;
+                liveSmoothMonoHz     += (tMonoHz     - liveSmoothMonoHz)     * slew;
+                liveSmoothSideTilt   += (tSideTilt   - liveSmoothSideTilt)   * slew;
+                liveSmoothLimDrive   += (tLimDrive   - liveSmoothLimDrive)   * slew;
+
+                const float cTh = liveSmoothCompThresh, cRa = liveSmoothCompRatio, cMx = liveSmoothCompMix;
+                const float sDr = liveSmoothSatDrive,   sMx = liveSmoothSatMix;
+                const float iWi = liveSmoothImgWidth,   iMo = liveSmoothMonoHz,    iTi = liveSmoothSideTilt;
+                const float lDr = liveSmoothLimDrive;
+                auto applyLive = [this, alive = aliveFlag, cTh, cRa, cMx, sDr, sMx, iWi, iMo, iTi, lDr]()
+                {
+                    if (!alive || !alive->load(std::memory_order_acquire)) return;
+                    setParameterValue("compThresh", cTh); setParameterValue("compRatio", cRa); setParameterValue("compMix", cMx);
+                    setParameterValue("satDrive",   sDr); setParameterValue("satMix",    sMx);
+                    setParameterValue("imgWidth",   iWi); setParameterValue("monoMakerFreq", iMo); setParameterValue("sideTilt", iTi);
+                    setParameterValue("limDrive",   lDr);
+                };
+                if (auto* mm = juce::MessageManager::getInstanceWithoutCreating(); mm != nullptr && !mm->isThisTheMessageThread())
+                    juce::MessageManager::callAsync(applyLive);
+                else
+                    applyLive();
+
+                liveSamplesAccum = 0; liveSumSqL = liveSumSqR = liveSumLR = liveMidSq = liveSideSq = 0.0; livePeakLin = 0.0f;
+                for (size_t b = 0; b < 8; ++b) liveBandSum[b] = 0.0;
+            }
+        }
+
+        const int ditherMode = static_cast<int>(apvts.getRawParameterValue("ditherMode")->load());
+        if (ditherMode > 0)
+        {
+            const float scale = (ditherMode == 1) ? 8388608.0f : 32768.0f, invScale = 1.0f / scale;
+            const float c1 = (ditherMode == 2) ? 1.5f : 0.0f, c2 = (ditherMode == 2) ? -0.5f : 0.0f, errLimit = 2.0f * invScale;
+            auto* outL = chunkWorkBuffer.getWritePointer(0); auto* outR = chunkWorkBuffer.getWritePointer(1);
+            for (int i = 0; i < numSamples; ++i)
+            {
+                const float tpdfL = (ditherRng.nextFloat() - ditherRng.nextFloat()) * invScale, inL = outL[i] - (c1 * ditherErrL + c2 * ditherErr2L), qL = std::round((inL + tpdfL) * scale) * invScale;
+                ditherErr2L = ditherErrL; ditherErrL = juce::jlimit(-errLimit, errLimit, qL - inL); outL[i] = qL;
+                const float tpdfR = (ditherRng.nextFloat() - ditherRng.nextFloat()) * invScale, inR = outR[i] - (c1 * ditherErrR + c2 * ditherErr2R), qR = std::round((inR + tpdfR) * scale) * invScale;
+                ditherErr2R = ditherErrR; ditherErrR = juce::jlimit(-errLimit, errLimit, qR - inR); outR[i] = qR;
+            }
+        }
+
+        const bool enforceFinalCeil = (!bypassed && !deltaSolo && apvts.getRawParameterValue("limEnabled")->load() > 0.5f);
+        const float finalCeilingLin = juce::Decibels::decibelsToGain(apvts.getRawParameterValue("limCeiling")->load());
+        for (int ch = 0; ch < 2; ++ch)
+        {
+            auto* data = chunkWorkBuffer.getWritePointer(ch);
+            for (int i = 0; i < numSamples; ++i)
+            {
+                float s = std::isfinite(data[i]) ? data[i] : 0.0f;
+                if (enforceFinalCeil) s = applyBrickwallSample(s, finalCeilingLin);
+                data[i] = s;
+            }
+        }
+
+        buffer.copyFrom(0, baseOffset, chunkWorkBuffer, 0, 0, numSamples);
+        buffer.copyFrom(1, baseOffset, chunkWorkBuffer, 1, 0, numSamples);
+
+        const auto* preL = preBypassBuffer.getReadPointer(0); const auto* preR = preBypassBuffer.getReadPointer(1);
+        const auto* outL = chunkWorkBuffer.getReadPointer(0); const auto* outR = chunkWorkBuffer.getReadPointer(1);
+        for (int i = 0; i < numSamples; ++i)
+        {
+            const float sl = outL[i], srSample = outR[i], al = std::abs(sl), ar = std::abs(srSample);
+            peakL = std::max(peakL, al); peakR = std::max(peakR, ar);
+            sumSqL += static_cast<double>(sl) * sl; sumSqR += static_cast<double>(srSample) * srSample; dotLR += static_cast<double>(sl) * srSample;
+            const float midL = std::abs(-0.0625f * prevL[0] + 0.5625f * prevL[1] + 0.5625f * prevL[2] - 0.0625f * sl);
+            const float midR = std::abs(-0.0625f * prevR[0] + 0.5625f * prevR[1] + 0.5625f * prevR[2] - 0.0625f * srSample);
+            tpL = std::max(tpL, std::max(al, midL)); tpR = std::max(tpR, std::max(ar, midR));
+            prevL[0] = prevL[1]; prevL[1] = prevL[2]; prevL[2] = sl; prevR[0] = prevR[1]; prevR[1] = prevR[2]; prevR[2] = srSample;
+
+            float kl = sl, kr = srSample; kShelf64.processStereo(kl, kr); kHp64.processStereo(kl, kr);
+            lufsHopAccum += static_cast<double>(kl) * kl + static_cast<double>(kr) * kr;
+            if (++lufsHopSamples >= lufsHopTargetSamples)
+            {
+                const double hopMeanSq = lufsHopAccum / static_cast<double>(lufsHopSamples);
+                lufsHopAccum = 0.0; lufsHopSamples = 0;
+                lufsBlocks[static_cast<size_t>(lufsBlockCursor)] = hopMeanSq;
+                lufsBlockCursor = (lufsBlockCursor + 1) % kLufsWindowBlocks;
+                if (lufsBlocksFilled < kLufsWindowBlocks) ++lufsBlocksFilled;
+                const int mCount = std::min(4, lufsBlocksFilled);
+                double mSum = 0.0; for (int k = 0; k < mCount; ++k) mSum += lufsBlocks[static_cast<size_t>((lufsBlockCursor - 1 - k + kLufsWindowBlocks) % kLufsWindowBlocks)];
+                const double mAvg = mCount > 0 ? mSum / mCount : 0.0;
+                meterMomentaryLufs.store(mAvg > 1e-8 ? static_cast<float>(-0.691 + 10.0 * std::log10(mAvg)) : -70.0f);
+                double sSum = 0.0; for (int k = 0; k < lufsBlocksFilled; ++k) sSum += lufsBlocks[static_cast<size_t>(k)];
+                meterShortTermLufs.store(lufsBlocksFilled > 0 && (sSum / lufsBlocksFilled) > 1e-8 ? static_cast<float>(-0.691 + 10.0 * std::log10(sSum / lufsBlocksFilled)) : -70.0f);
+                if (mCount == 4 && mAvg > 1e-8 && (-0.691 + 10.0 * std::log10(mAvg)) > -70.0)
+                {
+                    if (static_cast<int>(gatedBlockEnergies.size()) >= kMaxGatedBlocks) gatedBlockEnergies.erase(gatedBlockEnergies.begin());
+                    gatedBlockEnergies.push_back(mAvg);
+                    double ug = 0.0; for (double e : gatedBlockEnergies) ug += e;
+                    const double relLin = std::pow(10.0, (((-0.691 + 10.0 * std::log10(std::max(1e-12, ug / static_cast<double>(gatedBlockEnergies.size())))) - 10.0) + 0.691) / 10.0);
+                    double gSum = 0.0; int gCnt = 0; lraSortScratch.clear();
+                    for (double e : gatedBlockEnergies) if (e >= relLin) { gSum += e; ++gCnt; lraSortScratch.push_back(-0.691 + 10.0 * std::log10(e)); }
+                    if (gCnt > 0) meterIntegratedLufs.store(static_cast<float>(-0.691 + 10.0 * std::log10(gSum / gCnt)));
+                    if (lraSortScratch.size() >= 4) { std::sort(lraSortScratch.begin(), lraSortScratch.end()); meterLraLu.store(static_cast<float>(std::max(0.0, lraSortScratch[static_cast<size_t>(lraSortScratch.size() * 0.95)] - lraSortScratch[static_cast<size_t>(lraSortScratch.size() * 0.10)]))); }
+                }
+            }
+            const size_t idx = static_cast<size_t>(wPos);
+            ringPreMono[idx] = 0.5f * (preL[i] + preR[i]); ringPostMono[idx] = 0.5f * (sl + srSample);
+            ringPostL[idx] = sl; ringPostR[idx] = srSample; ringRefMono[idx] = playRef ? ringPreMono[idx] : 0.0f;
+            wPos = (wPos + 1) % kScopeRingSize;
+        }
+    }
     scopeWritePos.store(wPos, std::memory_order_release);
 
-    const float peakLDb = juce::Decibels::gainToDecibels(peakL, -96.0f);
-    const float peakRDb = juce::Decibels::gainToDecibels(peakR, -96.0f);
-    const float rmsLDb  = juce::Decibels::gainToDecibels(static_cast<float>(std::sqrt(sumSqL / numSamples)), -96.0f);
-    const float rmsRDb  = juce::Decibels::gainToDecibels(static_cast<float>(std::sqrt(sumSqR / numSamples)), -96.0f);
-
-    const float decayStep = static_cast<float>(numSamples) / static_cast<float>(sr) * 28.0f;
+    const float peakLDb = juce::Decibels::gainToDecibels(peakL, -96.0f), peakRDb = juce::Decibels::gainToDecibels(peakR, -96.0f);
+    const float rmsLDb  = juce::Decibels::gainToDecibels(static_cast<float>(std::sqrt(sumSqL / totalSamples)), -96.0f);
+    const float rmsRDb  = juce::Decibels::gainToDecibels(static_cast<float>(std::sqrt(sumSqR / totalSamples)), -96.0f);
+    const float decayStep = static_cast<float>(totalSamples) / static_cast<float>(sr) * 28.0f;
     smoothPeakL = peakLDb > smoothPeakL ? peakLDb : std::max(-96.0f, smoothPeakL - decayStep);
     smoothPeakR = peakRDb > smoothPeakR ? peakRDb : std::max(-96.0f, smoothPeakR - decayStep);
-
     const float frameTpMax = juce::Decibels::gainToDecibels(std::max(tpL, tpR), -96.0f);
     if (frameTpMax > runningTruePeakMax) runningTruePeakMax = frameTpMax;
     if (frameTpMax >= -0.05f) ++runningClipCount;
-
     const double denom = std::sqrt(sumSqL * sumSqR);
-    const float phaseCorr = denom > 1e-8 ? juce::jlimit(-1.0f, 1.0f, static_cast<float>(dotLR / denom)) : 1.0f;
     const float iLufsNow = meterIntegratedLufs.load();
-    const float avgRmsDb = 0.5f * (rmsLDb + rmsRDb);
-    const float plr = (runningTruePeakMax > -60.0f && iLufsNow > -60.0f)
-        ? std::max(0.0f, runningTruePeakMax - iLufsNow)
-        : std::max(0.0f, frameTpMax - avgRmsDb);
-
-    meterPeakL.store(smoothPeakL);
-    meterPeakR.store(smoothPeakR);
-    meterRmsL.store(rmsLDb);
-    meterRmsR.store(rmsRDb);
+    meterPeakL.store(smoothPeakL); meterPeakR.store(smoothPeakR); meterRmsL.store(rmsLDb); meterRmsR.store(rmsRDb);
     meterTruePeakMax.store(runningTruePeakMax);
-    meterDynamicRange.store(plr);
-    meterCompGr.store(compGrBlockMin);
-    meterLimGr.store(limGrBlockMin);
-    meterPhaseCorr.store(phaseCorr);
+    meterDynamicRange.store((runningTruePeakMax > -60.0f && iLufsNow > -60.0f) ? std::max(0.0f, runningTruePeakMax - iLufsNow) : std::max(0.0f, frameTpMax - 0.5f * (rmsLDb + rmsRDb)));
+    meterCompGr.store(compGrBlockMin); meterLimGr.store(limGrBlockMin);
+    meterPhaseCorr.store(denom > 1e-8 ? juce::jlimit(-1.0f, 1.0f, static_cast<float>(dotLR / denom)) : 1.0f);
     meterClipCount.store(runningClipCount);
+
     {
         std::array<float, calibre::v2::kNumDynBands> v2BandInputDb {};
         v2BandDetectors.measureBlockDb(buffer, v2BandInputDb);
@@ -3006,7 +2804,6 @@ void CaliberV2AudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
         }
     }
 }
-
 juce::AudioProcessorEditor* CaliberV2AudioProcessor::createEditor()
 {
     return new CaliberV2AudioProcessorEditor(*this);

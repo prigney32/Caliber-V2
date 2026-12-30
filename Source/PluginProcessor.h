@@ -110,7 +110,7 @@ public:
     static juce::String eqParamId(int bandIndex, const char* suffix);
 
     CaliberV2AudioProcessor();
-    ~CaliberV2AudioProcessor() override = default;
+    ~CaliberV2AudioProcessor() override;
 
     void prepareToPlay(double sampleRate, int samplesPerBlock) override;
     void releaseResources() override;
@@ -301,6 +301,92 @@ private:
             a2 = static_cast<double>(raw[4]);
         }
 
+        // Zero-allocation true 64-bit double-precision RBJ cookbook setters (RT-safe!)
+        void setHighPass64(double sr, double freq, double q = 0.7071067811865476) noexcept
+        {
+            const double safeSr = std::max(8000.0, sr);
+            const double f = juce::jlimit(10.0, safeSr * 0.47, freq);
+            const double w0 = juce::MathConstants<double>::twoPi * f / safeSr;
+            const double cw = std::cos(w0);
+            const double sw = std::sin(w0);
+            const double alpha = sw / (2.0 * std::max(0.1, q));
+            const double invA0 = 1.0 / (1.0 + alpha);
+            b0 = ((1.0 + cw) * 0.5) * invA0;
+            b1 = (-(1.0 + cw)) * invA0;
+            b2 = b0;
+            a1 = (-2.0 * cw) * invA0;
+            a2 = (1.0 - alpha) * invA0;
+        }
+
+        void setBandPass64(double sr, double freq, double q = 1.0) noexcept
+        {
+            const double safeSr = std::max(8000.0, sr);
+            const double f = juce::jlimit(10.0, safeSr * 0.47, freq);
+            const double w0 = juce::MathConstants<double>::twoPi * f / safeSr;
+            const double cw = std::cos(w0);
+            const double sw = std::sin(w0);
+            const double alpha = sw / (2.0 * std::max(0.1, q));
+            const double invA0 = 1.0 / (1.0 + alpha);
+            b0 = alpha * invA0;
+            b1 = 0.0;
+            b2 = -b0;
+            a1 = (-2.0 * cw) * invA0;
+            a2 = (1.0 - alpha) * invA0;
+        }
+
+        void setPeaking64(double sr, double freq, double q, double gainLin) noexcept
+        {
+            const double safeSr = std::max(8000.0, sr);
+            const double f = juce::jlimit(10.0, safeSr * 0.47, freq);
+            const double A = std::sqrt(std::max(1e-6, gainLin));
+            const double w0 = juce::MathConstants<double>::twoPi * f / safeSr;
+            const double cw = std::cos(w0);
+            const double sw = std::sin(w0);
+            const double alpha = sw / (2.0 * std::max(0.1, q));
+            const double invA0 = 1.0 / (1.0 + alpha / A);
+            b0 = (1.0 + alpha * A) * invA0;
+            b1 = (-2.0 * cw) * invA0;
+            b2 = (1.0 - alpha * A) * invA0;
+            a1 = b1;
+            a2 = (1.0 - alpha / A) * invA0;
+        }
+
+        void setLowShelf64(double sr, double freq, double q, double gainLin) noexcept
+        {
+            const double safeSr = std::max(8000.0, sr);
+            const double f = juce::jlimit(10.0, safeSr * 0.47, freq);
+            const double A = std::sqrt(std::max(1e-6, gainLin));
+            const double w0 = juce::MathConstants<double>::twoPi * f / safeSr;
+            const double cw = std::cos(w0);
+            const double sw = std::sin(w0);
+            const double alpha = sw / (2.0 * std::max(0.1, q));
+            const double twoSqrtAAlpha = 2.0 * std::sqrt(A) * alpha;
+            const double invA0 = 1.0 / ((A + 1.0) + (A - 1.0) * cw + twoSqrtAAlpha);
+            b0 = (A * ((A + 1.0) - (A - 1.0) * cw + twoSqrtAAlpha)) * invA0;
+            b1 = (2.0 * A * ((A - 1.0) - (A + 1.0) * cw)) * invA0;
+            b2 = (A * ((A + 1.0) - (A - 1.0) * cw - twoSqrtAAlpha)) * invA0;
+            a1 = (-2.0 * ((A - 1.0) + (A + 1.0) * cw)) * invA0;
+            a2 = ((A + 1.0) + (A - 1.0) * cw - twoSqrtAAlpha) * invA0;
+        }
+
+        void setHighShelf64(double sr, double freq, double q, double gainLin) noexcept
+        {
+            const double safeSr = std::max(8000.0, sr);
+            const double f = juce::jlimit(10.0, safeSr * 0.47, freq);
+            const double A = std::sqrt(std::max(1e-6, gainLin));
+            const double w0 = juce::MathConstants<double>::twoPi * f / safeSr;
+            const double cw = std::cos(w0);
+            const double sw = std::sin(w0);
+            const double alpha = sw / (2.0 * std::max(0.1, q));
+            const double twoSqrtAAlpha = 2.0 * std::sqrt(A) * alpha;
+            const double invA0 = 1.0 / ((A + 1.0) - (A - 1.0) * cw + twoSqrtAAlpha);
+            b0 = (A * ((A + 1.0) + (A - 1.0) * cw + twoSqrtAAlpha)) * invA0;
+            b1 = (-2.0 * A * ((A - 1.0) + (A + 1.0) * cw)) * invA0;
+            b2 = (A * ((A + 1.0) + (A - 1.0) * cw - twoSqrtAAlpha)) * invA0;
+            a1 = (2.0 * ((A - 1.0) - (A + 1.0) * cw)) * invA0;
+            a2 = ((A + 1.0) - (A - 1.0) * cw - twoSqrtAAlpha) * invA0;
+        }
+
         inline float processMono(float in) noexcept
         {
             const double x = static_cast<double>(in);
@@ -375,29 +461,48 @@ private:
     float compEnvDbR = -96.0f;
     float compFastEnvDbR = -96.0f;
 
-    // 03. 4x Oversampled Harmonic Exciter + Tone Filter
+    // 03. 4x Oversampled Harmonic Exciter + Zero-Alloc 64-Bit Tone Filter
     juce::dsp::Oversampling<float> satOversampling {
         2, 2, juce::dsp::Oversampling<float>::filterHalfBandPolyphaseIIR, true
     };
     StereoIIR satToneFilter;
+    Biquad64  satTone64;
     float lastSatTone = -999.0f;
 
-    // 04. M/S Stereo Imager Side-Channel Filters
+    // 04. M/S Stereo Imager Side-Channel Filters + Persistent Crossover/Correlation State
     juce::dsp::IIR::Filter<float> sideMonoMakerHp;
     juce::dsp::IIR::Filter<float> sideAirTilt;
+    Biquad64 sideMonoMaker64;
+    Biquad64 sideAirTilt64;
+    std::array<Biquad64, kNumEqBands> eqDynDet64;
     float lastMmFreq   = -1.0f;
     float lastSideTilt = -999.0f;
+    float imgSideLowState = 0.0f;
+    float imgMidFast      = 0.0f;
+    float imgMidSlow      = 0.0f;
+    float imgCorrLR       = 0.0f;
+    float imgCorrLL       = 1e-6f;
+    float imgCorrRR       = 1e-6f;
 
-    // 05. 4x Oversampled 3.0 ms Lookahead True-Peak Brickwall Maximizer
+    // 05. 4x Oversampled 3.0 ms Lookahead True-Peak Brickwall Maximizer + O(1) Sliding-Window Max Deque
     juce::dsp::Oversampling<float> limOversampling {
         2, 2, juce::dsp::Oversampling<float>::filterHalfBandPolyphaseIIR, true
     };
     static constexpr int kMaxLookaheadSamples = 4096; // 4x oversampled lookahead buffer
+    static constexpr int kLookaheadDequeMask  = 8191; // Power-of-2 ring mask (8192 > 4096)
     std::array<float, kMaxLookaheadSamples> limDelayL {};
     std::array<float, kMaxLookaheadSamples> limDelayR {};
-    int   limDelayPos     = 0;
-    int   limDelaySamples = 576; // 3.0 ms @ 192 kHz (4x 48 kHz)
-    float limEnvGain      = 1.0f;
+    std::array<uint64_t, 8192> limPeakDequeIdx {};
+    std::array<float,    8192> limPeakDequeVal {};
+    int      limDequeHead    = 0;
+    int      limDequeTail    = 0;
+    uint64_t limSampleTick   = 0;
+    int      limDelayPos     = 0;
+    int      limDelaySamples = 576; // 3.0 ms @ 192 kHz (4x 48 kHz)
+    float    limEnvGain      = 1.0f;
+    int      maxPreparedBlockSize = 512;
+    juce::AudioBuffer<float> chunkWorkBuffer;
+    std::shared_ptr<std::atomic<bool>> aliveFlag { std::make_shared<std::atomic<bool>>(true) };
 
     // TPDF Noise-Shaped Dither state
     juce::Random ditherRng;
