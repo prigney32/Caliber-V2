@@ -1270,9 +1270,18 @@ void CaliberV2AudioProcessor::prepareToPlay(double sampleRate, int samplesPerBlo
     resetMeters();
     updateFilters();
 
-    const bool laOn = apvts.getRawParameterValue("limLookahead")->load() > 0.5f;
-    const int osLat = static_cast<int>(std::round(satOversampling.getLatencyInSamples() + limOversampling.getLatencyInSamples()));
-    setLatencySamples(osLat + (laOn ? (limDelaySamples / 4) : 0));
+    satDryDelayL.fill(0.0f);
+    satDryDelayR.fill(0.0f);
+    satDryDelayPos = 0;
+
+    const bool bypInit = apvts.getRawParameterValue("globalBypass")->load() > 0.5f;
+    const bool satOn   = !bypInit && (apvts.getRawParameterValue("satEnabled")->load() > 0.5f);
+    const bool limOn   = !bypInit && (apvts.getRawParameterValue("limEnabled")->load() > 0.5f);
+    const bool laOn    = apvts.getRawParameterValue("limLookahead")->load() > 0.5f;
+    const int satLat   = satOn ? static_cast<int>(std::round(satOversampling.getLatencyInSamples())) : 0;
+    const int limLat   = limOn ? (static_cast<int>(std::round(limOversampling.getLatencyInSamples())) + (laOn ? (limDelaySamples / 4) : 0)) : 0;
+    setLatencySamples(satLat + limLat);
+    dspPrepared.store(true, std::memory_order_release);
 }
 void CaliberV2AudioProcessor::releaseResources()
 {
@@ -1833,17 +1842,23 @@ void CaliberV2AudioProcessor::finalizeTrackPrintScan()
     }
     meanDb /= 8.0f;
 
+    const int rawZ = tonalZoneIndex.load();
+    const bool hasZone = (rawZ >= 1 && rawZ <= kNumTonalZones);
     float refMean = 0.0f;
-    for (size_t b = 0; b < 8; ++b) refMean += kTonalZones[juce::jlimit(0, 119, tonalZoneIndex.load() - 1)].db[b];
-    refMean /= 8.0f;
+    if (hasZone)
+    {
+        for (size_t b = 0; b < 8; ++b) refMean += kTonalZones[static_cast<size_t>(rawZ - 1)].db[b];
+        refMean /= 8.0f;
+    }
 
     for (size_t b = 0; b < 8; ++b)
     {
-        const float refNorm = kTonalZones[juce::jlimit(0, 119, tonalZoneIndex.load() - 1)].db[b] - refMean;
+        const float refNorm = hasZone ? (kTonalZones[static_cast<size_t>(rawZ - 1)].db[b] - refMean) : 0.0f;
         const float mixNorm = avgDb[b] - meanDb;
         trackPrintMixNorm[b] = mixNorm;
         trackPrintOffsetDb[b] = juce::jlimit(-4.5f, 4.5f, (refNorm - mixNorm));
     }
+    liveSmoothOffsetDb = trackPrintOffsetDb;
     trackPrintValid.store(true);
     trackPrintScanning.store(false);
     scanActiveEnabled.store(true);
@@ -1945,7 +1960,10 @@ void CaliberV2AudioProcessor::recomputeTrackPrintForZone(int zoneIdx)
         trackPrintOffsetDb[b] = juce::jlimit(-4.5f, 4.5f, refNorm - trackPrintMixNorm[b]);
     }
     if (scanActiveEnabled.load() && !liveAutoEnabled.load())
+    {
+        liveSmoothOffsetDb = trackPrintOffsetDb;
         applyTrackPrintToEq();
+    }
 }
 
 void CaliberV2AudioProcessor::captureBaseEqGains()
@@ -2045,10 +2063,14 @@ bool CaliberV2AudioProcessor::loadTrackPrintFromFile(const juce::File& file)
     auto xml = juce::XmlDocument::parse(file);
     if (xml == nullptr || !xml->hasTagName("TrackPrint")) return false;
 
-    const int z = juce::jlimit(0, 119, tonalZoneIndex.load() - 1);
+    const int rawZ = tonalZoneIndex.load();
+    const bool hasZone = (rawZ >= 1 && rawZ <= kNumTonalZones);
     float refMean = 0.0f;
-    for (size_t b = 0; b < 8; ++b) refMean += kTonalZones[z].db[b];
-    refMean /= 8.0f;
+    if (hasZone)
+    {
+        for (size_t b = 0; b < 8; ++b) refMean += kTonalZones[static_cast<size_t>(rawZ - 1)].db[b];
+        refMean /= 8.0f;
+    }
 
     const bool hasMixNorm = xml->hasAttribute("m0");
     for (size_t b = 0; b < 8; ++b)
@@ -2059,8 +2081,9 @@ bool CaliberV2AudioProcessor::loadTrackPrintFromFile(const juce::File& file)
         if (hasMixNorm)
             trackPrintMixNorm[b] = static_cast<float>(xml->getDoubleAttribute("m" + idxStr, 0.0));
         else
-            trackPrintMixNorm[b] = (kTonalZones[z].db[b] - refMean) - trackPrintOffsetDb[b];
+            trackPrintMixNorm[b] = (hasZone ? (kTonalZones[static_cast<size_t>(rawZ - 1)].db[b] - refMean) : 0.0f) - trackPrintOffsetDb[b];
     }
+    liveSmoothOffsetDb = trackPrintOffsetDb;
     trackPrintValid.store(true);
     scanActiveEnabled.store(true);
     applyTrackPrintToEq();
@@ -2090,6 +2113,14 @@ void CaliberV2AudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
         }
         return;
     }
+    if (!dspPrepared.load(std::memory_order_acquire)
+        || chunkWorkBuffer.getNumChannels() < 2 || chunkWorkBuffer.getNumSamples() < 1)
+    {
+        prepareToPlay(currentSampleRate.load() > 1000.0 ? currentSampleRate.load() : 48000.0,
+                      std::max(512, totalSamples));
+    }
+    if (getTotalNumInputChannels() == 1 && numChannels >= 2)
+        buffer.copyFrom(1, 0, buffer, 0, 0, totalSamples);
     for (int ch = 2; ch < numChannels; ++ch)
         buffer.clear(ch, 0, totalSamples);
 
@@ -2178,8 +2209,11 @@ void CaliberV2AudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
     const bool deltaSolo = apvts.getRawParameterValue("deltaSolo")->load() > 0.5f;
     const bool laEnabled = apvts.getRawParameterValue("limLookahead")->load() > 0.5f;
 
-    const int osLat = static_cast<int>(std::round(satOversampling.getLatencyInSamples() + limOversampling.getLatencyInSamples()));
-    const int desiredLatency = osLat + (laEnabled ? (limDelaySamples / 4) : 0);
+    const bool satOnLat = !bypassed && (apvts.getRawParameterValue("satEnabled")->load() > 0.5f);
+    const bool limOnLat = !bypassed && (apvts.getRawParameterValue("limEnabled")->load() > 0.5f);
+    const int satLatSamples = satOnLat ? static_cast<int>(std::round(satOversampling.getLatencyInSamples())) : 0;
+    const int limLatSamples = limOnLat ? (static_cast<int>(std::round(limOversampling.getLatencyInSamples())) + (laEnabled ? (limDelaySamples / 4) : 0)) : 0;
+    const int desiredLatency = satLatSamples + limLatSamples;
     if (getLatencySamples() != desiredLatency)
         setLatencySamples(desiredLatency);
 
@@ -2390,11 +2424,23 @@ void CaliberV2AudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
                 const auto* srcDryL = dryScratchBuffer.getReadPointer(0);
                 const auto* srcDryR = dryScratchBuffer.getReadPointer(1);
                 const float satAutoGain = 1.0f / (1.0f + driveNorm * 0.45f);
+                const int satOsDelay = juce::jlimit(0, kMaxSatLatSamples - 1, static_cast<int>(std::round(satOversampling.getLatencyInSamples())));
                 for (int i = 0; i < numSamples; ++i)
                 {
                     satTone64.processStereo(dstL[i], dstR[i]);
-                    dstL[i] = srcDryL[i] * dry + (dstL[i] * satAutoGain) * wet;
-                    dstR[i] = srcDryR[i] * dry + (dstR[i] * satAutoGain) * wet;
+                    float alignedDryL = srcDryL[i];
+                    float alignedDryR = srcDryR[i];
+                    if (satOsDelay > 0)
+                    {
+                        const int rPos = (satDryDelayPos - satOsDelay + kMaxSatLatSamples) % kMaxSatLatSamples;
+                        alignedDryL = satDryDelayL[static_cast<size_t>(rPos)];
+                        alignedDryR = satDryDelayR[static_cast<size_t>(rPos)];
+                        satDryDelayL[static_cast<size_t>(satDryDelayPos)] = srcDryL[i];
+                        satDryDelayR[static_cast<size_t>(satDryDelayPos)] = srcDryR[i];
+                        satDryDelayPos = (satDryDelayPos + 1) % kMaxSatLatSamples;
+                    }
+                    dstL[i] = alignedDryL * dry + (dstL[i] * satAutoGain) * wet;
+                    dstR[i] = alignedDryR * dry + (dstR[i] * satAutoGain) * wet;
                 }
             }
 
@@ -2602,13 +2648,22 @@ void CaliberV2AudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
                 std::array<float, 8> avgDb {{ 0.0f }}; float meanDb = 0.0f;
                 for (size_t b = 0; b < 8; ++b) { avgDb[b] = static_cast<float>(20.0 * std::log10(std::max(1e-6, tpBandSum[b] / static_cast<double>(std::max(1, tpSamplesAccum))))); meanDb += avgDb[b]; }
                 meanDb /= 8.0f;
-                const int zIdx = juce::jlimit(0, 119, tonalZoneIndex.load());
-                float refMean = 0.0f; for (size_t b = 0; b < 8; ++b) refMean += kTonalZones[zIdx].db[b]; refMean /= 8.0f;
-                for (size_t b = 0; b < 8; ++b) { trackPrintMixNorm[b] = avgDb[b] - meanDb; trackPrintOffsetDb[b] = juce::jlimit(-4.5f, 4.5f, (kTonalZones[zIdx].db[b] - refMean) - trackPrintMixNorm[b]); }
-                trackPrintValid.store(true); trackPrintScanning.store(false); scanActiveEnabled.store(true); pendingTrackPrintApply.store(true);
-                auto deferApply = [this, alive = aliveFlag]() { if (!alive || !alive->load(std::memory_order_acquire)) return; applyTrackPrintToEq(); };
-                if (auto* mm = juce::MessageManager::getInstanceWithoutCreating(); mm != nullptr && !mm->isThisTheMessageThread()) juce::MessageManager::callAsync(deferApply);
-                else deferApply();
+                const int rawZ = tonalZoneIndex.load();
+                const bool hasZone = (rawZ >= 1 && rawZ <= kNumTonalZones);
+                float refMean = 0.0f;
+                if (hasZone) { for (size_t b = 0; b < 8; ++b) refMean += kTonalZones[static_cast<size_t>(rawZ - 1)].db[b]; refMean /= 8.0f; }
+                for (size_t b = 0; b < 8; ++b)
+                {
+                    const float refNorm = hasZone ? (kTonalZones[static_cast<size_t>(rawZ - 1)].db[b] - refMean) : 0.0f;
+                    trackPrintMixNorm[b] = avgDb[b] - meanDb;
+                    trackPrintOffsetDb[b] = juce::jlimit(-4.5f, 4.5f, refNorm - trackPrintMixNorm[b]);
+                }
+                liveSmoothOffsetDb = trackPrintOffsetDb;
+                trackPrintValid.store(true);
+                trackPrintScanning.store(false);
+                scanActiveEnabled.store(true);
+                if (gInOfflineExportThread) applyTrackPrintToEq();
+                else pendingTrackPrintApply.store(true);
             }
         }
 
@@ -2648,14 +2703,18 @@ void CaliberV2AudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
                 std::array<float, 8> avgDb {{ 0.0f }}; float meanDb = 0.0f;
                 for (size_t b = 0; b < 8; ++b) { avgDb[b] = static_cast<float>(20.0 * std::log10(std::max(1e-6, liveBandSum[b] * invN))); meanDb += avgDb[b]; }
                 meanDb /= 8.0f;
-                const int zIdx = juce::jlimit(0, 119, tonalZoneIndex.load());
-                float refMean = 0.0f; for (size_t b = 0; b < 8; ++b) refMean += kTonalZones[zIdx].db[b]; refMean /= 8.0f;
+                const int rawZ = tonalZoneIndex.load();
+                const bool hasZone = (rawZ >= 1 && rawZ <= kNumTonalZones);
+                float refMean = 0.0f;
+                if (hasZone) { for (size_t b = 0; b < 8; ++b) refMean += kTonalZones[static_cast<size_t>(rawZ - 1)].db[b]; refMean /= 8.0f; }
                 for (size_t b = 0; b < 8; ++b)
                 {
+                    const float refNorm = hasZone ? (kTonalZones[static_cast<size_t>(rawZ - 1)].db[b] - refMean) : 0.0f;
                     const float inputNorm = trackPrintValid.load() ? (0.70f * (avgDb[b] - meanDb) + 0.30f * trackPrintMixNorm[b]) : (avgDb[b] - meanDb);
-                    liveSmoothOffsetDb[b] += (juce::jlimit(-4.5f, 4.5f, (kTonalZones[zIdx].db[b] - refMean) - inputNorm) - liveSmoothOffsetDb[b]) * slew;
+                    liveSmoothOffsetDb[b] += (juce::jlimit(-4.5f, 4.5f, refNorm - inputNorm) - liveSmoothOffsetDb[b]) * slew;
                 }
-                pendingTrackPrintApply.store(true);
+                if (gInOfflineExportThread) applyTrackPrintToEq();
+                else pendingTrackPrintApply.store(true);
 
                 const double rmsLin = std::sqrt(std::max(1e-12, 0.5 * (liveSumSqL + liveSumSqR) * invN));
                 const float  rmsDb  = static_cast<float>(20.0 * std::log10(rmsLin));
@@ -2693,22 +2752,7 @@ void CaliberV2AudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
                 liveSmoothSideTilt   += (tSideTilt   - liveSmoothSideTilt)   * slew;
                 liveSmoothLimDrive   += (tLimDrive   - liveSmoothLimDrive)   * slew;
 
-                const float cTh = liveSmoothCompThresh, cRa = liveSmoothCompRatio, cMx = liveSmoothCompMix;
-                const float sDr = liveSmoothSatDrive,   sMx = liveSmoothSatMix;
-                const float iWi = liveSmoothImgWidth,   iMo = liveSmoothMonoHz,    iTi = liveSmoothSideTilt;
-                const float lDr = liveSmoothLimDrive;
-                auto applyLive = [this, alive = aliveFlag, cTh, cRa, cMx, sDr, sMx, iWi, iMo, iTi, lDr]()
-                {
-                    if (!alive || !alive->load(std::memory_order_acquire)) return;
-                    setParameterValue("compThresh", cTh); setParameterValue("compRatio", cRa); setParameterValue("compMix", cMx);
-                    setParameterValue("satDrive",   sDr); setParameterValue("satMix",    sMx);
-                    setParameterValue("imgWidth",   iWi); setParameterValue("monoMakerFreq", iMo); setParameterValue("sideTilt", iTi);
-                    setParameterValue("limDrive",   lDr);
-                };
-                if (auto* mm = juce::MessageManager::getInstanceWithoutCreating(); mm != nullptr && !mm->isThisTheMessageThread())
-                    juce::MessageManager::callAsync(applyLive);
-                else
-                    applyLive();
+                // Decoupled per commit 0970e81: Modules 02-05 stay under user/preset control (no 250ms callAsync knob takeover)
 
                 liveSamplesAccum = 0; liveSumSqL = liveSumSqR = liveSumLR = liveMidSq = liveSideSq = 0.0; livePeakLin = 0.0f;
                 for (size_t b = 0; b < 8; ++b) liveBandSum[b] = 0.0;

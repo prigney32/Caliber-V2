@@ -1842,11 +1842,7 @@ CaliberV2AudioProcessorEditor::CaliberV2AudioProcessorEditor(CaliberV2AudioProce
     addAndMakeVisible(*v2MatchScanStrip);
     setLookAndFeel(&calibreLnf);
     const int savedBgMode = processor.uiBgMode.load();
-    if (savedBgMode == 1)
-    {
-        bgImage = {};
-    }
-    else if (savedBgMode == 6 && processor.uiBgImagePath.isNotEmpty())
+    if (savedBgMode == 6 && processor.uiBgImagePath.isNotEmpty())
     {
         juce::File bgFile(processor.uiBgImagePath);
         auto loaded = bgFile.existsAsFile() ? juce::ImageFileFormat::loadFrom(bgFile) : juce::Image();
@@ -2063,7 +2059,7 @@ CaliberV2AudioProcessorEditor::CaliberV2AudioProcessorEditor(CaliberV2AudioProce
         addAndMakeVisible(scanMixBtn);
 
     liveAutoBtn.setClickingTogglesState(true);
-    liveAutoBtn.setTooltip("Continuously adapts Modules 01-05 in real time (~400ms window, silence freeze, smooth glide)");
+    liveAutoBtn.setTooltip("Continuously adapts Module 01 7-Band EQ in real time (~250ms window, silence freeze, smooth glide)");
     liveAutoBtn.setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xff00c8a8));
     liveAutoBtn.setColour(juce::TextButton::textColourOnId, juce::Colour(0xff0d1117));
     liveAutoBtn.onClick = [this]() {
@@ -2517,6 +2513,7 @@ CaliberV2AudioProcessorEditor::CaliberV2AudioProcessorEditor(CaliberV2AudioProce
                 if (result == 1000)
                 {
                     processor.tonalZoneIndex.store(0);
+                    processor.recomputeTrackPrintForZone(-1);
                     tonalZoneBtn.setButtonText("Zone: Off");
                     tonalZoneBtn.setToggleState(false, juce::dontSendNotification);
                     spectrumEq.repaint();

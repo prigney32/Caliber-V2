@@ -563,5 +563,11 @@ private:
 
     void applyValueTreeToParamsSafe(const juce::ValueTree& tree);
 
+    static constexpr int kMaxSatLatSamples = 128;
+    std::array<float, kMaxSatLatSamples> satDryDelayL {};
+    std::array<float, kMaxSatLatSamples> satDryDelayR {};
+    int satDryDelayPos = 0;
+    std::atomic<bool> dspPrepared { false };
+
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(CaliberV2AudioProcessor)
 };
