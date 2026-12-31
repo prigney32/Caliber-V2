@@ -2922,7 +2922,7 @@ void CaliberV2AudioProcessor::setStateInformation(const void* data, int sizeInBy
         if (tree.hasProperty("uiEditorHeight"))
             uiEditorHeight.store(juce::jlimit(640, 1200, static_cast<int>(tree.getProperty("uiEditorHeight"))));
         if (tree.hasProperty("uiBgMode"))
-            uiBgMode.store(juce::jlimit(0, 6, static_cast<int>(tree.getProperty("uiBgMode"))));
+            uiBgMode.store(juce::jlimit(0, 7, static_cast<int>(tree.getProperty("uiBgMode"))));
         if (tree.hasProperty("uiBgImagePath"))
             uiBgImagePath = tree.getProperty("uiBgImagePath").toString();
         if (tree.hasProperty("uiShowPreSpectrum"))

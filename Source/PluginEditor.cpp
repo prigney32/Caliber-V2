@@ -1887,6 +1887,7 @@ CaliberV2AudioProcessorEditor::CaliberV2AudioProcessorEditor(CaliberV2AudioProce
         finishMenu.addItem(105, "Warm Tube Bronze",        true, curBg == 4);
         finishMenu.addItem(106, "Obsidian Blackout",       true, curBg == 5);
         finishMenu.addSeparator();
+        finishMenu.addItem(108, "Studio Artwork Overlay (Default)", true, curBg == 7);
         finishMenu.addItem(107, "Custom Texture Overlay...", true, curBg == 6);
         menu.addSubMenu("Chassis Finish", finishMenu);
 
@@ -1907,7 +1908,13 @@ CaliberV2AudioProcessorEditor::CaliberV2AudioProcessorEditor(CaliberV2AudioProce
         menu.addSubMenu("Monitor Mode", monMenu);
 
         menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&bgPickerBtn), [this](int choice) {
-            if (choice >= 101 && choice <= 106)
+            if (choice == 108)
+            {
+                bgImage = juce::ImageCache::getFromMemory(BinaryData::background_jpg, BinaryData::background_jpgSize);
+                processor.uiBgMode.store(7);
+                repaint();
+            }
+            else if (choice >= 101 && choice <= 106)
             {
                 processor.uiBgMode.store(choice - 101);
                 repaint();
@@ -2934,10 +2941,24 @@ void CaliberV2AudioProcessorEditor::paint(juce::Graphics& g)
             ? Caliber3DAssets::getTintedChassisPage(activeView, finishId)
             : Caliber3DAssets::getChassisPage(activeView);
         if (chassisImg.isValid())
+        {
             g.drawImage(chassisImg, getLocalBounds().toFloat(), juce::RectanglePlacement::stretchToFit);
-        if (finishId == 6 && bgImage.isValid()) { g.setOpacity(0.28f); g.drawImage(bgImage, getLocalBounds().toFloat(), juce::RectanglePlacement::stretchToFit); g.setOpacity(1.0f); }
+            if ((finishId == 6 || finishId == 7) && bgImage.isValid())
+            {
+                g.setOpacity(0.30f);
+                g.drawImage(bgImage, getLocalBounds().toFloat(), juce::RectanglePlacement::fillDestination);
+                g.setOpacity(1.0f);
+            }
+        }
+        else if (bgImage.isValid())
+        {
+            g.drawImage(bgImage, getLocalBounds().toFloat(), juce::RectanglePlacement::fillDestination);
+            g.fillAll(CalibrePalette::bgCanvas.withAlpha(0.30f));
+        }
         else
+        {
             g.fillAll(CalibrePalette::bgDeep);
+        }
     }
 
     // 2. Riveted Brushed-Aluminum CALIBER V2 Nameplate in its 3D recessed top-left pocket on ALL 3 pages!
