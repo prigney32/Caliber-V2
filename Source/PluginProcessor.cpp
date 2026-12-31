@@ -1285,8 +1285,13 @@ void CaliberV2AudioProcessor::releaseResources()
 
 bool CaliberV2AudioProcessor::isBusesLayoutSupported(const BusesLayout& layouts) const
 {
-    return layouts.getMainInputChannelSet() == juce::AudioChannelSet::stereo()
-        && layouts.getMainOutputChannelSet() == juce::AudioChannelSet::stereo();
+    const auto outSet = layouts.getMainOutputChannelSet();
+    const auto inSet  = layouts.getMainInputChannelSet();
+    if (outSet != juce::AudioChannelSet::stereo())
+        return false;
+    if (wrapperType == wrapperType_Standalone && inSet.isDisabled())
+        return true;
+    return inSet == juce::AudioChannelSet::stereo() || inSet == juce::AudioChannelSet::mono();
 }
 
 void CaliberV2AudioProcessor::setParameterValue(const juce::String& paramId, float plainValue)
@@ -1296,6 +1301,35 @@ void CaliberV2AudioProcessor::setParameterValue(const juce::String& paramId, flo
         param->beginChangeGesture();
         param->setValueNotifyingHost(param->convertTo0to1(plainValue));
         param->endChangeGesture();
+    }
+}
+
+void CaliberV2AudioProcessor::applyValueTreeToParamsSafe(const juce::ValueTree& tree)
+{
+    if (!tree.isValid()) return;
+    for (int i = 0; i < tree.getNumChildren(); ++i)
+    {
+        const auto child = tree.getChild(i);
+        if (!child.hasType("PARAM")) continue;
+        const juce::String id = child.getProperty("id").toString();
+        if (id.isEmpty() || !child.hasProperty("value")) continue;
+        if (auto* param = apvts.getParameter(id))
+        {
+            const float plain = static_cast<float>(child.getProperty("value"));
+            if (auto* ch = dynamic_cast<juce::AudioParameterChoice*>(param))
+            {
+                const int maxIdx = std::max(0, ch->choices.size() - 1);
+                *ch = juce::jlimit(0, maxIdx, juce::roundToInt(plain));
+            }
+            else if (auto* bl = dynamic_cast<juce::AudioParameterBool*>(param))
+            {
+                *bl = (plain >= 0.5f);
+            }
+            else
+            {
+                param->setValueNotifyingHost(juce::jlimit(0.0f, 1.0f, param->convertTo0to1(plain)));
+            }
+        }
     }
 }
 
@@ -1585,7 +1619,7 @@ void CaliberV2AudioProcessor::selectSlot(int slotIndex)
             if (nextTree.hasProperty(kLive)) liveSmoothOffsetDb[static_cast<size_t>(b)] = static_cast<float>(nextTree.getProperty(kLive));
         }
 
-        apvts.replaceState(nextTree.createCopy());
+        applyValueTreeToParamsSafe(nextTree);
         if (!hasBase)
             captureBaseEqGains();
 
@@ -1898,13 +1932,16 @@ void CaliberV2AudioProcessor::startOrStopTrackPrintScan()
 void CaliberV2AudioProcessor::recomputeTrackPrintForZone(int zoneIdx)
 {
     if (!trackPrintValid.load()) return;
-    const int z = juce::jlimit(0, 119, zoneIdx);
+    const bool hasZone = (zoneIdx >= 0 && zoneIdx < kNumTonalZones);
     float refMean = 0.0f;
-    for (size_t b = 0; b < 8; ++b) refMean += kTonalZones[z].db[b];
-    refMean /= 8.0f;
+    if (hasZone)
+    {
+        for (size_t b = 0; b < 8; ++b) refMean += kTonalZones[static_cast<size_t>(zoneIdx)].db[b];
+        refMean /= 8.0f;
+    }
     for (size_t b = 0; b < 8; ++b)
     {
-        const float refNorm = kTonalZones[z].db[b] - refMean;
+        const float refNorm = hasZone ? (kTonalZones[static_cast<size_t>(zoneIdx)].db[b] - refMean) : 0.0f;
         trackPrintOffsetDb[b] = juce::jlimit(-4.5f, 4.5f, refNorm - trackPrintMixNorm[b]);
     }
     if (scanActiveEnabled.load() && !liveAutoEnabled.load())
@@ -2881,11 +2918,11 @@ void CaliberV2AudioProcessor::setStateInformation(const void* data, int sizeInBy
         if (tree.hasProperty("uiSelectedEqBand"))
             uiSelectedEqBand.store(juce::jlimit(0, 7, static_cast<int>(tree.getProperty("uiSelectedEqBand"))));
         if (tree.hasProperty("uiEditorWidth"))
-            uiEditorWidth.store(juce::jlimit(1180, 1920, static_cast<int>(tree.getProperty("uiEditorWidth"))));
+            uiEditorWidth.store(juce::jlimit(1024, 1920, static_cast<int>(tree.getProperty("uiEditorWidth"))));
         if (tree.hasProperty("uiEditorHeight"))
-            uiEditorHeight.store(juce::jlimit(770, 1200, static_cast<int>(tree.getProperty("uiEditorHeight"))));
+            uiEditorHeight.store(juce::jlimit(640, 1200, static_cast<int>(tree.getProperty("uiEditorHeight"))));
         if (tree.hasProperty("uiBgMode"))
-            uiBgMode.store(juce::jlimit(0, 2, static_cast<int>(tree.getProperty("uiBgMode"))));
+            uiBgMode.store(juce::jlimit(0, 6, static_cast<int>(tree.getProperty("uiBgMode"))));
         if (tree.hasProperty("uiBgImagePath"))
             uiBgImagePath = tree.getProperty("uiBgImagePath").toString();
         if (tree.hasProperty("uiShowPreSpectrum"))
@@ -2940,7 +2977,7 @@ void CaliberV2AudioProcessor::setStateInformation(const void* data, int sizeInBy
         if (auto oldA = restoredApvts.getChildWithName("SlotA"); oldA.isValid()) restoredApvts.removeChild(oldA, nullptr);
         if (auto oldB = restoredApvts.getChildWithName("SlotB"); oldB.isValid()) restoredApvts.removeChild(oldB, nullptr);
 
-        apvts.replaceState(restoredApvts);
+        applyValueTreeToParamsSafe(restoredApvts);
         slotStateA = (slotAWrap.isValid() && slotAWrap.getNumChildren() > 0) ? slotAWrap.getChild(0).createCopy() : apvts.copyState();
         slotStateB = (slotBWrap.isValid() && slotBWrap.getNumChildren() > 0) ? slotBWrap.getChild(0).createCopy() : apvts.copyState();
         if (tree.hasProperty("activeSlot"))
@@ -2985,7 +3022,7 @@ bool CaliberV2AudioProcessor::loadPresetFromFile(const juce::File& file)
         return false;
     if (!xml->hasTagName(apvts.state.getType()))
         return false;
-    apvts.replaceState(juce::ValueTree::fromXml(*xml));
+    applyValueTreeToParamsSafe(juce::ValueTree::fromXml(*xml));
     captureBaseEqGains();
     return true;
 }

@@ -59,6 +59,7 @@ public:
         const float clampedBlend = juce::jlimit(0.0f, 1.0f, blend01);
         const int modeInt = static_cast<int>(std::lround(readFloat(apvts, params::kMatchModeId, 0.0f)));
         const auto matchMode = static_cast<MatchMode>(juce::jlimit(0, 2, modeInt));
+        juce::ignoreUnused(matchSnapshot, clampedBlend, matchMode);
 
         const float blockAttack = powCoeff(attackCoeff_, numSamplesInBlock);
         const float blockRelease = powCoeff(releaseCoeff_, numSamplesInBlock);

@@ -26,7 +26,7 @@ jobs:
           Test-Path "third_party/asiosdk/common/iasiodrv.h"
 
       - name: Configure CMake (JUCE 8 + VST3)
-        run: cmake -B build -A x64
+        run: cmake -B build -A x64 -DCALIBER_COPY_AFTER_BUILD=OFF
 
       - name: Build Release VST3
         run: cmake --build build --config Release --parallel

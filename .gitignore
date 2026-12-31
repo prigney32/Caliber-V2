@@ -1,2 +1,34 @@
-﻿build/
-third_party/
+# Build & packaging outputs
+build/
+out/
+dist/
+cmake-build-*/
+_deps/
+
+# Vendored third-party SDKs (do not publish Steinberg ASIO SDK)
+third_party/asiosdk/
+
+# Visual Studio / IDE
+.vs/
+.vscode/
+.idea/
+*.sln
+*.vcxproj*
+*.suo
+*.user
+
+# Logs, backups & binaries
+*.log
+*.bak*
+*.old
+*.tmp*
+*.exe
+*.dll
+*.vst3
+*.lib
+*.exp
+*.obj
+*.pdb
+.DS_Store
+Thumbs.db
+desktop.ini

@@ -212,7 +212,7 @@ private:
     }
 
     void mapFftToLogBins(const float* magnitudes, std::array<float, kNumSpectralBins>& outDb) const {
-        const float sr = sampleRate_.load(std::memory_order_acquire);
+        const float sr = static_cast<float>(sampleRate_.load(std::memory_order_acquire));
         const float binHz = sr / static_cast<float>(kFftSize);
         constexpr int nyquistBin = kFftSize / 2;
 
@@ -288,7 +288,7 @@ private:
             snap.deltaDb = smoothed;
 
             // Project delta onto each Dynamic EQ band frequency
-            const float sr = sampleRate_.load(std::memory_order_acquire);
+            const float sr = static_cast<float>(sampleRate_.load(std::memory_order_acquire));
             const float nyquist = sr * 0.5f;
             for (int band = 0; band < kNumDynBands; ++band) {
                 const float fHz = juce::jlimit(20.0f, nyquist,

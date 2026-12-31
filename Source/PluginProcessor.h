@@ -561,5 +561,7 @@ private:
     std::array<float, kScopeRingSize> ringRefMono  {};
     std::atomic<int> scopeWritePos { 0 };
 
+    void applyValueTreeToParamsSafe(const juce::ValueTree& tree);
+
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(CaliberV2AudioProcessor)
 };

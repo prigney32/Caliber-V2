@@ -1846,7 +1846,7 @@ CaliberV2AudioProcessorEditor::CaliberV2AudioProcessorEditor(CaliberV2AudioProce
     {
         bgImage = {};
     }
-    else if (savedBgMode == 2 && processor.uiBgImagePath.isNotEmpty())
+    else if (savedBgMode == 6 && processor.uiBgImagePath.isNotEmpty())
     {
         juce::File bgFile(processor.uiBgImagePath);
         auto loaded = bgFile.existsAsFile() ? juce::ImageFileFormat::loadFrom(bgFile) : juce::Image();
@@ -2050,7 +2050,7 @@ CaliberV2AudioProcessorEditor::CaliberV2AudioProcessorEditor(CaliberV2AudioProce
             }
         }
     };
-    static std::unique_ptr<RightClickScanListener> scanModeMouseListener;
+    // Member-owned scanModeMouseListener (multi-instance safe)
     scanModeMouseListener = std::make_unique<RightClickScanListener>(processor, scanMixBtn);
     scanMixBtn.addMouseListener(scanModeMouseListener.get(), false);
         addAndMakeVisible(scanMixBtn);
@@ -2269,12 +2269,18 @@ CaliberV2AudioProcessorEditor::CaliberV2AudioProcessorEditor(CaliberV2AudioProce
     addAndMakeVisible(userPresetBox);
 
     userPresetBox.setTextWhenNothingSelected("User Presets...");
-    userPresetBox.onChange = [this]
+        userPresetBox.onChange = [this]
     {
         const int idx = userPresetBox.getSelectedItemIndex();
         if (idx >= 0 && idx < userPresetFiles.size())
-            
-        refreshUserPresets();
+        {
+            if (processor.loadPresetFromFile(userPresetFiles[idx]))
+            {
+                refreshButtonStates();
+                spectrumEq.repaint();
+                repaint();
+            }
+        }
     };
 
     savePresetBtn.onClick = [this]
@@ -2318,12 +2324,16 @@ CaliberV2AudioProcessorEditor::CaliberV2AudioProcessorEditor(CaliberV2AudioProce
         auto flags = juce::FileBrowserComponent::openMode
                    | juce::FileBrowserComponent::canSelectFiles;
 
-        presetFileChooser->launchAsync(flags, [this](const juce::FileChooser& fc)
+                presetFileChooser->launchAsync(flags, [this](const juce::FileChooser& fc)
         {
             auto file = fc.getResult();
-            if (file.existsAsFile())
-                
-        refreshUserPresets();
+            if (file.existsAsFile() && processor.loadPresetFromFile(file))
+            {
+                refreshUserPresets();
+                refreshButtonStates();
+                spectrumEq.repaint();
+                repaint();
+            }
         });
     };
 
@@ -2638,6 +2648,7 @@ CaliberV2AudioProcessorEditor::~CaliberV2AudioProcessorEditor()
     processor.uiActiveView.store(activeView);
     processor.uiSelectedEqBand.store(selectedEqBand);
     stopTimer();
+    if (scanModeMouseListener != nullptr) scanMixBtn.removeMouseListener(scanModeMouseListener.get());
     setLookAndFeel(nullptr);
 }
 
@@ -2924,6 +2935,7 @@ void CaliberV2AudioProcessorEditor::paint(juce::Graphics& g)
             : Caliber3DAssets::getChassisPage(activeView);
         if (chassisImg.isValid())
             g.drawImage(chassisImg, getLocalBounds().toFloat(), juce::RectanglePlacement::stretchToFit);
+        if (finishId == 6 && bgImage.isValid()) { g.setOpacity(0.28f); g.drawImage(bgImage, getLocalBounds().toFloat(), juce::RectanglePlacement::stretchToFit); g.setOpacity(1.0f); }
         else
             g.fillAll(CalibrePalette::bgDeep);
     }
@@ -2995,7 +3007,7 @@ void CaliberV2AudioProcessorEditor::paint(juce::Graphics& g)
     // 02. Glue Comp Analog VU Meter locked directly inside its 3D raytraced recessed window (135, 174, 256, 128)!
     if (activeView == 2)
     {
-        static float smoothVuGr = 0.0f;
+        // Per-instance smoothVuGr member
         const float rawGr = std::abs(static_cast<float>(processor.meterCompGr.load()));
         const float coeff = (rawGr > smoothVuGr) ? 0.42f : 0.14f;
         smoothVuGr += (rawGr - smoothVuGr) * coeff;

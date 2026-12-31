@@ -1,18 +1,48 @@
 cmake_minimum_required(VERSION 3.22)
+if(POLICY CMP0175)
+    cmake_policy(SET CMP0175 OLD)
+endif()
 project(CaliberV2 VERSION 1.0.0)
+
+option(CALIBER_COPY_AFTER_BUILD "Copy VST3 to Common Files after build" ON)
+
+set(CALIBRE_ASIO_INC "")
+foreach(CANDIDATE_ASIO
+    "${CMAKE_CURRENT_SOURCE_DIR}/third_party/asiosdk/common"
+    "${CMAKE_CURRENT_SOURCE_DIR}/third_party/asiosdk/ASIOSDK/common"
+    "C:/Dev/_SharedSDKs/asiosdk/common"
+    "C:/Dev/_SharedSDKs/asiosdk/ASIOSDK/common")
+    if(EXISTS "${CANDIDATE_ASIO}/iasiodrv.h")
+        set(CALIBRE_ASIO_INC "${CANDIDATE_ASIO}")
+        break()
+    endif()
+endforeach()
+
+if(CALIBRE_ASIO_INC STREQUAL "")
+    set(CALIBRE_JUCE_ASIO_VAL 0)
+else()
+    set(CALIBRE_JUCE_ASIO_VAL 1)
+    message(STATUS "Using ASIO SDK headers at ${CALIBRE_ASIO_INC}")
+endif()
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 include(FetchContent)
-
-# Automatically fetches JUCE 8 — no manual SDK setup required
-FetchContent_Declare(
-    JUCE
-    GIT_REPOSITORY https://github.com/juce-framework/JUCE.git
-    GIT_TAG 8.0.4
-    GIT_SHALLOW TRUE
-)
+unset(FETCHCONTENT_SOURCE_DIR_JUCE CACHE)
+if(EXISTS "C:/Dev/_SharedSDKs/juce-src/CMakeLists.txt")
+    message(STATUS "Using shared cached JUCE 8 at C:/Dev/_SharedSDKs/juce-src")
+    FetchContent_Declare(JUCE
+        SOURCE_DIR "C:/Dev/_SharedSDKs/juce-src"
+    )
+else()
+    message(STATUS "Shared JUCE not found -- fetching JUCE 8.0.4 from GitHub")
+    FetchContent_Declare(JUCE
+        GIT_REPOSITORY https://github.com/juce-framework/JUCE.git
+        GIT_TAG        8.0.4
+        GIT_SHALLOW    TRUE
+    )
+endif()
 FetchContent_MakeAvailable(JUCE)
 
 set(CALIBRE_FORMATS VST3 Standalone)
@@ -31,7 +61,7 @@ juce_add_plugin(CaliberV2
     NEEDS_MIDI_OUTPUT FALSE
     IS_MIDI_EFFECT FALSE
     EDITOR_WANTS_KEYBOARD_FOCUS FALSE
-    COPY_PLUGIN_AFTER_BUILD TRUE
+    COPY_PLUGIN_AFTER_BUILD ${CALIBER_COPY_AFTER_BUILD}
     PLUGIN_MANUFACTURER_CODE Clbr
     PLUGIN_CODE CbV2
     FORMATS ${CALIBRE_FORMATS}
@@ -40,7 +70,6 @@ juce_add_plugin(CaliberV2
 
 juce_add_binary_data(CalibreMasterAssets
     SOURCES
-        
         Assets/Hardware3D/brushed_gunmetal_tile.png
         Assets/Hardware3D/hex_screw.png
         Assets/Hardware3D/knob_amber_64.png
@@ -58,23 +87,15 @@ juce_add_binary_data(CalibreMasterAssets
         Assets/Hardware3D/btn_hover.png
         Assets/Hardware3D/btn_on_cyan.png
         Assets/Hardware3D/btn_on_amber.png
-Assets/background.jpg
+        Assets/background.jpg
         Assets/logo.jpg
         Assets/inter.ttf
         Assets/jetbrains_mono.ttf
 )
 
-set(CALIBRE_ASIO_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/third_party/asiosdk")
-if(EXISTS "${CALIBRE_ASIO_ROOT}/common/iasiodrv.h")
-    set(CALIBRE_ASIO_INC "${CALIBRE_ASIO_ROOT}/common")
-elseif(EXISTS "${CALIBRE_ASIO_ROOT}/ASIOSDK/common/iasiodrv.h")
-    set(CALIBRE_ASIO_INC "${CALIBRE_ASIO_ROOT}/ASIOSDK/common")
-else()
-    set(CALIBRE_ASIO_INC "")
+if(NOT CALIBRE_ASIO_INC STREQUAL "")
+    target_include_directories(CaliberV2 PRIVATE "${CALIBRE_ASIO_INC}")
 endif()
-
-target_include_directories(CaliberV2 PRIVATE
-    $<$<BOOL:${CALIBRE_ASIO_INC}>:${CALIBRE_ASIO_INC}>)
 
 target_sources(CaliberV2
     PRIVATE
@@ -89,11 +110,10 @@ target_sources(CaliberV2
 
 target_compile_definitions(CaliberV2
     PUBLIC
-        JUCE_ASIO=1
+        JUCE_ASIO=${CALIBRE_JUCE_ASIO_VAL}
         JUCE_WEB_BROWSER=0
         JUCE_USE_CURL=0
         JUCE_VST3_CAN_REPLACE_VST2=0
-        JUCE_DISPLAY_SPLASH_SCREEN=0
 )
 
 target_link_libraries(CaliberV2

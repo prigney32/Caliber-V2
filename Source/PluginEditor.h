@@ -314,5 +314,7 @@ private:
     juce::Rectangle<int> metersCardRect, scopeCardRect;
 
     std::unique_ptr<calibre::v2::MatchScanStrip> v2MatchScanStrip;
+    std::unique_ptr<juce::MouseListener> scanModeMouseListener;
+    float smoothVuGr = 0.0f;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(CaliberV2AudioProcessorEditor)
 };
