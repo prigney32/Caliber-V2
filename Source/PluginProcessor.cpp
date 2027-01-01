@@ -1046,9 +1046,30 @@ double CaliberV2AudioProcessor::getAuditionTotalSeconds() const
     return sr > 1000.0 ? (static_cast<double>(total) / sr) : 0.0;
 }
 
-void CaliberV2AudioProcessor::startV2Scan(calibre::v2::ScanMode mode, bool resetProfile) noexcept
+float CaliberV2AudioProcessor::getEffectiveEqBandGainDb(int bandIndex) const noexcept
 {
-    scanWorker.startScan(mode, resetProfile);
+    if (bandIndex < 0 || bandIndex >= kNumEqBands) return 0.0f;
+    const auto idx = static_cast<size_t>(bandIndex);
+    const bool on = apvts.getRawParameterValue(eqParamId(bandIndex, "On"))->load() > 0.5f;
+    if (!on) return 0.0f;
+    return lastEqGain[idx] > -900.0f
+        ? lastEqGain[idx]
+        : apvts.getRawParameterValue(eqParamId(bandIndex, "Gain"))->load();
+}
+
+void CaliberV2AudioProcessor::startV2Scan(calibre::v2::ScanMode mode, bool /*resetProfile*/) noexcept
+{
+    syncScanWorkerBandFrequencies();
+    if (mode == calibre::v2::ScanMode::Reference && hasCustomRefFile.load())
+    {
+        const juce::SpinLock::ScopedTryLockType sl(refBufferLock);
+        if (sl.isLocked() && referenceBuffer.getNumSamples() >= 4096)
+        {
+            scanWorker.ingestReferenceBufferDirect(referenceBuffer, referenceSampleRate);
+            return;
+        }
+    }
+    scanWorker.startScan(mode, true);
 }
 
 void CaliberV2AudioProcessor::stopV2Scan(calibre::v2::ScanMode mode) noexcept
@@ -1089,16 +1110,20 @@ void CaliberV2AudioProcessor::applyV2MatchToEq(bool autoArmIfOff)
     if (auto* rawMode = apvts.getRawParameterValue(calibre::v2::params::kMatchModeId))
         modeIdx = static_cast<int>(std::lround(rawMode->load()));
 
+    syncScanWorkerBandFrequencies();
+
+    if (!v2MatchAppliedActive)
+    {
+        captureBaseEqGains();
+        v2MatchAppliedActive = true;
+    }
+
     if (autoArmIfOff)
     {
-        if (!v2MatchAppliedActive)
-            captureBaseEqGains();
-        v2MatchAppliedActive = true;
-
         if (blendPct <= 0.5f)
         {
-            blendPct = 100.0f;
-            setParamGesture(apvts.getParameter(calibre::v2::params::kMatchBlendId), 100.0f);
+            blendPct = 75.0f;
+            setParamGesture(apvts.getParameter(calibre::v2::params::kMatchBlendId), 75.0f);
         }
         if (modeIdx == 0)
         {
@@ -1106,15 +1131,11 @@ void CaliberV2AudioProcessor::applyV2MatchToEq(bool autoArmIfOff)
             setParamGesture(apvts.getParameter(calibre::v2::params::kMatchModeId), 2.0f);
         }
     }
-    else if (!v2MatchAppliedActive)
-    {
-        return;
-    }
 
     setParamGesture(apvts.getParameter("eqEnabled"), 1.0f);
 
     const float blend01 = (modeIdx == 0) ? 0.0f : juce::jlimit(0.0f, 1.0f, blendPct * 0.01f);
-    const float overlapComp = 0.78f;
+    const float overlapComp = 0.85f;
     const int count = std::min(kNumEqBands, calibre::v2::kNumDynBands);
 
     for (int i = 0; i < count; ++i)
@@ -1126,14 +1147,19 @@ void CaliberV2AudioProcessor::applyV2MatchToEq(bool autoArmIfOff)
         const float scaledOffset = rawOffset * blend01 * overlapComp;
         const float baseDb = basePresetEqGainDb[idx];
 
-        if (modeIdx == 1)
+        if (modeIdx == 0)
         {
-            const float staticDb = juce::jlimit(-12.0f, 12.0f, baseDb + scaledOffset * 0.40f);
-            const float dynDb    = juce::jlimit(-12.0f, 12.0f, scaledOffset * 0.60f);
+            setParamGesture(apvts.getParameter(eqParamId(i, "Gain")), juce::jlimit(-12.0f, 12.0f, baseDb));
+            setParamGesture(apvts.getParameter(eqParamId(i, "Dyn")),  0.0f);
+        }
+        else if (modeIdx == 1)
+        {
+            const float staticDb = juce::jlimit(-12.0f, 12.0f, baseDb + scaledOffset * 0.50f);
+            const float dynDb    = juce::jlimit(-12.0f, 12.0f, scaledOffset * 0.65f);
             setParamGesture(apvts.getParameter(eqParamId(i, "Gain")), staticDb);
             setParamGesture(apvts.getParameter(eqParamId(i, "Dyn")),  dynDb);
         }
-        else if (modeIdx == 2)
+        else
         {
             const float staticDb = juce::jlimit(-12.0f, 12.0f, baseDb + scaledOffset);
             setParamGesture(apvts.getParameter(eqParamId(i, "Gain")), staticDb);
@@ -1730,9 +1756,9 @@ void CaliberV2AudioProcessor::updateFilters()
         float effectiveGainDb = baseGainDb;
         if (std::abs(dynRangeDb) > 0.05f && on)
         {
-            const float threshDb = -42.0f;
-            const float over = juce::jlimit(0.0f, 24.0f, eqDynEnvDb[idx] - threshDb);
-            const float normAmt = over / 24.0f;
+            const float threshDb = -50.0f;
+            const float over = juce::jlimit(0.0f, 18.0f, eqDynEnvDb[idx] - threshDb);
+            const float normAmt = over / 18.0f;
             effectiveGainDb = juce::jlimit(-18.0f, 18.0f, baseGainDb + dynRangeDb * normAmt);
         }
 
@@ -2258,6 +2284,11 @@ void CaliberV2AudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
 
         preBypassBuffer.copyFrom(0, 0, chunkWorkBuffer, 0, 0, numSamples);
         preBypassBuffer.copyFrom(1, 0, chunkWorkBuffer, 1, 0, numSamples);
+        {
+            const float* prePtrs[2] = { preBypassBuffer.getReadPointer(0), preBypassBuffer.getReadPointer(1) };
+            juce::AudioBuffer<float> preView(const_cast<float**>(prePtrs), 2, numSamples);
+            scanWorker.pushAudioSamples(preView);
+        }
 
 
 

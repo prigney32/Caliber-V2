@@ -879,7 +879,7 @@ void SpectrumEqComponent::paint(juce::Graphics& g)
         b.enabled = processor.apvts.getRawParameterValue(CaliberV2AudioProcessor::eqParamId(i, "On"))->load() > 0.5f;
         b.type    = static_cast<int>(processor.apvts.getRawParameterValue(CaliberV2AudioProcessor::eqParamId(i, "Type"))->load());
         b.freq    = juce::jlimit(20.0f, nyquistLimit, processor.apvts.getRawParameterValue(CaliberV2AudioProcessor::eqParamId(i, "Freq"))->load());
-        b.gain    = processor.apvts.getRawParameterValue(CaliberV2AudioProcessor::eqParamId(i, "Gain"))->load();
+        b.gain    = processor.getEffectiveEqBandGainDb(i);
         b.q       = processor.apvts.getRawParameterValue(CaliberV2AudioProcessor::eqParamId(i, "Q"))->load();
 
         const float gainLin = juce::Decibels::decibelsToGain(b.enabled ? b.gain : 0.0f);
@@ -2787,13 +2787,14 @@ void CaliberV2AudioProcessorEditor::switchView(int viewIdx)
         k->label.setVisible(isEq);
     }
 
-    // Page 3: Dynamics (Modules 02-05)}
+    // Page 3: Dynamics (Modules 02-05)
     for (auto* c : std::initializer_list<juce::Component*> {
         &compPowerBtn, &satPowerBtn, &imgPowerBtn, &limPowerBtn,
         &compPresetBox, &satPresetBox, &imgPresetBox, &limPresetBox,
         &monoMakerBtn, &limLookaheadBtn, &ceilStreamBtn, &ceilClubBtn, &ceilCdBtn,
-        &compAutoRelBtn, &ditherBox })
+        &compAutoRelBtn })
         c->setVisible(isDyn);
+    ditherBox.setVisible(isEq || isDyn);
 
     for (auto& b : satModeBtns) b.setVisible(isDyn);
 
@@ -2808,6 +2809,7 @@ void CaliberV2AudioProcessorEditor::switchView(int viewIdx)
     }
 
     updateActiveEqInspectorVisibility();
+    resized();
     refreshButtonStates();
     repaint();
 }
@@ -3297,12 +3299,26 @@ void CaliberV2AudioProcessorEditor::resized()
     auto limInner = R(508.0f, 508.0f, 421.0f, 240.0f);
     placeKnobRow({ &limDriveK, &limCeilingK, &limReleaseK }, limInner);
 
-    limLookaheadBtn.setBounds(R(508.0f, 756.0f, 126.0f, 24.0f));
-    auto ceilTray = R(679.0f, 757.0f, 250.0f, 22.0f);
-    const int cw = (ceilTray.getWidth() - 6) / 3;
-    ceilStreamBtn.setBounds(ceilTray.getX(),              ceilTray.getY(), cw, ceilTray.getHeight());
-    ceilClubBtn.setBounds(ceilTray.getX() + cw + 3,       ceilTray.getY(), cw, ceilTray.getHeight());
-    ceilCdBtn.setBounds(ceilTray.getX() + (cw + 3) * 2,   ceilTray.getY(), cw, ceilTray.getHeight());
+    if (activeView == 2)
+    {
+        limLookaheadBtn.setBounds(R(506.0f, 756.0f, 108.0f, 24.0f));
+        ditherBox.setBounds(R(618.0f, 757.0f, 104.0f, 22.0f));
+        auto ceilTray = R(726.0f, 757.0f, 204.0f, 22.0f);
+        const int cw = (ceilTray.getWidth() - 6) / 3;
+        ceilStreamBtn.setBounds(ceilTray.getX(),              ceilTray.getY(), cw, ceilTray.getHeight());
+        ceilClubBtn.setBounds(ceilTray.getX() + cw + 3,       ceilTray.getY(), cw, ceilTray.getHeight());
+        ceilCdBtn.setBounds(ceilTray.getX() + (cw + 3) * 2,   ceilTray.getY(), cw, ceilTray.getHeight());
+        ditherBox.toFront(false);
+    }
+    else
+    {
+        limLookaheadBtn.setBounds(R(508.0f, 756.0f, 126.0f, 24.0f));
+        auto ceilTray = R(679.0f, 757.0f, 250.0f, 22.0f);
+        const int cw = (ceilTray.getWidth() - 6) / 3;
+        ceilStreamBtn.setBounds(ceilTray.getX(),              ceilTray.getY(), cw, ceilTray.getHeight());
+        ceilClubBtn.setBounds(ceilTray.getX() + cw + 3,       ceilTray.getY(), cw, ceilTray.getHeight());
+        ceilCdBtn.setBounds(ceilTray.getX() + (cw + 3) * 2,   ceilTray.getY(), cw, ceilTray.getHeight());
+    }
 }
 
 void CaliberV2AudioProcessorEditor::refreshUserPresets()

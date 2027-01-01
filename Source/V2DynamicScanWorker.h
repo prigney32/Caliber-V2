@@ -123,6 +123,51 @@ public:
         return snapshots_.acquireLatest();
     }
 
+    bool hasValidSourceProfile() const noexcept { return sourceProfile_.valid; }
+    bool hasValidRefProfile() const noexcept    { return refProfile_.valid; }
+
+    void ingestReferenceBufferDirect(const juce::AudioBuffer<float>& refBuf, double refSr) {
+        const int numCh = refBuf.getNumChannels();
+        const int total = refBuf.getNumSamples();
+        if (numCh <= 0 || total < kFftSize) return;
+
+        scanMode_.store(ScanMode::Idle, std::memory_order_release);
+        const double prevSr = sampleRate_.load(std::memory_order_acquire);
+        if (refSr > 1000.0) sampleRate_.store(refSr, std::memory_order_release);
+
+        refProfile_ = {};
+        refFrameCount_.store(0, std::memory_order_release);
+
+        std::array<float, kFftSize * 2> fftData {};
+        std::array<float, kFftSize> frameBuf {};
+        const float* ch0 = refBuf.getReadPointer(0);
+        const float* ch1 = numCh > 1 ? refBuf.getReadPointer(1) : nullptr;
+        const int stride = std::max(kHopSize, total / 96);
+
+        for (int pos = 0; pos + kFftSize <= total; pos += stride) {
+            double sumSq = 0.0;
+            for (int i = 0; i < kFftSize; ++i) {
+                const float s = ch1 != nullptr ? 0.5f * (ch0[pos + i] + ch1[pos + i]) : ch0[pos + i];
+                frameBuf[static_cast<size_t>(i)] = s;
+                sumSq += static_cast<double>(s) * static_cast<double>(s);
+            }
+            const float rmsDb = juce::Decibels::gainToDecibels(static_cast<float>(std::sqrt(sumSq / kFftSize)), -120.0f);
+            if (rmsDb < -65.0f) continue;
+
+            std::fill(fftData.begin(), fftData.end(), 0.0f);
+            std::memcpy(fftData.data(), frameBuf.data(), kFftSize * sizeof(float));
+            window_.multiplyWithWindowingTable(fftData.data(), kFftSize);
+            fft_.performFrequencyOnlyForwardTransform(fftData.data());
+
+            std::array<float, kNumSpectralBins> binDb {};
+            mapFftToLogBins(fftData.data(), binDb);
+            accumulateProfile(refProfile_, refFrameCount_, binDb);
+        }
+
+        sampleRate_.store(prevSr, std::memory_order_release);
+        publishSnapshot();
+    }
+
 private:
     void run() override {
         std::array<float, kFftSize * 2> fftData {};
@@ -287,15 +332,49 @@ private:
             }
             snap.deltaDb = smoothed;
 
-            // Project delta onto each Dynamic EQ band frequency
+            // Project delta across a 1/2-octave musical window around each EQ band (prevents single-bin high-end skew!)
             const float sr = static_cast<float>(sampleRate_.load(std::memory_order_acquire));
             const float nyquist = sr * 0.5f;
             for (int band = 0; band < kNumDynBands; ++band) {
-                const float fHz = juce::jlimit(20.0f, nyquist,
-                    bandFreqsHz_[static_cast<size_t>(band)].load(std::memory_order_relaxed));
-                const int bin = findNearestBin(fHz);
-                snap.suggestedOffsetDb[static_cast<size_t>(band)] =
-                    juce::jlimit(-9.0f, 9.0f, smoothed[static_cast<size_t>(bin)]);
+                const float rawHz = bandFreqsHz_[static_cast<size_t>(band)].load(std::memory_order_relaxed);
+                const float fHz = juce::jlimit(25.0f, nyquist * 0.92f, rawHz > 15.0f ? rawHz : 1000.0f);
+                const int centerBin = findNearestBin(fHz);
+                const int loBin = std::max(0, centerBin - 5);
+                const int hiBin = std::min(kNumSpectralBins - 1, centerBin + 5);
+                float sumW = 0.0f, sumVal = 0.0f;
+                for (int k = loBin; k <= hiBin; ++k) {
+                    const float w = 1.0f / (1.0f + static_cast<float>(std::abs(k - centerBin)) * 0.45f);
+                    sumVal += smoothed[static_cast<size_t>(k)] * w;
+                    sumW   += w;
+                }
+                const float avgDelta = (sumW > 0.0f) ? (sumVal / sumW) : smoothed[static_cast<size_t>(centerBin)];
+                snap.suggestedOffsetDb[static_cast<size_t>(band)] = juce::jlimit(-9.0f, 9.0f, avgDelta);
+            }
+        }
+        else if (sourceProfile_.valid && !refProfile_.valid) {
+            // Even before Scan Ref is clicked, expose a balanced pink-reference (-4.5 dB/oct) mastering delta so Apply & Blend work right away!
+            std::array<float, kNumSpectralBins> pinkDelta {};
+            double sumDiff = 0.0;
+            for (int b = 0; b < kNumSpectralBins; ++b) {
+                const size_t idx = static_cast<size_t>(b);
+                const float centerHz = 0.5f * (binEdgesHz_[idx] + binEdgesHz_[idx + 1]);
+                const float targetPinkDb = -26.0f - 4.5f * std::log2(std::max(20.0f, centerHz) / 250.0f);
+                pinkDelta[idx] = targetPinkDb - snap.sourceDb[idx];
+                sumDiff += pinkDelta[idx];
+            }
+            const float meanOffset = static_cast<float>(sumDiff / static_cast<double>(kNumSpectralBins));
+            for (int band = 0; band < kNumDynBands; ++band) {
+                const float rawHz = bandFreqsHz_[static_cast<size_t>(band)].load(std::memory_order_relaxed);
+                const float fHz = juce::jlimit(25.0f, 18000.0f, rawHz > 15.0f ? rawHz : 1000.0f);
+                const int centerBin = findNearestBin(fHz);
+                const int loBin = std::max(0, centerBin - 5);
+                const int hiBin = std::min(kNumSpectralBins - 1, centerBin + 5);
+                float acc = 0.0f; int cnt = 0;
+                for (int k = loBin; k <= hiBin; ++k) {
+                    acc += juce::jlimit(-9.0f, 9.0f, pinkDelta[static_cast<size_t>(k)] - meanOffset);
+                    ++cnt;
+                }
+                snap.suggestedOffsetDb[static_cast<size_t>(band)] = cnt > 0 ? (acc / static_cast<float>(cnt)) : 0.0f;
             }
         }
 

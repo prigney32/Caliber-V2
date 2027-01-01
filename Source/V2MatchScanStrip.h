@@ -9,8 +9,12 @@
 namespace calibre::v2 {
 
 /**
- * Compact header/strip for Caliber V2 Source Scan, Reference Scan,
- * Spectral Match mode/blend, and one-shot Apply trigger.
+ * Reference A/B Spectral Matcher Strip (Row 2 Right):
+ *   1. [Scan Source] captures your unmastered input mix spectrum (pre-chain).
+ *   2. [Scan Ref]    captures a commercial reference track (or uses active Tonal Zone if unscanned).
+ *   3. [Mode]        Off | Dynamic Bias (60% dynamic + 40% static EQ) | Static Target (100% static EQ).
+ *   4. [Apply]       Applies/toggles the spectral match curve & arms live Blend slider control.
+ *   5. [Blend %]     Continuously scales the 7-band spectral match curve from 0% to 100% in real time!
  */
 class MatchScanStrip : public juce::Component {
 public:
@@ -23,7 +27,8 @@ public:
                    ScanCallback onStopScan,
                    ResetCallback onResetProfiles,
                    ApplyCallback onApply = nullptr)
-        : onStartScan_(std::move(onStartScan)),
+        : apvts_(apvts),
+          onStartScan_(std::move(onStartScan)),
           onStopScan_(std::move(onStopScan)),
           onResetProfiles_(std::move(onResetProfiles)),
           onApply_(std::move(onApply)) {
@@ -37,6 +42,12 @@ public:
 
         scanSourceBtn_.setClickingTogglesState(true);
         scanRefBtn_.setClickingTogglesState(true);
+
+        scanSourceBtn_.setTooltip("Scan your input mix (Pre-EQ) for ~3 seconds to capture its spectral fingerprint.");
+        scanRefBtn_.setTooltip("Scan your loaded Ref Source audio file (or live reference track) to capture the target spectrum.");
+        modeBox_.setTooltip("Match Mode: Off (bypass match), Dynamic Bias (reactive dynamic EQ + gentle static EQ), or Static Target (full 7-band EQ curve).");
+        applyBtn_.setTooltip("Capture/apply the Reference vs. Source match curve onto the 7-band EQ.");
+        blendSlider_.setTooltip("Match Blend (0% - 100%): Drag to continuously scale the matched 7-band EQ curve in real time.");
 
         scanSourceBtn_.onClick = [this] {
             if (scanSourceBtn_.getToggleState()) {
@@ -63,26 +74,39 @@ public:
         };
 
         blendSlider_.setSliderStyle(juce::Slider::LinearHorizontal);
-        blendSlider_.setTextBoxStyle(juce::Slider::TextBoxRight, false, 48, 20);
+        blendSlider_.setTextBoxStyle(juce::Slider::TextBoxRight, false, 44, 20);
+        blendSlider_.setTextValueSuffix("%");
 
-        modeBox_.addItemList({ "Off", "Dynamic Bias", "Static Target" }, 1);
+        modeBox_.addItemList({ "Match: Off", "Dynamic Bias", "Static Target" }, 1);
 
         blendAttachment_ = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(
-            apvts, params::kMatchBlendId, blendSlider_);
+            apvts_, params::kMatchBlendId, blendSlider_);
+        modeAttachment_ = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment>(
+            apvts_, params::kMatchModeId, modeBox_);
+
+        // Dragging the Blend slider live-updates the 7-band EQ immediately!
         blendSlider_.onValueChange = [this] {
             if (inBlendCallback_) return;
+            if (!blendSlider_.isMouseButtonDown() && !isDraggingBlend_) return;
             inBlendCallback_ = true;
             if (onApply_) onApply_(false);
             inBlendCallback_ = false;
         };
-        modeAttachment_ = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment>(
-            apvts, params::kMatchModeId, modeBox_);
+        blendSlider_.onDragStart = [this] {
+            isDraggingBlend_ = true;
+            if (onApply_) onApply_(true);
+        };
+        blendSlider_.onDragEnd = [this] {
+            isDraggingBlend_ = false;
+            if (onApply_) onApply_(false);
+        };
 
         applyBtn_.onClick = [this] {
             if (onApply_) onApply_(true);
         };
         modeBox_.onChange = [this] {
-            if (onApply_) onApply_(false);
+            if (modeBox_.isPopupActive() || modeBox_.getSelectedId() > 0)
+                if (onApply_) onApply_(false);
         };
 
         statusLabel_.setText("Idle", juce::dontSendNotification);
@@ -102,12 +126,8 @@ public:
         scanRefBtn_.setToggleState(scanningRef, juce::dontSendNotification);
 
         const int pct = juce::jlimit(0, 100, static_cast<int>(snap.scanProgress * 100.0f));
-        if (scanningSrc)
-            statusLabel_.setText("Src " + juce::String(pct) + "%", juce::dontSendNotification);
-        else if (scanningRef)
-            statusLabel_.setText("Ref " + juce::String(pct) + "%", juce::dontSendNotification);
-        else
-            statusLabel_.setText("v" + juce::String(snap.version), juce::dontSendNotification);
+        scanSourceBtn_.setButtonText(scanningSrc ? ("Src " + juce::String(pct) + "%") : "Scan Source");
+        scanRefBtn_.setButtonText(scanningRef ? ("Ref " + juce::String(pct) + "%") : "Scan Ref");
     }
 
     void resized() override {
@@ -116,14 +136,12 @@ public:
             return;
 
         const int width = area.getWidth();
-        const int gap = width < 520 ? 2 : 4;
+        const int gap = width < 520 ? 3 : 4;
         const bool showReset = width >= 960;
-        const bool showStatus = width >= 460;
-        const bool showBlend = width >= 340;
 
         resetBtn_.setVisible(showReset);
-        statusLabel_.setVisible(showStatus);
-        blendSlider_.setVisible(showBlend);
+        statusLabel_.setVisible(false);
+        blendSlider_.setVisible(true);
 
         auto takeComp = [&](juce::Component& comp, int desiredWidth, int minWidth) {
             if (!comp.isVisible() || area.getWidth() < minWidth) {
@@ -138,28 +156,20 @@ public:
                 area.setWidth(0);
         };
 
-        takeComp(scanSourceBtn_, 72, 46);
-        takeComp(scanRefBtn_,    66, 44);
-        takeComp(resetBtn_,      48, 38);
-        takeComp(modeBox_,       94, 64);
-        takeComp(applyBtn_,      54, 40);
+        takeComp(scanSourceBtn_, 74, 48);
+        takeComp(scanRefBtn_,    64, 44);
+        if (showReset) takeComp(resetBtn_, 46, 38);
+        takeComp(modeBox_,       96, 64);
+        takeComp(applyBtn_,      48, 38);
 
-        if (showStatus && area.getWidth() > 54) {
-            const int statusW = juce::jmin(56, area.getWidth() / 4);
-            statusLabel_.setBounds(area.removeFromRight(statusW));
-            if (area.getWidth() > gap)
-                area.removeFromRight(gap);
-        } else {
-            statusLabel_.setBounds(0, 0, 0, 0);
-        }
-
-        if (showBlend && area.getWidth() >= 44)
+        if (area.getWidth() >= 48)
             blendSlider_.setBounds(area);
         else
             blendSlider_.setBounds(0, 0, 0, 0);
     }
 
 private:
+    juce::AudioProcessorValueTreeState& apvts_;
     ScanCallback onStartScan_;
     ScanCallback onStopScan_;
     ResetCallback onResetProfiles_;
@@ -175,9 +185,9 @@ private:
 
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> blendAttachment_;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> modeAttachment_;
-    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> applyAttachment_;
 
     bool inBlendCallback_ = false;
+    bool isDraggingBlend_ = false;
     uint32_t lastVersion_ = 0;
     ScanMode lastMode_ = ScanMode::Idle;
 };
