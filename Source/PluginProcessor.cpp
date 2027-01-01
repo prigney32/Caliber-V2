@@ -1182,7 +1182,11 @@ void CaliberV2AudioProcessor::syncScanWorkerBandFrequencies() noexcept
 }
 
 void CaliberV2AudioProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
-{
+{
+    doubleConvPreparedCh     = std::max(2, getTotalNumInputChannels() + getTotalNumOutputChannels());
+    doubleConvPreparedFrames = std::max(8192, samplesPerBlock * 4);
+    doubleConvScratch.setSize(doubleConvPreparedCh, doubleConvPreparedFrames, false, true, false);
+    suiteIdleSilentSamples   = 0;
     const double sr = sampleRate > 1000.0 ? sampleRate : 48000.0;
     currentSampleRate.store(sr);
     maxPreparedBlockSize = std::max(512, samplesPerBlock);
@@ -3193,4 +3197,105 @@ bool CaliberV2AudioProcessor::exportProcessedWav(const juce::File& outFile, juce
     writer->flush();
     auditionPlaying.store(wasPlaying);
     return true;
+}
+
+void CaliberV2AudioProcessor::processBlock(juce::AudioBuffer<double>& buffer, juce::MidiBuffer& midiMessages)
+{
+    juce::ScopedNoDenormals noDenormals;
+
+    const int totalSamples = buffer.getNumSamples();
+    const int numChannels  = buffer.getNumChannels();
+    if (totalSamples <= 0 || numChannels <= 0)
+        return;
+
+    // Fallback safety prepare if host invokes 64-bit processBlock before prepareToPlay
+    if (doubleConvScratch.getNumChannels() < std::min(2, numChannels)
+        || doubleConvScratch.getNumSamples() < 512)
+    {
+        const double fallbackSr = getSampleRate() > 1000.0 ? getSampleRate() : 48000.0;
+        prepareToPlay(fallbackSr, std::max(2048, totalSamples));
+    }
+
+    const bool internalGenActive = auditionPlaying.load(std::memory_order_relaxed) || isExportingOffline.load(std::memory_order_relaxed);
+    const int activeCh = std::min(numChannels, std::max(2, doubleConvScratch.getNumChannels()));
+    for (int ch = activeCh; ch < numChannels; ++ch)
+        buffer.clear(ch, 0, totalSamples);
+
+    // Measure 64-bit peak & flush sub-audible 64-bit quantization dust (< 1e-12) so Studio Pro Silence Policy sleeps idle buses!
+    double maxInAbs = 0.0;
+    for (int ch = 0; ch < std::min(2, numChannels); ++ch)
+    {
+        const double* rd = buffer.getReadPointer(ch);
+        for (int i = 0; i < totalSamples; ++i)
+        {
+            const double v = rd[i];
+            const double av = std::isfinite(v) ? std::abs(v) : 0.0;
+            if (av > maxInAbs) maxInAbs = av;
+        }
+    }
+
+    if (!internalGenActive && midiMessages.isEmpty())
+    {
+        if (maxInAbs < 2.0e-5) // < -94 dBFS silent track / stopped transport
+        {
+            suiteIdleSilentSamples += totalSamples;
+            const double sr = getSampleRate() > 1000.0 ? getSampleRate() : 48000.0;
+            if (suiteIdleSilentSamples > static_cast<int>(sr * 1.25))
+            {
+                buffer.clear();
+                return;
+            }
+        }
+        else
+        {
+            suiteIdleSilentSamples = 0;
+        }
+    }
+    else
+    {
+        suiteIdleSilentSamples = 0;
+    }
+
+    const int maxChunk = std::max(1, doubleConvScratch.getNumSamples());
+    float* scratchPtrs[16] {};
+    const int procCh = std::min(16, std::min(numChannels, doubleConvScratch.getNumChannels()));
+    for (int ch = 0; ch < procCh; ++ch)
+        scratchPtrs[ch] = doubleConvScratch.getWritePointer(ch);
+
+    for (int offset = 0; offset < totalSamples; offset += maxChunk)
+    {
+        const int chunkLen = std::min(maxChunk, totalSamples - offset);
+
+        for (int ch = 0; ch < procCh; ++ch)
+        {
+            const double* src = buffer.getReadPointer(ch) + offset;
+            float* dst = scratchPtrs[ch];
+            if (maxInAbs < 1.0e-12 && !internalGenActive)
+            {
+                std::memset(dst, 0, static_cast<size_t>(chunkLen) * sizeof(float));
+            }
+            else
+            {
+                for (int i = 0; i < chunkLen; ++i)
+                {
+                    const double s = src[i];
+                    dst[i] = (std::isfinite(s) && std::abs(s) >= 1.0e-12) ? static_cast<float>(s) : 0.0f;
+                }
+            }
+        }
+
+        juce::AudioBuffer<float> chunkView(scratchPtrs, procCh, chunkLen);
+        processBlock(chunkView, midiMessages);
+
+        for (int ch = 0; ch < procCh; ++ch)
+        {
+            const float* src = scratchPtrs[ch];
+            double* dst = buffer.getWritePointer(ch) + offset;
+            for (int i = 0; i < chunkLen; ++i)
+            {
+                const float y = src[i];
+                dst[i] = (std::isfinite(y) && std::abs(y) >= 1.0e-12f) ? static_cast<double>(y) : 0.0;
+            }
+        }
+    }
 }

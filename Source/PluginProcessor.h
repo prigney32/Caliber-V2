@@ -117,7 +117,9 @@ public:
     void releaseResources() override;
 
     bool isBusesLayoutSupported(const BusesLayout& layouts) const override;
+    bool supportsDoublePrecisionProcessing() const override { return true; }
     void processBlock(juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
+    void processBlock(juce::AudioBuffer<double>&, juce::MidiBuffer&) override;
 
     juce::AudioProcessorEditor* createEditor() override;
     bool hasEditor() const override { return true; }
@@ -570,5 +572,10 @@ private:
     int satDryDelayPos = 0;
     std::atomic<bool> dspPrepared { false };
 
+    juce::AudioBuffer<float> doubleConvScratch;
+    int doubleConvPreparedCh = 0;
+    int doubleConvPreparedFrames = 0;
+    int suiteIdleSilentSamples = 0;
+
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(CaliberV2AudioProcessor)
 };

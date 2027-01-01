@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.22)
 if(POLICY CMP0175)
     cmake_policy(SET CMP0175 OLD)
 endif()
-project(CaliberV2 VERSION 1.0.0)
+project(CaliberV2 VERSION 1.0.1)
 
 option(CALIBER_COPY_AFTER_BUILD "Copy VST3 to Common Files after build" ON)
 
