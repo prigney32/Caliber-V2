@@ -6,6 +6,7 @@
 #include <cstring>
 #include <algorithm>
 #include <type_traits>
+#include <thread>
 #include <juce_core/juce_core.h>
 #include <juce_audio_basics/juce_audio_basics.h>
 
@@ -602,40 +603,44 @@ public:
 
         if (ctx.best != nullptr)
         {
-            HWND prevFg = GetForegroundWindow();
-            const bool needFocusHop = (prevFg != ctx.best);
-            if (needFocusHop)
-            {
-                SetForegroundWindow(ctx.best);
-                Sleep(16);
-            }
+            const HWND targetWnd = ctx.best;
+            const HWND prevFg    = GetForegroundWindow();
+            std::thread([targetWnd, prevFg, cmd]() {
+                if (!IsWindow(targetWnd)) return;
+                const bool needFocusHop = (prevFg != targetWnd);
+                if (needFocusHop)
+                {
+                    SetForegroundWindow(targetWnd);
+                    Sleep(15);
+                }
 
-            auto tapKey = [](WORD vk, bool ctrl = false) {
-                INPUT in[4] {};
-                int cnt = 0;
-                if (ctrl) { in[cnt].type = INPUT_KEYBOARD; in[cnt].ki.wVk = VK_CONTROL; ++cnt; }
-                in[cnt].type = INPUT_KEYBOARD; in[cnt].ki.wVk = vk; ++cnt;
-                in[cnt].type = INPUT_KEYBOARD; in[cnt].ki.wVk = vk; in[cnt].ki.dwFlags = KEYEVENTF_KEYUP; ++cnt;
-                if (ctrl) { in[cnt].type = INPUT_KEYBOARD; in[cnt].ki.wVk = VK_CONTROL; in[cnt].ki.dwFlags = KEYEVENTF_KEYUP; ++cnt; }
-                SendInput(static_cast<UINT>(cnt), in, sizeof(INPUT));
-            };
+                auto tapKey = [](WORD vk, bool ctrl = false) {
+                    INPUT in[4] {};
+                    int cnt = 0;
+                    if (ctrl) { in[cnt].type = INPUT_KEYBOARD; in[cnt].ki.wVk = VK_CONTROL; ++cnt; }
+                    in[cnt].type = INPUT_KEYBOARD; in[cnt].ki.wVk = vk; ++cnt;
+                    in[cnt].type = INPUT_KEYBOARD; in[cnt].ki.wVk = vk; in[cnt].ki.dwFlags = KEYEVENTF_KEYUP; ++cnt;
+                    if (ctrl) { in[cnt].type = INPUT_KEYBOARD; in[cnt].ki.wVk = VK_CONTROL; in[cnt].ki.dwFlags = KEYEVENTF_KEYUP; ++cnt; }
+                    SendInput(static_cast<UINT>(cnt), in, sizeof(INPUT));
+                };
 
-            switch (cmd)
-            {
-                case DawCommand::PlayStop:     tapKey(VK_SPACE);    break;
-                case DawCommand::Record:       tapKey(VK_MULTIPLY); break;
-                case DawCommand::ReturnToZero: tapKey(VK_DECIMAL);  break;
-                case DawCommand::ToggleLoop:   tapKey(VK_DIVIDE);   break;
-                case DawCommand::ToggleMixer:  tapKey(VK_F3);       break;
-                case DawCommand::SaveSong:     tapKey('S', true);   break;
-                default: break;
-            }
+                switch (cmd)
+                {
+                    case DawCommand::PlayStop:     tapKey(VK_SPACE);     break;
+                    case DawCommand::Record:       tapKey(VK_MULTIPLY);  break;
+                    case DawCommand::ReturnToZero: tapKey(VK_OEM_COMMA); break;
+                    case DawCommand::ToggleLoop:   tapKey(VK_DIVIDE);    break;
+                    case DawCommand::ToggleMixer:  tapKey(VK_F3);        break;
+                    case DawCommand::SaveSong:     tapKey('S', true);    break;
+                    default: break;
+                }
 
-            if (needFocusHop && prevFg != nullptr && IsWindow(prevFg))
-            {
-                Sleep(16);
-                SetForegroundWindow(prevFg);
-            }
+                if (needFocusHop && prevFg != nullptr && IsWindow(prevFg))
+                {
+                    Sleep(15);
+                    SetForegroundWindow(prevFg);
+                }
+            }).detach();
             return true;
         }
        #endif

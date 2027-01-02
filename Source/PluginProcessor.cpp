@@ -3377,14 +3377,20 @@ void CaliberV2AudioProcessor::runSuiteHubPostBlock(juce::AudioBuffer<float>& buf
         }
     }
 
-    if (sBus.isSlotMutedBySuite(suiteHubSlot))
+    const int n = buffer.getNumSamples();
+    if (sBus.isSlotMutedBySuite(suiteHubSlot) && n > 0)
         buffer.clear();
 
-    if ((++suiteLabelTick & 31) == 0)
+    if ((++suiteLabelTick & 63) == 0 && !suiteLabelAsyncPending.exchange(true, std::memory_order_acq_rel))
     {
-        const juce::String trk = dawTrackName.isNotEmpty() ? dawTrackName : juce::String("Caliber V2 Master");
-        const juce::String prs = getProgramName(activePresetIndex.load());
-        sBus.setSlotLabels(suiteHubSlot, trk.toRawUTF8(), prs.toRawUTF8());
+        auto alive = aliveFlag;
+        juce::MessageManager::callAsync([this, alive]() {
+            suiteLabelAsyncPending.store(false, std::memory_order_release);
+            if (!alive || !alive->load(std::memory_order_acquire) || suiteHubSlot < 0) return;
+            const juce::String trk = dawTrackName.isNotEmpty() ? dawTrackName : juce::String("Caliber V2 Master");
+            const juce::String prs = getProgramName(activePresetIndex.load());
+            PRigneyAudio::SuiteHub::SuiteSharedBus::instance().setSlotLabels(suiteHubSlot, trk.toRawUTF8(), prs.toRawUTF8());
+        });
     }
 
     const float curInG = apvts.getRawParameterValue("inGain")->load();
@@ -3396,12 +3402,13 @@ void CaliberV2AudioProcessor::runSuiteHubPostBlock(juce::AudioBuffer<float>& buf
     const int   curDth = static_cast<int>(apvts.getRawParameterValue("ditherMode")->load());
     const bool  byp    = apvts.getRawParameterValue("globalBypass")->load() > 0.5f;
     const bool  agOn   = apvts.getRawParameterValue("autoGainMatch")->load() > 0.5f;
-    const float outDb  = std::max(meterPeakL.load(std::memory_order_relaxed), meterPeakR.load(std::memory_order_relaxed));
+    const float outDb  = (n > 0) ? std::max(meterPeakL.load(std::memory_order_relaxed), meterPeakR.load(std::memory_order_relaxed)) : -96.0f;
     const float outLin = outDb > -95.0f ? juce::Decibels::decibelsToGain(outDb) : 0.0f;
-    const float totGr  = std::abs(meterCompGr.load(std::memory_order_relaxed)) + std::abs(meterLimGr.load(std::memory_order_relaxed));
+    const float totGr  = (n > 0) ? (std::abs(meterCompGr.load(std::memory_order_relaxed)) + std::abs(meterLimGr.load(std::memory_order_relaxed))) : 0.0f;
 
     sBus.publishNodeTelemetry(
         suiteHubSlot, 0, false, 0, activeSlot, curDth,
         byp, agOn, curInG, curMac, curOut,
         outDb, outDb, totGr, 0.0f, outLin, 1000.0f);
 }
+

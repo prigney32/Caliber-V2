@@ -584,6 +584,7 @@ private:
     int suiteIdleSilentSamples = 0;
     int suiteHubSlot = -1;
     int suiteLabelTick = 0;
+    std::atomic<bool> suiteLabelAsyncPending { false };
     juce::String dawTrackName;
     void ensureSuiteHubRegistered() noexcept;
     void runSuiteHubPostBlock(juce::AudioBuffer<float>& buffer) noexcept;
