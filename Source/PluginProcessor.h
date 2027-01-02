@@ -10,6 +10,7 @@
 #include "V2DynamicScanWorker.h"
 #include "V2ApvtsParams.h"
 #include "V2DynamicEqHelper.h"
+#include "PRigneySuiteHub.h"
 
 class CaliberV2AudioProcessor : public juce::AudioProcessor
 {
@@ -119,6 +120,7 @@ public:
     bool isBusesLayoutSupported(const BusesLayout& layouts) const override;
     bool supportsDoublePrecisionProcessing() const override { return true; }
     void processBlock(juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
+    void processBlockCore(juce::AudioBuffer<float>&, juce::MidiBuffer&);
     void processBlock(juce::AudioBuffer<double>&, juce::MidiBuffer&) override;
 
     juce::AudioProcessorEditor* createEditor() override;
@@ -135,6 +137,7 @@ public:
     void setCurrentProgram(int index) override;
     const juce::String getProgramName(int index) override;
     void changeProgramName(int, const juce::String&) override {}
+    void updateTrackProperties(const TrackProperties& properties) override;
 
     void getStateInformation(juce::MemoryBlock& destData) override;
     void setStateInformation(const void* data, int sizeInBytes) override;
@@ -572,10 +575,20 @@ private:
     int satDryDelayPos = 0;
     std::atomic<bool> dspPrepared { false };
 
-    juce::AudioBuffer<float> doubleConvScratch;
-    int doubleConvPreparedCh = 0;
-    int doubleConvPreparedFrames = 0;
-    int suiteIdleSilentSamples = 0;
-
+    juce::AudioBuffer<float> doubleConvScratch;
+
+    int doubleConvPreparedCh = 0;
+
+    int doubleConvPreparedFrames = 0;
+
+    int suiteIdleSilentSamples = 0;
+    int suiteHubSlot = -1;
+    int suiteLabelTick = 0;
+    juce::String dawTrackName;
+    void ensureSuiteHubRegistered() noexcept;
+    void runSuiteHubPostBlock(juce::AudioBuffer<float>& buffer) noexcept;
+
+
+
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(CaliberV2AudioProcessor)
 };

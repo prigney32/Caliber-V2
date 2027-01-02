@@ -764,6 +764,7 @@ CaliberV2AudioProcessor::CaliberV2AudioProcessor()
 
 CaliberV2AudioProcessor::~CaliberV2AudioProcessor()
 {
+    PRigneyAudio::SuiteHub::SuiteSharedBus::instance().unregisterNode(suiteHubSlot);
     if (aliveFlag)
         aliveFlag->store(false, std::memory_order_release);
 }
@@ -1182,10 +1183,10 @@ void CaliberV2AudioProcessor::syncScanWorkerBandFrequencies() noexcept
 }
 
 void CaliberV2AudioProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
-{
-    doubleConvPreparedCh     = std::max(2, getTotalNumInputChannels() + getTotalNumOutputChannels());
-    doubleConvPreparedFrames = std::max(8192, samplesPerBlock * 4);
-    doubleConvScratch.setSize(doubleConvPreparedCh, doubleConvPreparedFrames, false, true, false);
+{
+    doubleConvPreparedCh     = std::max(2, getTotalNumInputChannels() + getTotalNumOutputChannels());
+    doubleConvPreparedFrames = std::max(8192, samplesPerBlock * 4);
+    doubleConvScratch.setSize(doubleConvPreparedCh, doubleConvPreparedFrames, false, true, false);
     suiteIdleSilentSamples   = 0;
     const double sr = sampleRate > 1000.0 ? sampleRate : 48000.0;
     currentSampleRate.store(sr);
@@ -2122,7 +2123,7 @@ bool CaliberV2AudioProcessor::loadTrackPrintFromFile(const juce::File& file)
 
 static thread_local bool gInOfflineExportThread = false;
 
-void CaliberV2AudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
+void CaliberV2AudioProcessor::processBlockCore(juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
 {
     if (isExportingOffline.load() && !gInOfflineExportThread)
     {
@@ -3198,104 +3199,209 @@ bool CaliberV2AudioProcessor::exportProcessedWav(const juce::File& outFile, juce
     auditionPlaying.store(wasPlaying);
     return true;
 }
-
-void CaliberV2AudioProcessor::processBlock(juce::AudioBuffer<double>& buffer, juce::MidiBuffer& midiMessages)
-{
-    juce::ScopedNoDenormals noDenormals;
-
-    const int totalSamples = buffer.getNumSamples();
-    const int numChannels  = buffer.getNumChannels();
-    if (totalSamples <= 0 || numChannels <= 0)
-        return;
-
-    // Fallback safety prepare if host invokes 64-bit processBlock before prepareToPlay
-    if (doubleConvScratch.getNumChannels() < std::min(2, numChannels)
-        || doubleConvScratch.getNumSamples() < 512)
-    {
-        const double fallbackSr = getSampleRate() > 1000.0 ? getSampleRate() : 48000.0;
-        prepareToPlay(fallbackSr, std::max(2048, totalSamples));
-    }
-
-    const bool internalGenActive = auditionPlaying.load(std::memory_order_relaxed) || isExportingOffline.load(std::memory_order_relaxed);
-    const int activeCh = std::min(numChannels, std::max(2, doubleConvScratch.getNumChannels()));
-    for (int ch = activeCh; ch < numChannels; ++ch)
-        buffer.clear(ch, 0, totalSamples);
-
-    // Measure 64-bit peak & flush sub-audible 64-bit quantization dust (< 1e-12) so Studio Pro Silence Policy sleeps idle buses!
-    double maxInAbs = 0.0;
-    for (int ch = 0; ch < std::min(2, numChannels); ++ch)
-    {
-        const double* rd = buffer.getReadPointer(ch);
-        for (int i = 0; i < totalSamples; ++i)
-        {
-            const double v = rd[i];
-            const double av = std::isfinite(v) ? std::abs(v) : 0.0;
-            if (av > maxInAbs) maxInAbs = av;
-        }
-    }
-
-    if (!internalGenActive && midiMessages.isEmpty())
-    {
-        if (maxInAbs < 2.0e-5) // < -94 dBFS silent track / stopped transport
-        {
-            suiteIdleSilentSamples += totalSamples;
-            const double sr = getSampleRate() > 1000.0 ? getSampleRate() : 48000.0;
-            if (suiteIdleSilentSamples > static_cast<int>(sr * 1.25))
-            {
-                buffer.clear();
-                return;
-            }
-        }
-        else
-        {
-            suiteIdleSilentSamples = 0;
-        }
-    }
-    else
-    {
-        suiteIdleSilentSamples = 0;
-    }
-
-    const int maxChunk = std::max(1, doubleConvScratch.getNumSamples());
-    float* scratchPtrs[16] {};
-    const int procCh = std::min(16, std::min(numChannels, doubleConvScratch.getNumChannels()));
-    for (int ch = 0; ch < procCh; ++ch)
-        scratchPtrs[ch] = doubleConvScratch.getWritePointer(ch);
-
-    for (int offset = 0; offset < totalSamples; offset += maxChunk)
-    {
-        const int chunkLen = std::min(maxChunk, totalSamples - offset);
-
-        for (int ch = 0; ch < procCh; ++ch)
-        {
-            const double* src = buffer.getReadPointer(ch) + offset;
-            float* dst = scratchPtrs[ch];
-            if (maxInAbs < 1.0e-12 && !internalGenActive)
-            {
-                std::memset(dst, 0, static_cast<size_t>(chunkLen) * sizeof(float));
-            }
-            else
-            {
-                for (int i = 0; i < chunkLen; ++i)
-                {
-                    const double s = src[i];
-                    dst[i] = (std::isfinite(s) && std::abs(s) >= 1.0e-12) ? static_cast<float>(s) : 0.0f;
-                }
-            }
-        }
-
-        juce::AudioBuffer<float> chunkView(scratchPtrs, procCh, chunkLen);
-        processBlock(chunkView, midiMessages);
-
-        for (int ch = 0; ch < procCh; ++ch)
-        {
-            const float* src = scratchPtrs[ch];
-            double* dst = buffer.getWritePointer(ch) + offset;
-            for (int i = 0; i < chunkLen; ++i)
-            {
-                const float y = src[i];
-                dst[i] = (std::isfinite(y) && std::abs(y) >= 1.0e-12f) ? static_cast<double>(y) : 0.0;
-            }
-        }
-    }
+
+void CaliberV2AudioProcessor::processBlock(juce::AudioBuffer<double>& buffer, juce::MidiBuffer& midiMessages)
+{
+    juce::ScopedNoDenormals noDenormals;
+
+    const int totalSamples = buffer.getNumSamples();
+    const int numChannels  = buffer.getNumChannels();
+    if (totalSamples <= 0 || numChannels <= 0)
+        return;
+
+    // Fallback safety prepare if host invokes 64-bit processBlock before prepareToPlay
+    if (doubleConvScratch.getNumChannels() < std::min(2, numChannels)
+        || doubleConvScratch.getNumSamples() < 512)
+    {
+        const double fallbackSr = getSampleRate() > 1000.0 ? getSampleRate() : 48000.0;
+        prepareToPlay(fallbackSr, std::max(2048, totalSamples));
+    }
+
+    const bool internalGenActive = auditionPlaying.load(std::memory_order_relaxed) || isExportingOffline.load(std::memory_order_relaxed);
+    const int activeCh = std::min(numChannels, std::max(2, doubleConvScratch.getNumChannels()));
+    for (int ch = activeCh; ch < numChannels; ++ch)
+        buffer.clear(ch, 0, totalSamples);
+
+    // Measure 64-bit peak & flush sub-audible 64-bit quantization dust (< 1e-12) so Studio Pro Silence Policy sleeps idle buses!
+    double maxInAbs = 0.0;
+    for (int ch = 0; ch < std::min(2, numChannels); ++ch)
+    {
+        const double* rd = buffer.getReadPointer(ch);
+        for (int i = 0; i < totalSamples; ++i)
+        {
+            const double v = rd[i];
+            const double av = std::isfinite(v) ? std::abs(v) : 0.0;
+            if (av > maxInAbs) maxInAbs = av;
+        }
+    }
+
+    if (!internalGenActive && midiMessages.isEmpty())
+    {
+        if (maxInAbs < 2.0e-5) // < -94 dBFS silent track / stopped transport
+        {
+            suiteIdleSilentSamples += totalSamples;
+            const double sr = getSampleRate() > 1000.0 ? getSampleRate() : 48000.0;
+            if (suiteIdleSilentSamples > static_cast<int>(sr * 1.25))
+            {
+                buffer.clear();
+                return;
+            }
+        }
+        else
+        {
+            suiteIdleSilentSamples = 0;
+        }
+    }
+    else
+    {
+        suiteIdleSilentSamples = 0;
+    }
+
+    const int maxChunk = std::max(1, doubleConvScratch.getNumSamples());
+    float* scratchPtrs[16] {};
+    const int procCh = std::min(16, std::min(numChannels, doubleConvScratch.getNumChannels()));
+    for (int ch = 0; ch < procCh; ++ch)
+        scratchPtrs[ch] = doubleConvScratch.getWritePointer(ch);
+
+    for (int offset = 0; offset < totalSamples; offset += maxChunk)
+    {
+        const int chunkLen = std::min(maxChunk, totalSamples - offset);
+
+        for (int ch = 0; ch < procCh; ++ch)
+        {
+            const double* src = buffer.getReadPointer(ch) + offset;
+            float* dst = scratchPtrs[ch];
+            if (maxInAbs < 1.0e-12 && !internalGenActive)
+            {
+                std::memset(dst, 0, static_cast<size_t>(chunkLen) * sizeof(float));
+            }
+            else
+            {
+                for (int i = 0; i < chunkLen; ++i)
+                {
+                    const double s = src[i];
+                    dst[i] = (std::isfinite(s) && std::abs(s) >= 1.0e-12) ? static_cast<float>(s) : 0.0f;
+                }
+            }
+        }
+
+        juce::AudioBuffer<float> chunkView(scratchPtrs, procCh, chunkLen);
+        processBlock(chunkView, midiMessages);
+
+        for (int ch = 0; ch < procCh; ++ch)
+        {
+            const float* src = scratchPtrs[ch];
+            double* dst = buffer.getWritePointer(ch) + offset;
+            for (int i = 0; i < chunkLen; ++i)
+            {
+                const float y = src[i];
+                dst[i] = (std::isfinite(y) && std::abs(y) >= 1.0e-12f) ? static_cast<double>(y) : 0.0;
+            }
+        }
+    }
+}
+
+// =============================================================================
+// P. Rigney SuiteHub v2.0 Integration (Caliber V2: 2-Bus Mastering Console Strip)
+// =============================================================================
+void CaliberV2AudioProcessor::ensureSuiteHubRegistered() noexcept
+{
+    if (suiteHubSlot < 0 && !gInOfflineExportThread)
+        suiteHubSlot = PRigneyAudio::SuiteHub::SuiteSharedBus::instance().registerNode(
+            PRigneyAudio::SuiteHub::ProductId::CaliberV2, "Caliber V2 Master", 0, false);
+}
+
+void CaliberV2AudioProcessor::updateTrackProperties(const TrackProperties& properties)
+{
+    ensureSuiteHubRegistered();
+    const juce::String nm = PRigneyAudio::SuiteHub::unwrapTrackNameField(properties.name);
+    if (nm.isNotEmpty())
+    {
+        dawTrackName = nm;
+        if (suiteHubSlot >= 0)
+            PRigneyAudio::SuiteHub::SuiteSharedBus::instance().setSlotLabel(suiteHubSlot, dawTrackName.toRawUTF8());
+    }
+    const uint32_t argb = PRigneyAudio::SuiteHub::unwrapTrackColourField(properties.colour);
+    if (argb != 0u && suiteHubSlot >= 0)
+        PRigneyAudio::SuiteHub::SuiteSharedBus::instance().setSlotTrackColor(suiteHubSlot, argb);
+}
+
+void CaliberV2AudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages)
+{
+    processBlockCore(buffer, midiMessages);
+    if (!gInOfflineExportThread && !isExportingOffline.load(std::memory_order_relaxed))
+        runSuiteHubPostBlock(buffer);
+}
+
+void CaliberV2AudioProcessor::runSuiteHubPostBlock(juce::AudioBuffer<float>& buffer) noexcept
+{
+    ensureSuiteHubRegistered();
+    if (suiteHubSlot < 0) return;
+
+    auto& sBus = PRigneyAudio::SuiteHub::SuiteSharedBus::instance();
+    if (wrapperType != wrapperType_Standalone)
+        sBus.publishHostPlayHead(getPlayHead());
+
+    const auto cmd = sBus.pollSlotCommands(suiteHubSlot);
+    if (cmd.hasAny())
+    {
+        if (cmd.newDither >= 0)  setParameterValue("ditherMode",    static_cast<float>(juce::jlimit(0, 2, cmd.newDither)));
+        if (cmd.newBypass >= 0)  setParameterValue("globalBypass",  cmd.newBypass != 0 ? 1.0f : 0.0f);
+        if (cmd.newAgc >= 0)     setParameterValue("autoGainMatch", cmd.newAgc != 0 ? 1.0f : 0.0f);
+        if (cmd.newInGain > -500.0f)  setParameterValue("inGain",   juce::jlimit(-18.0f, 18.0f, cmd.newInGain));
+        if (cmd.newOutTrim > -500.0f) setParameterValue("outGain",  juce::jlimit(-24.0f, 12.0f, cmd.newOutTrim));
+        if (cmd.newMacro > -500.0f)
+        {
+            const float pct = juce::jlimit(0.0f, 100.0f, cmd.newMacro);
+            trackPrintMatchAmt.store(pct * 0.01f, std::memory_order_relaxed);
+            if (apvts.getParameter("v2MatchBlend") != nullptr)
+                setParameterValue("v2MatchBlend", pct);
+            else if (apvts.getParameter("v2_match_blend") != nullptr)
+                setParameterValue("v2_match_blend", pct);
+        }
+
+        if (cmd.newAb >= 0 || cmd.stepPreset != 0)
+        {
+            const int wantAb = cmd.newAb;
+            const int stepPr = cmd.stepPreset;
+            auto alive = aliveFlag;
+            juce::MessageManager::callAsync([this, alive, wantAb, stepPr]() {
+                if (!alive || !alive->load(std::memory_order_acquire)) return;
+                if (wantAb >= 0) selectSlot(wantAb);
+                if (stepPr != 0)
+                {
+                    const int total = static_cast<int>(getFactoryPresets().size());
+                    applyFactoryPreset((activePresetIndex.load() + total + stepPr) % total);
+                }
+            });
+        }
+    }
+
+    if (sBus.isSlotMutedBySuite(suiteHubSlot))
+        buffer.clear();
+
+    if ((++suiteLabelTick & 31) == 0)
+    {
+        const juce::String trk = dawTrackName.isNotEmpty() ? dawTrackName : juce::String("Caliber V2 Master");
+        const juce::String prs = getProgramName(activePresetIndex.load());
+        sBus.setSlotLabels(suiteHubSlot, trk.toRawUTF8(), prs.toRawUTF8());
+    }
+
+    const float curInG = apvts.getRawParameterValue("inGain")->load();
+    float curMac = trackPrintMatchAmt.load(std::memory_order_relaxed) * 100.0f;
+    if (auto* mb = apvts.getRawParameterValue("v2MatchBlend")) curMac = mb->load();
+    else if (auto* mb2 = apvts.getRawParameterValue("v2_match_blend")) curMac = mb2->load();
+
+    const float curOut = apvts.getRawParameterValue("outGain")->load();
+    const int   curDth = static_cast<int>(apvts.getRawParameterValue("ditherMode")->load());
+    const bool  byp    = apvts.getRawParameterValue("globalBypass")->load() > 0.5f;
+    const bool  agOn   = apvts.getRawParameterValue("autoGainMatch")->load() > 0.5f;
+    const float outDb  = std::max(meterPeakL.load(std::memory_order_relaxed), meterPeakR.load(std::memory_order_relaxed));
+    const float outLin = outDb > -95.0f ? juce::Decibels::decibelsToGain(outDb) : 0.0f;
+    const float totGr  = std::abs(meterCompGr.load(std::memory_order_relaxed)) + std::abs(meterLimGr.load(std::memory_order_relaxed));
+
+    sBus.publishNodeTelemetry(
+        suiteHubSlot, 0, false, 0, activeSlot, curDth,
+        byp, agOn, curInG, curMac, curOut,
+        outDb, outDb, totGr, 0.0f, outLin, 1000.0f);
 }

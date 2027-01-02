@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.22)
 if(POLICY CMP0175)
     cmake_policy(SET CMP0175 OLD)
 endif()
-project(CaliberV2 VERSION 1.0.1)
+project(CaliberV2 VERSION 1.0.2)
 
 option(CALIBER_COPY_AFTER_BUILD "Copy VST3 to Common Files after build" ON)
 
@@ -106,6 +106,7 @@ target_sources(CaliberV2
         Source/V2DynamicEqHelper.h
         Source/V2MatchScanStrip.h
         Source/V2DynamicScanWorker.h
+        Source/PRigneySuiteHub.h
 )
 
 target_compile_definitions(CaliberV2
